@@ -238,11 +238,11 @@ public final class Elementals {
             EffectGraph.entity(p, v, s, graph, at, false);
         EffectGraph.world(p, s, graph, at, false, false);
     }
+    static SpellFormula formula(Element e) { int[] c = new int[Element.values().length]; c[e.ordinal()] = 2; return SpellFormula.of(c); }
     static void beam(ServerPlayer p, SpellDefinition s, Element e, Vec3 from, LivingEntity target, List<JsonObject> graph) {
         ServerLevel level = p.serverLevel();
         Vec3 to = aim(target);
-        line(level, e, from, to, e == Element.LIGHTNING ? .18 : .04);
-        if (e == Element.DEATH) line(level, e, to, from, .12);
+        SpellVfx.ray(level, formula(e), from, to, e == Element.LIGHTNING ? .16 : .1, 6, 0);
         burst(level, e, to, 10, .25);
         level.playSound(null, from.x, from.y, from.z, shot(e), SoundSource.PLAYERS, .6f, 1.4f);
         EffectGraph.entity(p, target, s, graph, from, false);

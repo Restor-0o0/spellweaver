@@ -44,6 +44,8 @@ public final class MagicGameTests {
         helper.assertTrue(fire.has(BeamStyle.FLAME) && !fire.has(BeamStyle.LIGHTNING), "Fire beam carries flame effects only");
         helper.assertTrue(bolt.has(BeamStyle.LIGHTNING) && bolt.turbulence()>fire.turbulence(), "Lightning beam is jagged");
         helper.assertTrue(steam.has(BeamStyle.STEAM) && steam.width()>fire.width(), "Steam beams are wider and misty");
+        helper.assertTrue(BeamStyle.of(new SpellFormula(0,3,0,0,0,0,0,0)).width()<fire.width(), "Water beams are narrower");
+        helper.assertTrue(BeamStyle.of(new SpellFormula(0,0,0,0,0,0,0,0,0,0,0,3)).width()>steam.width(), "Magma beams are thicker than steam");
         helper.assertTrue(fire.body()!=bolt.body() && fire.core()!=bolt.core(), "Elements tint beam palettes");
         helper.assertTrue(BeamStyle.of(new SpellFormula(0,0,0,0,0,0,3,0)).has(BeamStyle.ARCANE_FLOW), "Arcane beams keep their flow");
         helper.succeed();
@@ -195,14 +197,277 @@ public final class MagicGameTests {
     public static void beamKillBurstsWithItsElement(GameTestHelper helper) {
         DeathGameTests.floor(helper);
         var caster = RecipeGameTests.caster(helper);
-        var victim = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.PIG, new BlockPos(1, 2, 4));
-        var bystander = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.PIG, new BlockPos(3, 2, 4));
-        caster.setPos(caster.getX(), victim.getBoundingBox().getCenter().y - caster.getEyeHeight(), caster.getZ());
+        var victim = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.PIG, new BlockPos(1, 3, 4));
+        var bystander = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.PIG, new BlockPos(3, 3, 4));
         victim.setHealth(1);
         float before = bystander.getHealth();
         SpellRuntime.pulse(caster, RecipeGameTests.spell("Arcane Beam"));
         helper.assertTrue(!victim.isAlive(), "The beam kills a weakened target");
         helper.assertTrue(bystander.getHealth() < before, "A target killed by a beam bursts with that spell's element");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void liquidBeamsCurveDownward(GameTestHelper helper) {
+        SpellFormula water = new SpellFormula(0,3,0,0,0,0,0,0), magma = new SpellFormula(0,0,0,0,0,0,0,0,0,0,0,3), arcane = new SpellFormula(0,0,0,0,0,0,3,0);
+        helper.assertTrue(!BeamPath.curved(arcane) && BeamPath.curved(water) && BeamPath.curved(magma), "Only water and magma beams curve");
+        helper.assertTrue(BeamPath.gravity(water) > 0 && BeamPath.gravity(magma) > 0, "Liquid beams fall under gravity");
+        Vec3 from = new Vec3(0, 5, 0), to = from.add(10, 0, 0);
+        double bend = BeamPath.bend(from, to, BeamPath.gravity(water));
+        helper.assertTrue(bend > 0, "A ballistic arc bulges above the straight chord");
+        Vec3 mid = BeamPath.point(from, to, bend, .5);
+        helper.assertTrue(mid.y > 5 && Math.abs(mid.y - (5 + bend)) < .001, "The middle of the arc rides above the chord");
+        helper.assertTrue(BeamPath.bend(from, from.add(21, 0, 0), BeamPath.gravity(water)) > 4 * bend, "Longer shots curve more");
+        Vec3 origin = BeamPath.origin(new Vec3(0, 1.62, 0), new Vec3(0, 0, 1), 3);
+        helper.assertTrue(origin.y < 1.2 && origin.z > .8, "Casts start below eye level and ahead of the caster");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void channelSprayStreamsDamageEveryTick(GameTestHelper helper) {
+        DeathGameTests.floor(helper);
+        var caster = RecipeGameTests.caster(helper);
+        var victim = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.PIG, new BlockPos(1, 3, 4));
+        victim.setHealth(10);
+        var spell = RecipeGameTests.spell("Inferno");
+        helper.assertTrue(SpellRuntime.channelStream(caster, spell, 1), "A channel spray keeps running");
+        float first = victim.getHealth();
+        helper.assertTrue(first < 10 && first > 10 - 9.5f, "The first spray tick applies a fractional hit");
+        SpellRuntime.channelStream(caster, spell, 2);
+        helper.assertTrue(victim.getHealth() < first, "The next spray tick drains health without pausing");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void channelBeamStreamsDamageEveryTick(GameTestHelper helper) {
+        DeathGameTests.floor(helper);
+        var caster = RecipeGameTests.caster(helper);
+        var victim = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.PIG, new BlockPos(1, 3, 4));
+        victim.setHealth(10);
+        var spell = RecipeGameTests.spell("Arcane Beam");
+        helper.assertTrue(SpellRuntime.channelBeam(caster, spell, 1), "A channel beam keeps running");
+        float first = victim.getHealth();
+        helper.assertTrue(first < 10 && first > 10 - 5.5f, "The first stream tick applies a fractional hit");
+        SpellRuntime.channelBeam(caster, spell, 2);
+        helper.assertTrue(victim.getHealth() < first, "The next stream tick drains health without pausing");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void beamTerrainReactsByElement(GameTestHelper helper) {
+        DeathGameTests.floor(helper);
+        var caster = RecipeGameTests.caster(helper);
+        var level = helper.getLevel();
+        var death = RecipeRegistry.fusion(new SpellFormula(0,0,0,0,0,0,0,2));
+        BlockPos grass = helper.absolutePos(new BlockPos(2, 2, 2)), leaves = helper.absolutePos(new BlockPos(2, 3, 2));
+        level.setBlock(grass, Blocks.GRASS_BLOCK.defaultBlockState(), 3);
+        level.setBlock(leaves, Blocks.OAK_LEAVES.defaultBlockState(), 3);
+        BeamTerrain.react(caster, death, Vec3.atCenterOf(grass));
+        helper.assertTrue(level.getBlockState(grass).is(Blocks.DIRT), "Death beams turn grass into bare dirt");
+        helper.assertTrue(level.getBlockState(leaves).isAir(), "Death beams wither leaves");
+        var life = RecipeRegistry.fusion(new SpellFormula(0,0,0,0,0,2,0,0));
+        BlockPos dirt = helper.absolutePos(new BlockPos(4, 2, 2)), stone = helper.absolutePos(new BlockPos(5, 2, 2));
+        level.setBlock(dirt, Blocks.DIRT.defaultBlockState(), 3);
+        level.setBlock(stone, Blocks.STONE.defaultBlockState(), 3);
+        BeamTerrain.react(caster, life, Vec3.atCenterOf(dirt));
+        helper.assertTrue(level.getBlockState(dirt).is(Blocks.GRASS_BLOCK), "Life beams green bare dirt");
+        helper.assertTrue(level.getBlockState(stone).is(Blocks.MOSSY_COBBLESTONE), "Life beams grow moss over stone");
+        var cold = RecipeRegistry.fusion(new SpellFormula(0,0,3,0,0,0,0,0));
+        BlockPos water = helper.absolutePos(new BlockPos(6, 2, 2));
+        level.setBlock(water, Blocks.WATER.defaultBlockState(), 3);
+        BeamTerrain.react(caster, cold, Vec3.atCenterOf(water));
+        helper.assertTrue(level.getBlockState(water).is(Blocks.ICE) || level.getBlockState(water).is(Blocks.PACKED_ICE), "Cold beams freeze water into ice");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void snowMoundKeepsGrowingFromSecondBeam(GameTestHelper helper) {
+        DeathGameTests.floor(helper);
+        var caster = RecipeGameTests.caster(helper);
+        var cold = RecipeRegistry.fusion(new SpellFormula(0,0,3,0,0,0,0,0));
+        Vec3 point = helper.absoluteVec(new Vec3(2.5, 2.0, 2.5));
+        for (int i = 0; i < 10; i++) BeamTerrain.react(caster, cold, point);
+        int before = snowHeight(helper, new BlockPos(2, 2, 2));
+        helper.assertTrue(before > 0, "The first beam builds a snow mound");
+        for (int i = 0; i < 10; i++) BeamTerrain.react(caster, cold, helper.absoluteVec(new Vec3(3.6, 2.0, 2.5)));
+        helper.assertTrue(snowHeight(helper, new BlockPos(2, 2, 2)) > before, "A second beam hitting the slope keeps growing the same mound");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void lifeBeamGrowsRealTree(GameTestHelper helper) {
+        DeathGameTests.floor(helper);
+        var caster = RecipeGameTests.caster(helper);
+        var level = helper.getLevel();
+        var life = RecipeRegistry.fusion(new SpellFormula(0,0,0,0,0,2,0,0));
+        BlockPos dirt = helper.absolutePos(new BlockPos(2, 2, 2));
+        level.setBlock(dirt, Blocks.DIRT.defaultBlockState(), 3);
+        for (BlockPos pos : BlockPos.betweenClosed(dirt.offset(-3, 1, -3), dirt.offset(3, 30, 3)))
+            if (level.getBlockState(pos).is(Blocks.BARRIER)) level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+        Vec3 point = Vec3.atBottomCenterOf(dirt.above());
+        for (int i = 0; i < 55; i++) BeamTerrain.react(caster, life, point);
+        int logs = 0, leaves = 0;
+        for (BlockPos pos : BlockPos.betweenClosed(dirt.offset(-6, 0, -6), dirt.offset(6, 36, 6))) {
+            var state = level.getBlockState(pos);
+            if (state.is(Blocks.OAK_LOG)) logs++;
+            if (state.is(Blocks.OAK_LEAVES)) leaves++;
+        }
+        helper.assertTrue(logs >= 8, "A sustained life beam grows a real tall tree, logs=" + logs);
+        helper.assertTrue(leaves >= 20, "The grown tree has a leafy canopy, leaves=" + leaves);
+        boolean thick = false, persistent = true; int sideLogs = 0;
+        for (BlockPos pos : BlockPos.betweenClosed(dirt.offset(-2, 2, -2), dirt.offset(2, 8, 2))) if (level.getBlockState(pos).is(Blocks.OAK_LOG)) thick = true;
+        for (BlockPos pos : BlockPos.betweenClosed(dirt.offset(-8, 0, -8), dirt.offset(8, 36, 8))) {
+            var state = level.getBlockState(pos);
+            if (state.is(Blocks.OAK_LEAVES) && !state.getValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT)) persistent = false;
+            if (state.is(Blocks.OAK_LOG) && (Math.abs(pos.getX() - dirt.getX()) > 1 || Math.abs(pos.getZ() - dirt.getZ()) > 1)) sideLogs++;
+        }
+        helper.assertTrue(thick && logs >= 10, "The trunk thickens while the tree grows");
+        helper.assertTrue(persistent, "Grown leaves are persistent and do not decay");
+        helper.assertTrue(sideLogs > 0, "The tree grows side branches");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void waterBeamQuenchesLava(GameTestHelper helper) {
+        DeathGameTests.floor(helper);
+        var caster = RecipeGameTests.caster(helper);
+        var level = helper.getLevel();
+        BlockPos puddle = helper.absolutePos(new BlockPos(2, 2, 2)), lava = helper.absolutePos(new BlockPos(2, 2, 3));
+        level.setBlock(puddle, MagicBlocks.MAGMA_PUDDLE.get().defaultBlockState(), 3);
+        level.setBlock(lava, Blocks.LAVA.defaultBlockState(), 3);
+        BeamTerrain.react(caster, RecipeGameTests.spell("Jet"), new Vec3(puddle.getX() + .5, puddle.getY() + .5, puddle.getZ() + .5));
+        helper.assertTrue(level.getBlockState(puddle).is(Blocks.COBBLESTONE), "Water turns magma puddles into cobblestone");
+        helper.assertTrue(level.getBlockState(lava).is(Blocks.OBSIDIAN), "Water turns lava blocks into obsidian");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void magmaCastStaysChanneling(GameTestHelper helper) {
+        DeathGameTests.floor(helper);
+        var p = RecipeGameTests.caster(helper);
+        p.setYRot(0); p.setXRot(25);
+        var server = new CastingServer();
+        CastingServer.input(p, 7);
+        if (!CastingServer.snapshot(p).instant()) CastingServer.input(p, 11);
+        CastingServer.input(p, 0); CastingServer.input(p, 4); CastingServer.input(p, 0); CastingServer.input(p, 4);
+        CastingServer.input(p, 9);
+        helper.assertTrue(CastingServer.snapshot(p).channeling(), "Smelting Ray starts channeling: " + CastingServer.snapshot(p));
+        for (int i = 0; i < 40; i++) server.tick(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(p));
+        helper.assertTrue(CastingServer.snapshot(p).channeling(), "Smelting Ray still channels after 40 ticks: " + CastingServer.snapshot(p));
+        for (int i = 0; i < 18; i++) server.tick(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(p));
+        helper.assertTrue(CastingServer.snapshot(p).channeling(), "Smelting Ray keeps its full channel duration: " + CastingServer.snapshot(p));
+        CastingServer.input(p, 12);
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void magmaBeamKeepsRunning(GameTestHelper helper) {
+        DeathGameTests.floor(helper);
+        var caster = RecipeGameTests.caster(helper);
+        caster.setYRot(0); caster.setXRot(25);
+        var magma = RecipeRegistry.fusion(new SpellFormula(0,0,0,0,0,0,0,0,0,0,0,1));
+        var smelt = RecipeGameTests.spell("Smelting Ray");
+        for (int i = 1; i <= 80; i++) {
+            helper.assertTrue(SpellRuntime.channelStream(caster, magma, i), "A magma beam keeps running on tick " + i);
+            helper.assertTrue(SpellRuntime.channelStream(caster, smelt, i), "Smelting Ray keeps running on tick " + i);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void snowMoundIsSymmetric(GameTestHelper helper) {
+        DeathGameTests.floor(helper);
+        var caster = RecipeGameTests.caster(helper);
+        var cold = RecipeRegistry.fusion(new SpellFormula(0,0,3,0,0,0,0,0));
+        Vec3 point = helper.absoluteVec(new Vec3(2.5, 2.0, 2.5));
+        for (int i = 0; i < 20; i++) BeamTerrain.react(caster, cold, point);
+        helper.assertTrue(snowHeight(helper, new BlockPos(2, 2, 2)) > 2, "The mound grows tall");
+        for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) {
+            int a = snowHeight(helper, new BlockPos(2 + dx, 2, 2 + dz));
+            int bx = snowHeight(helper, new BlockPos(2 - dx, 2, 2 + dz));
+            int bz = snowHeight(helper, new BlockPos(2 + dx, 2, 2 - dz));
+            helper.assertTrue(a == bx && a == bz, "Mound stays symmetric at " + dx + "," + dz + ": " + a + "/" + bx + "/" + bz);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 40)
+    public static void coldBeamSecondCastGrowsSameMound(GameTestHelper helper) {
+        DeathGameTests.floor(helper);
+        var caster = RecipeGameTests.caster(helper);
+        caster.setPos(helper.absoluteVec(new Vec3(1.5, 2, 1.5)));
+        caster.setYRot(0); caster.setXRot(38);
+        var spell = RecipeGameTests.spell("Freezing Ray");
+        for (int i = 0; i < 16; i++) SpellRuntime.channelStream(caster, spell, 5 * (i + 1));
+        int first = snowBlocks(helper);
+        helper.assertTrue(first > 0, "The first cold beam cast builds snow");
+        for (int i = 0; i < 16; i++) SpellRuntime.channelStream(caster, spell, 5 * (i + 1));
+        int second = snowBlocks(helper);
+        helper.assertTrue(second > first, "A second cold beam cast on the same spot keeps growing the mound, " + first + " -> " + second);
+        helper.succeed();
+    }
+
+    private static int snowBlocks(GameTestHelper helper) {
+        int count = 0;
+        BlockPos origin = helper.absolutePos(new BlockPos(0, 1, 0));
+        for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-2, 0, -2), origin.offset(10, 12, 12))) {
+            var state = helper.getLevel().getBlockState(pos);
+            if (state.is(Blocks.SNOW_BLOCK) || state.getBlock() instanceof net.minecraft.world.level.block.SnowLayerBlock) count++;
+        }
+        return count;
+    }
+
+    @GameTest(template = "empty")
+    public static void snowMoundCoversGrass(GameTestHelper helper) {
+        DeathGameTests.floor(helper);
+        var caster = RecipeGameTests.caster(helper);
+        var level = helper.getLevel();
+        BlockPos grass = helper.absolutePos(new BlockPos(2, 2, 2)), plant = grass.above();
+        level.setBlock(grass, Blocks.GRASS_BLOCK.defaultBlockState(), 3);
+        level.setBlock(plant, Blocks.SHORT_GRASS.defaultBlockState(), 3);
+        var cold = RecipeRegistry.fusion(new SpellFormula(0,0,3,0,0,0,0,0));
+        Vec3 point = new Vec3(grass.getX() + .5, grass.getY() + 1.0, grass.getZ() + .5);
+        for (int i = 0; i < 12; i++) BeamTerrain.react(caster, cold, point);
+        var covered = level.getBlockState(plant);
+        helper.assertTrue(covered.is(Blocks.SNOW) || covered.is(Blocks.SNOW_BLOCK), "Snow replaces blocking grass instead of skipping its column");
+        helper.succeed();
+    }
+
+    private static int snowHeight(GameTestHelper helper, BlockPos local) {
+        int height = 0;
+        for (int dy = 0; dy < 12; dy++) {
+            var state = helper.getLevel().getBlockState(helper.absolutePos(local.offset(0, dy, 0)));
+            if (state.is(Blocks.SNOW_BLOCK)) height++;
+            else if (state.getBlock() instanceof net.minecraft.world.level.block.SnowLayerBlock) height++;
+        }
+        return height;
+    }
+
+    @GameTest(template = "empty")
+    public static void undeadIgnoreDeathMagic(GameTestHelper helper) {
+        DeathGameTests.floor(helper);
+        var caster = RecipeGameTests.caster(helper);
+        var zombie = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.ZOMBIE, new BlockPos(2, 2, 3));
+        float before = zombie.getHealth();
+        var death = RecipeRegistry.fusion(new SpellFormula(0,0,0,0,0,0,0,2));
+        EffectGraph.entity(caster, zombie, death, death.effects(), caster.position(), false);
+        helper.assertTrue(before - zombie.getHealth() < 1f, "Undead strongly resist death magic damage");
+        helper.assertTrue(!MagicStatuses.has(zombie, MagicStatuses.Status.WITHERING), "Undead do not wither");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void channelChainStreamsDamage(GameTestHelper helper) {
+        DeathGameTests.floor(helper);
+        var caster = RecipeGameTests.caster(helper);
+        var victim = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.PIG, new BlockPos(1, 3, 4));
+        victim.setHealth(10);
+        var spell = RecipeGameTests.spell("Thunder Lance");
+        helper.assertTrue(SpellRuntime.channelChain(caster, spell, 1), "A channel chain keeps running");
+        float first = victim.getHealth();
+        helper.assertTrue(first < 10, "The first chain tick damages immediately");
+        SpellRuntime.channelChain(caster, spell, 2);
+        helper.assertTrue(victim.getHealth() < first, "The next chain tick keeps draining health");
         helper.succeed();
     }
 
