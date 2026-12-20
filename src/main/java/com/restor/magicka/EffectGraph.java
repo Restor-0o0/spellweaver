@@ -50,6 +50,46 @@ public final class EffectGraph {
             Conduction.puddle(caster,target,spell,graph,origin);
         }
     }
+    private static final Set<String> STREAM_DAMAGE = Set.of("deal_damage","drain_life","heal");
+    public static void stream(ServerPlayer caster, LivingEntity target, SpellDefinition spell, List<JsonObject> graph, Vec3 origin, double fraction, boolean periodic) {
+        if (!target.isAlive() || target.isSpectator()) return;
+        List<JsonObject> streamed = streamGraph(graph, fraction, periodic);
+        if (streamed.isEmpty()) return;
+        boolean frozen = MagicStatuses.has(target,MagicStatuses.Status.FROZEN) || MagicStatuses.has(target,MagicStatuses.Status.BRITTLE);
+        float damage = executeEntity(caster,target,spell,streamed,origin,false,frozen);
+        if (damage > 0 && canHarm(caster,target)) {
+            if (target instanceof Player) damage *= MagicConfig.PLAYER_DAMAGE.get().floatValue();
+            if (target == caster) damage *= MagicConfig.selfHarmScale();
+            Vec3 velocity = target.getDeltaMovement();
+            boolean silent = target.isSilent(), marked = target.hurtMarked;
+            target.invulnerableTime = 0;
+            target.setSilent(true);
+            try { com.restor.magicka.enemy.MagicEnemies.hurt(target,target == caster ? caster.damageSources().magic() : caster.damageSources().indirectMagic(caster,caster),damage,caster,spell,frozen); }
+            finally { target.setSilent(silent); target.setDeltaMovement(velocity); target.hurtMarked = marked; }
+            if (!target.isAlive()) DeathFx.play(target,spell.formula());
+            if (periodic) Conduction.puddle(caster,target,spell,graph,origin);
+        }
+    }
+    private static List<JsonObject> streamGraph(List<JsonObject> graph, double fraction, boolean periodic) {
+        List<JsonObject> out = new ArrayList<>();
+        for (JsonObject node : graph) {
+            String type = text(node,"type","");
+            if (STREAM_DAMAGE.contains(type)) {
+                JsonObject copy = node.deepCopy();
+                copy.addProperty("amount", number(copy,"amount",1) * fraction);
+                out.add(copy);
+            } else if (type.equals("conditional")) {
+                List<JsonObject> children = streamGraph(children(node), fraction, periodic);
+                if (children.isEmpty()) continue;
+                JsonObject copy = node.deepCopy();
+                JsonArray array = new JsonArray();
+                for (JsonObject child : children) array.add(child);
+                copy.add("effects", array);
+                out.add(copy);
+            } else if (periodic) out.add(node);
+        }
+        return out;
+    }
     private static float executeEntity(ServerPlayer caster, LivingEntity target, SpellDefinition spell, List<JsonObject> graph, Vec3 origin, boolean self, boolean frozen) {
         float damage = 0;
         for (JsonObject node : graph) {
@@ -61,19 +101,22 @@ public final class EffectGraph {
                     String element = text(node,"element","arcane");
                     boolean wet = target.isInWaterOrBubble() || MagicStatuses.has(target,MagicStatuses.Status.WET);
                     double multiplier = element.equals("lightning") && wet ? 2 : element.equals("earth") && frozen ? 2 : element.equals("fire") && wet ? .5 : 1;
+                    if (element.equals("death") && target.isInvertedHealAndHarm()) multiplier*=.1;
                     damage += (float)(amount*multiplier*MobResistances.multiplier(target,element));
                 }
                 case "heal" -> target.heal(MagicGear.heal(caster,target,(float)amount));
                 case "drain_life" -> {
                     if (!canHarm(caster,target) || target == caster) break;
-                    damage += (float)(amount*MobResistances.multiplier(target,"death"));
-                    caster.heal((float)(amount*number(node,"fraction",.5)));
+                    double scale=target.isInvertedHealAndHarm()?.1:1;
+                    damage += (float)(amount*scale*MobResistances.multiplier(target,"death"));
+                    caster.heal((float)(amount*scale*number(node,"fraction",.5)));
                 }
                 case "set_wet" -> MagicStatuses.apply(target,MagicStatuses.Status.WET,ticks,1);
                 case "modify_temperature" -> { if (canHarm(caster,target) && !MagicGear.blocked(caster,target,type,amount)) MagicStatuses.temperature(target,amount); }
                 case "add_charge" -> { if (canHarm(caster,target) && !MagicGear.blocked(caster,target,type,amount)) MagicStatuses.charge(target,amount); }
                 case "apply_status" -> {
                     String status = text(node,"status","");
+                    if (status.equals("withering") && target.isInvertedHealAndHarm()) break;
                     if (Set.of("regenerating","stone_shell","slow_falling","haste").contains(status) || canHarm(caster,target)) { MagicStatuses.apply(target,status,ticks,strength); MagicGear.status(caster,target,status); }
                 }
                 case "apply_effect" -> SupportMagic.effect(caster,target,text(node,"effect",""),ticks,strength);
@@ -117,7 +160,7 @@ public final class EffectGraph {
             case "modify_temperature" -> WorldMagic.temperature(caster,point,number(node,"amount",0),spell);
             case "set_wet" -> {
                 SupportMagic.extinguish(caster,point,Mth.clamp(spell.number("radius",2),2,4));
-                if (allowSpawn) SpellRuntime.wetZone(caster,point,Math.min(2,spell.number("radius",1)),(int)number(node,"duration_ticks",160));
+                if (allowSpawn && spell.shape()!=SpellShape.BEAM && spell.shape()!=SpellShape.SPRAY) SpellRuntime.wetZone(caster,point,Math.min(2,spell.number("radius",1)),(int)number(node,"duration_ticks",160));
             }
             case "destroy_blocks" -> WorldMagic.destroy(caster,point,(int)number(node,"budget",1),number(node,"radius",1),spell.ultimate());
             case "mine_blocks" -> MiningMagic.mine(caster,point,text(node,"mode","single"),(int)number(node,"budget",1),(int)number(node,"depth",1),number(node,"radius",0),(int)number(node,"tier",0),node.has("smelt") && node.get("smelt").getAsBoolean(),node.has("bulk_only") && node.get("bulk_only").getAsBoolean(),node.has("universal") && node.get("universal").getAsBoolean());

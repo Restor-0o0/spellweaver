@@ -181,9 +181,8 @@ public final class LegendMagic {
             Vec3 aim = marked != null && foe(p,marked) ? marked.getBoundingBox().getCenter() : SpellAim.hit(p).getLocation();
             if (aim.distanceToSqr(eye) > range*range || aim.distanceToSqr(eye) < 1) aim = eye.add(look.scale(range));
             Vec3 dir = aim.subtract(from).normalize(), to = reach(p,from,dir,range);
-            line(level,from,to,.5,dust(0xF4EEFF,.8f));
             SpellVfx.cue(p,s,SpellVfx.BEAM,from,to,.08,6);
-            BeamClash.beam(p,from,to);
+            BeamClash.beam(p,from,to,s.formula());
             for (LivingEntity e : segment(p,from,to,.35)) if (foe(p,e)) { e.invulnerableTime = 0; EffectGraph.entity(p,e,s,s.effects(),from,false); }
             sound(level,from,SoundEvents.AMETHYST_BLOCK_RESONATE,.9f,1.9f);
             sound(level,from,SoundEvents.ILLUSIONER_CAST_SPELL,.6f,1.6f);
@@ -245,16 +244,14 @@ public final class LegendMagic {
                 if (self) { p.setDeltaMovement(0,1.7,0); p.hurtMarked = true; MagicStatuses.apply(p,MagicStatuses.Status.SLOW_FALLING,100,1); }
             }
             Vec3 to = reach(p,hand,dir,self ? 14 : 64);
-            line(level,hand,to,.6,dust(0x6FD8FF,2.4f));
-            line(level,hand,to,1.2,ParticleTypes.END_ROD);
-            EpicMagic.fx(level,ParticleTypes.EXPLOSION,to.x,to.y,to.z,1,.3,.3,.3,0);
-            if (t % 2 == 0) SpellVfx.cue(p,s,SpellVfx.BEAM,hand,to,.6,3);
-            BeamClash.beam(p,hand,to);
-            if (t % 4 == 0) for (LivingEntity e : segment(p,hand,to,1.3)) if (foe(p,e)) {
-                e.invulnerableTime = 0;
-                EffectGraph.entity(p,e,s,s.effects(),hand,false);
-                e.push(dir.x*.6,.15,dir.z*.6); e.hurtMarked = true;
+            SpellVfx.beam(p,s,hand,to,.6,3,0);
+            BeamClash.beam(p,hand,to,s.formula());
+            boolean periodic = t % 4 == 0;
+            for (LivingEntity e : segment(p,hand,to,1.3)) if (foe(p,e)) {
+                EffectGraph.stream(p,e,s,s.effects(),hand,.25,periodic);
+                if (periodic && e.isAlive()) { e.push(dir.x*.6,.15,dir.z*.6); e.hurtMarked = true; }
             }
+            if (periodic) EpicMagic.fx(level,ParticleTypes.EXPLOSION,to.x,to.y,to.z,1,.3,.3,.3,0);
             if (t % 6 == 0) sound(level,hand,SoundEvents.FIRECHARGE_USE,1f,.6f);
         });
     }
