@@ -27,10 +27,9 @@ public final class FusionRules {
         for (Element e : Element.values()) if (f.count(e) > 0) counts.addProperty(e.name().toLowerCase(Locale.ROOT), f.count(e));
         String shape = switch (lead) {
             case EARTH -> n >= 3 ? "burst_projectile" : "projectile";
-            case ICE, SHIELD, MAGMA -> "projectile";
+            case ICE, SHIELD -> "projectile";
             case COLD -> water > 0 ? "projectile" : "spray";
-            case ARCANE -> "beam";
-            case DEATH, LIFE -> "projectile";
+            case ARCANE, MAGMA, LIFE, DEATH -> "beam";
             case LIGHTNING -> "chain";
             default -> "spray";
         };

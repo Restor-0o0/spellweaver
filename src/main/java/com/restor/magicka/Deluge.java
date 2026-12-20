@@ -69,6 +69,7 @@ final class Deluge {
                 e.hurtMarked = true;
             }
         }, () -> {
+            if (!level.getServer().isRunning() || level.getServer().isStopped()) return;
             for (BlockPos pos : placed) if (level.getFluidState(pos).is(Fluids.WATER) && level.getBlockState(pos).is(Blocks.WATER)) level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
         });
     }
