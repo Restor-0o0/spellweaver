@@ -65,12 +65,60 @@ public final class SpellVisuals {
             if(!mining && fire(blend) && !ray)flames(mc,cue);
             if(p.kind()==SpellVfx.ZONE)ambience(mc,cue,formula.key(),blend);
             if(SpellModels.handles(p.kind())){SpellModels.tick(mc,p,cue.age,cue.until);continue;}
-            if(cue.age%3!=0 || ray)continue;
+            if((p.kind()==SpellVfx.BEAM && !mining) || p.kind()==SpellVfx.ARC || p.kind()==SpellVfx.SPRAY){
+                BeamVisuals.particles(mc,p,cue.age);
+                if(mc.level.getGameTime()%12==0)BeamVisuals.ambient(mc,p);
+                continue;
+            }
+            if(cue.age%(mining?8:3)!=0)continue;
             var elements=remaining(blend);if(elements.isEmpty())continue;Element element=elements.get((cue.age/3)%elements.size());
             double progress=ray?(mc.level.getGameTime()+cue.age)%8/8.0:Math.min(1,cue.age/(double)Math.max(1,p.ticks()));
             Vec3 point=p.from().lerp(p.to(),progress);
             ParticleOptions particle=switch(element){case FIRE->ParticleTypes.FLAME;case WATER->ParticleTypes.BUBBLE_POP;case COLD->ParticleTypes.SNOWFLAKE;case LIGHTNING->ParticleTypes.ELECTRIC_SPARK;case EARTH->ParticleTypes.CRIT;case LIFE->ParticleTypes.HAPPY_VILLAGER;case ARCANE->ParticleTypes.END_ROD;case DEATH->ParticleTypes.SOUL;case STEAM->ParticleTypes.CLOUD;case ICE->ParticleTypes.ITEM_SNOWBALL;case SHIELD->ParticleTypes.WAX_ON;case MAGMA->ParticleTypes.LAVA;};
             mc.level.addParticle(particle,point.x,point.y,point.z,0,.025,0);
+        }
+        statuses(mc);
+    }
+    private static int statusBit(MagicStatuses.Status status){return 1<<status.ordinal();}
+    private static void statuses(Minecraft mc){
+        if(MagicNetwork.clientStatuses.isEmpty())return;
+        var random=mc.level.getRandom();long now=mc.level.getGameTime();Vec3 camera=mc.gameRenderer.mainCamera().position();
+        for(var entry:MagicNetwork.clientStatuses.entrySet()){
+            int mask=entry.getValue();if(mask==0)continue;
+            var entity=mc.level.getEntity(entry.getKey());
+            if(entity==null || !entity.isAlive() || entity.distanceToSqr(camera)>48*48)continue;
+            if((now+entry.getKey())%3!=0)continue;
+            double x=entity.getX()+(random.nextDouble()-.5)*entity.getBbWidth()*1.1;
+            double y=entity.getY()+random.nextDouble()*entity.getBbHeight();
+            double z=entity.getZ()+(random.nextDouble()-.5)*entity.getBbWidth()*1.1;
+            if((mask&statusBit(MagicStatuses.Status.WET))!=0){
+                mc.level.addParticle(ParticleTypes.SPLASH,x,y+.2,z,(random.nextDouble()-.5)*.04,-.02,(random.nextDouble()-.5)*.04);
+            }
+            if((mask&statusBit(MagicStatuses.Status.BURNING))!=0){
+                mc.level.addParticle(random.nextInt(3)==0?ParticleTypes.LARGE_SMOKE:ParticleTypes.FLAME,entity.getX()+(random.nextDouble()-.5)*entity.getBbWidth(),entity.getY()+entity.getBbHeight()*.6+random.nextDouble()*.4,entity.getZ()+(random.nextDouble()-.5)*entity.getBbWidth(),(random.nextDouble()-.5)*.03,.05,(random.nextDouble()-.5)*.03);
+            }
+            if((mask&statusBit(MagicStatuses.Status.CHILLED))!=0){
+                mc.level.addParticle(ParticleTypes.SNOWFLAKE,x,y,z,0,-.01,0);
+            }
+            if((mask&statusBit(MagicStatuses.Status.FROZEN))!=0){
+                mc.level.addParticle(ParticleTypes.SNOWFLAKE,x,y,z,(random.nextDouble()-.5)*.04,-.015,(random.nextDouble()-.5)*.04);
+                if(random.nextInt(4)==0)mc.level.addParticle(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK,net.minecraft.world.level.block.Blocks.PACKED_ICE.defaultBlockState()),x,y,z,0,0,0);
+            }
+            if((mask&statusBit(MagicStatuses.Status.SHOCKED))!=0){
+                mc.level.addParticle(ParticleTypes.ELECTRIC_SPARK,x,y,z,(random.nextDouble()-.5)*.2,random.nextDouble()*.15,(random.nextDouble()-.5)*.2);
+            }
+            if((mask&statusBit(MagicStatuses.Status.ARCANE_UNSTABLE))!=0){
+                mc.level.addParticle(ParticleTypes.END_ROD,x,y,z,0,.03,0);
+            }
+            if((mask&statusBit(MagicStatuses.Status.WITHERING))!=0){
+                if(random.nextInt(2)==0)mc.level.addParticle(ParticleTypes.SOUL,x,y,z,0,.02,0);
+            }
+            if((mask&statusBit(MagicStatuses.Status.OBSCURED))!=0){
+                if(random.nextInt(3)==0)mc.level.addParticle(ParticleTypes.SMOKE,x,y+.2,z,0,.02,0);
+            }
+            if((mask&statusBit(MagicStatuses.Status.REGENERATING))!=0){
+                if(random.nextInt(4)==0)mc.level.addParticle(ParticleTypes.HAPPY_VILLAGER,x,y,z,0,.01,0);
+            }
         }
     }
     private static void mist(Minecraft mc,Cue cue){var random=mc.level.getRandom();var c=cue.packet.from();double radius=Math.clamp(cue.packet.radius(),.5,12);for(int i=0;i<12;i++){Vec3 q=inside(random,c,radius*.95);mc.level.addParticle(ParticleTypes.CLOUD,q.x,q.y+.12+random.nextDouble()*1.25,q.z,(random.nextDouble()-.5)*.018,.008+random.nextDouble()*.012,(random.nextDouble()-.5)*.018);}}
@@ -164,9 +212,8 @@ public final class SpellVisuals {
     private static void flames(Minecraft mc,Cue cue){
         var p=cue.packet;var random=mc.level.getRandom();double progress=Math.min(1,cue.age/(double)Math.max(1,p.ticks()));
         double spread=Math.clamp(p.radius(),.15,6);
-        int count=switch(p.kind()){case SpellVfx.BEAM,SpellVfx.ARC,SpellVfx.SPRAY->16;case SpellVfx.ORB->8;case SpellVfx.IMPACT,SpellVfx.ZONE->14;default->6;};
-        if(p.kind()==SpellVfx.BEAM)count=1;else if(p.kind()==SpellVfx.ARC)count=2;else if(p.kind()==SpellVfx.SPRAY)count=4;
-        else count=(int)Math.round(count*Math.clamp(spread/2.5,1,3));
+        int count=switch(p.kind()){case SpellVfx.BEAM->8;case SpellVfx.ARC,SpellVfx.SPRAY->16;case SpellVfx.ORB->8;case SpellVfx.IMPACT,SpellVfx.ZONE->14;default->6;};
+        count=(int)Math.round(count*Math.clamp(spread/2.5,1,3));
         for(int i=0;i<count;i++){
             Vec3 point=switch(p.kind()){
                 case SpellVfx.BEAM,SpellVfx.ARC,SpellVfx.SPRAY->p.from().lerp(p.to(),random.nextDouble());
@@ -219,40 +266,49 @@ public final class SpellVisuals {
         for(Cue cue:CUES){
             var p=cue.packet;var formula=Formula.unpack(p.formula()).key();var blend=ElementBlend.of(formula);
             if(formula.cold()==2 && formula.earth()==1 && p.kind()==SpellVfx.IMPACT)continue;
-            float progress=Math.clamp((cue.age+partial)/Math.max(1,p.ticks()),0,1);
             boolean stream=p.kind()==SpellVfx.BEAM || p.kind()==SpellVfx.ARC || p.kind()==SpellVfx.SPRAY;
-            float alpha=stream?.85f*Math.min(1,Math.max(0,(cue.until-cue.age-partial)/2f)):(1-progress)*.85f;
-            int color=color(formula);double radius=Math.clamp(p.radius(),.05,16);Vec3 rayFrom=cue.from(partial),rayTo=cue.to(partial),center=p.from();
-            if(p.kind()==SpellVfx.BEAM && p.anchor()>=0 && mc.level!=null){var caster=mc.level.getEntity(p.anchor());if(caster!=null){Vec3 forward=caster.getViewVector(partial),right=forward.cross(new Vec3(0,1,0));right=right.lengthSqr()<1e-4?new Vec3(1,0,0):right.normalize();Vec3 up=right.cross(forward);Vec3 hand=new Vec3(1.5+.15*formula.size(),-.3-.06*formula.size(),.35);rayFrom=caster.getEyePosition(partial).add(forward.scale(hand.x)).add(up.scale(hand.y)).add(right.scale(hand.z));}}
+            float progress=Math.clamp((cue.age+partial)/Math.max(1,p.ticks()),0,1),alpha=stream?.85f*Math.min(1,Math.max(0,(cue.until-cue.age-partial)/2f)):(1-progress)*.85f;
+            int color=color(formula);double radius=Math.clamp(p.radius(),.05,16);Vec3 center=p.from();
+            BeamStyle style=BeamStyle.of(formula);
             boolean flames=fire(blend);
             if(SpellModels.handles(p.kind())){
                 if(p.from().distanceToSqr(camera)<128*128)SpellModels.strokes(mc,pose,consumer,camera,p,cue.age+partial,cue.until,partial);
                 continue;
             }
+            if(flames && (p.kind()==SpellVfx.ARC || p.kind()==SpellVfx.SPRAY))continue;
             switch(p.kind()){
-                case SpellVfx.BEAM,SpellVfx.ARC -> {
-                    Vec3 delta=rayTo.subtract(rayFrom),direction=delta.lengthSqr()<1e-8?new Vec3(0,0,1):delta.normalize();
-                    Vec3 reference=Math.abs(direction.y)>.98?new Vec3(1,0,0):new Vec3(0,1,0),axis=direction.cross(reference).normalize();
-                    double phase=mc.level.getGameTime()+partial;
-                    if(p.kind()==SpellVfx.BEAM){double beamRadius=Math.clamp(radius,.18,.38);beamFlowTubes(pose,consumer,rayFrom,rayTo,cue.flowTubes,cue.beamFlowDistance,beamRadius,alpha,partial);}
-                    else {int segments=Math.clamp((int)(delta.length()/1.2),2,96);Vec3 previous=rayFrom;
-                        for(int i=1;i<=segments;i++){Vec3 next=rayFrom.lerp(rayTo,i/(double)segments);
-                            if(i<segments)next=next.add(axis.scale(Math.sin(i*13.7+phase*.18)*.35)).add(0,Math.cos(i*8.3+phase*.13)*.18,0);
-                            stroke(pose,consumer,camera,previous,next,radius,color,alpha*.5f);stroke(pose,consumer,camera,previous,next,radius*.28,0xFFFFFF,alpha);previous=next;
+                case SpellVfx.BEAM -> {
+                    Vec3 from=cue.from(partial),to=cue.to(partial);
+                    if(p.anchor()>=0 && mc.level!=null){
+                        var caster=mc.level.getEntity(p.anchor());
+                        if(caster!=null && p.from().distanceToSqr(caster.getEyePosition())<2.25){
+                            Vec3 forward=caster.getViewVector(partial),right=forward.cross(new Vec3(0,1,0));
+                            right=right.lengthSqr()<1e-4?new Vec3(1,0,0):right.normalize();
+                            Vec3 up=right.cross(forward);int size=formula.size();
+                            Vec3 hand=new Vec3(1.5+.15*size,-.3-.06*size,.35);
+                            from=caster.getEyePosition(partial).add(forward.scale(hand.x)).add(up.scale(hand.y)).add(right.scale(hand.z));
                         }
                     }
+                    double time=(mc.level==null?cue.age:mc.level.getGameTime())+partial;
+                    BeamVisuals.render(pose,consumer,camera,from,to,style,p.formula()^p.anchor()*0x9E3779B9,radius,time,alpha);
+                }
+                case SpellVfx.ARC -> {
+                    double time=(mc.level==null?cue.age:mc.level.getGameTime())+partial;
+                    BeamVisuals.render(pose,consumer,camera,p.from(),p.to(),style,p.formula()^0x51ED270B,radius*1.15,time,alpha);
                 }
                 case SpellVfx.SPRAY -> {
-                    center=rayFrom;Vec3 direction=rayTo.subtract(center);direction=direction.lengthSqr()<1e-8?new Vec3(0,0,1):direction.normalize();
-                    Vec3 reference=Math.abs(direction.y)>.98?new Vec3(1,0,0):new Vec3(0,1,0),side=direction.cross(reference).normalize();
-                    for(int j=-2;j<=2;j++)stroke(pose,consumer,camera,center,rayTo.add(side.scale(j*radius*.5)),.06,color,alpha*.5f);
+                    Vec3 direction=p.to().subtract(center),side=direction.normalize().cross(new Vec3(0,1,0)).normalize();
+                    for(int j=-2;j<=2;j++){
+                        stroke(pose,consumer,camera,center,p.to().add(side.scale(j*radius*.35)),.07,style.outer(),alpha*.35f);
+                        stroke(pose,consumer,camera,center,p.to().add(side.scale(j*radius*.35)),.045,style.body(),alpha*.55f);
+                    }
                 }
                 case SpellVfx.ORB -> {
                     if(formula.cold()==2 && formula.earth()==1){spear(pose,consumer,camera,p,progress);continue;}
                     alpha=.9f;
                     center=p.from().lerp(p.to(),progress);double orb=radius;
-                    if(!flames){ring(pose,consumer,camera,center,orb,0,color,alpha,.05);ring(pose,consumer,camera,center,orb,1,color,alpha,.05);ring(pose,consumer,camera,center,orb,2,0xFFFFFF,alpha*.8f,.025);
-                    stroke(pose,consumer,camera,p.from(),center,.09,color,alpha*.45f);}
+                    if(!flames){ring(pose,consumer,camera,center,orb,0,style.body(),alpha,.05);ring(pose,consumer,camera,center,orb,1,style.inner(),alpha,.05);ring(pose,consumer,camera,center,orb,2,0xFFFFFF,alpha*.8f,.025);
+                    stroke(pose,consumer,camera,p.from(),center,.09,style.body(),alpha*.45f);}
 
                 }
                 case SpellVfx.ZONE,SpellVfx.MINE,SpellVfx.TELEGRAPH -> {
@@ -262,8 +318,8 @@ public final class SpellVisuals {
                     if(p.kind()==SpellVfx.TELEGRAPH)stroke(pose,consumer,camera,center,center.add(0,10,0),.045,color,alpha);
                 }
                 case SpellVfx.IMPACT -> {
-                    double wave=radius*(.2+progress);ring(pose,consumer,camera,center,wave,0,color,alpha,.09);ring(pose,consumer,camera,center,wave*.7,1,0xFFFFFF,alpha*.7f,.035);
-                    for(int i=0;i<10;i++){double angle=i*Math.PI/5;Vec3 end=center.add(Math.cos(angle)*wave,(i%3)*wave*.35,Math.sin(angle)*wave);stroke(pose,consumer,camera,center.lerp(end,.55),end,.045,color,alpha);}
+                    double wave=radius*(.2+progress);ring(pose,consumer,camera,center,wave,0,style.body(),alpha,.09);ring(pose,consumer,camera,center,wave*.7,1,0xFFFFFF,alpha*.7f,.035);
+                    for(int i=0;i<10;i++){double angle=i*Math.PI/5;Vec3 end=center.add(Math.cos(angle)*wave,(i%3)*wave*.35,Math.sin(angle)*wave);stroke(pose,consumer,camera,center.lerp(end,.55),end,.045,style.inner(),alpha);}
                 }
                 case SpellVfx.SIGIL -> {
                     float age=cue.age+partial,fade=.9f*Math.min(1,age/4)*Math.clamp((cue.until-age)/4,0,1);

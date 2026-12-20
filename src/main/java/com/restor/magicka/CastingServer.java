@@ -207,6 +207,7 @@ public final class CastingServer {
             if (!persistentTitan && s.remaining <= 0) { finishChannel(player, s); return; }
             if(!SpellBalance.channel(player,s.balance)){finishChannel(player,s);return;}
             if (s.epic == null && !s.recipe.shape().construction() && s.elapsed % (SpellRuntime.mining(s.recipe) ? 6 : 2) == 0) SpellVfx.hand(player, s.recipe.formula(), SpellRuntime.mining(s.recipe) ? 6 : 8);
+            if (s.epic == null && s.recipe.shape() == SpellShape.BEAM && !SpellRuntime.mining(s.recipe) && s.recipe.number("ricochet",0) <= 0 && s.elapsed % 2 == 0) SpellRuntime.visualBeam(player, s.recipe);
             if (s.epic == null && !s.recipe.shape().construction() && s.elapsed % pulseTicks(s.recipe) == 0) SpellBalance.run(s.balance,()->SpellRuntime.pulse(player, s.recipe));
             sync(player, s); return;
         }

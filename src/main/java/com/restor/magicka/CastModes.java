@@ -35,11 +35,11 @@ public final class CastModes {
     public static final int IMBUE_TICKS = 600, WARD_TICKS = 400;
     public static final float WARD_PER_ELEMENT = .5f, WARD_CAP = .9f, BARE_WARD = .3f;
     public record Imbue(SpellDefinition spell, int hits, long until) {}
-    public record Ward(SpellFormula formula, long until) {}
+    public record Ward(SpellFormula formula, long until, ServerPlayer owner) {}
     public static final class Dome {
-        public final Vec3 center; public final double radius; public final int ticks;
+        public final Vec3 center; public final double radius; public final int ticks; public final ServerPlayer owner;
         boolean live = true;
-        Dome(Vec3 center, double radius, int ticks) { this.center = center; this.radius = radius; this.ticks = ticks; }
+        Dome(Vec3 center, double radius, int ticks, ServerPlayer owner) { this.center = center; this.radius = radius; this.ticks = ticks; this.owner = owner; }
     }
     private static final Map<UUID, Imbue> IMBUES = new HashMap<>();
     private static final Map<UUID, Ward> WARDS = new HashMap<>();
@@ -75,7 +75,7 @@ public final class CastModes {
         Dome old = DOMES.remove(p.getUUID());
         if (old != null) old.live = false;
         ServerLevel level = (ServerLevel) p.level();
-        Dome dome = new Dome(p.position(), domeRadius(f), domeTicks(f));
+        Dome dome = new Dome(p.position(), domeRadius(f), domeTicks(f), p);
         DOMES.put(p.getUUID(), dome);
         SpellFormula sting = unshielded(f);
         while (sting.life() > 0) sting = sting.without(Element.LIFE);
@@ -121,6 +121,49 @@ public final class CastModes {
     }
     public static Dome dome(Player p) { return DOMES.get(p.getUUID()); }
 
+    public static Vec3 reflectBeam(ServerPlayer caster, ServerLevel level, Vec3 from, Vec3 to) {
+        Vec3 delta = to.subtract(from);
+        double length = delta.length();
+        if (length < .05) return null;
+        Vec3 dir = delta.scale(1 / length);
+        double best = length + 1;
+        Vec3 hit = null;
+        for (Dome dome : DOMES.values()) {
+            if (!dome.live || dome.owner == caster || dome.owner.level() != level || dome.owner.isRemoved()) continue;
+            double t = raySphere(from, dir, dome.center, dome.radius, length);
+            if (t >= 0 && t < best) { best = t; hit = from.add(dir.scale(t)); }
+        }
+        for (Ward ward : WARDS.values()) {
+            if (ward.owner == caster || ward.owner.level() != level || ward.owner.isRemoved() || !ward.owner.isAlive()) continue;
+            if (ward.formula.shield() <= 0 || level.getGameTime() > ward.until) continue;
+            double t = raySphere(from, dir, ward.owner.getBoundingBox().getCenter(), 1.8, length);
+            if (t >= 0 && t < best) { best = t; hit = from.add(dir.scale(t)); }
+        }
+        for (com.restor.magicka.enemy.Countermage mob : level.getEntitiesOfClass(com.restor.magicka.enemy.Countermage.class, new AABB(from, to).inflate(3),
+                m -> m.isAlive() && !m.isRemoved() && m.warded() != null)) {
+            double t = raySphere(from, dir, mob.getBoundingBox().getCenter(), 2.0, length);
+            if (t >= 0 && t < best) { best = t; hit = from.add(dir.scale(t)); }
+        }
+        if (hit != null) {
+            level.playSound(null, hit.x, hit.y, hit.z, SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 1f, 1.35f);
+            EpicMagic.fx(level, ParticleTypes.ENCHANTED_HIT, hit.x, hit.y, hit.z, 12, .15, .15, .15, .2);
+            EpicMagic.fx(level, ParticleTypes.END_ROD, hit.x, hit.y, hit.z, 6, .1, .1, .1, .05);
+        }
+        return hit;
+    }
+
+    private static double raySphere(Vec3 from, Vec3 dir, Vec3 center, double radius, double max) {
+        Vec3 oc = center.subtract(from);
+        double t = oc.dot(dir);
+        double d2 = oc.lengthSqr() - t * t;
+        double r2 = radius * radius;
+        if (d2 > r2) return -1;
+        double th = Math.sqrt(r2 - d2);
+        double t0 = t - th, t1 = t + th;
+        if (t1 < 0 || t0 > max || t0 < .05) return -1;
+        return t0;
+    }
+
     public static void imbue(ServerPlayer p, SpellDefinition recipe) {
         SpellDefinition s = elemental(p, recipe.formula());
         int hits = 3 + recipe.formula().size();
@@ -147,7 +190,7 @@ public final class CastModes {
         if (recipe.formula().shield() > 0) ward(p, recipe.formula(), WARD_TICKS);
     }
     public static void ward(ServerPlayer p, SpellFormula f, int ticks) {
-        WARDS.put(p.getUUID(), new Ward(f, p.level().getGameTime() + ticks));
+        WARDS.put(p.getUUID(), new Ward(f, p.level().getGameTime() + ticks, p));
         p.level().playSound(null, p.blockPosition(), SoundEvents.ARMOR_EQUIP_DIAMOND.value(), SoundSource.PLAYERS, 1f, 1.5f);
         Component list = Component.empty();
         boolean first = true;

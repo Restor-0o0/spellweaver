@@ -180,10 +180,24 @@ public final class SpellRuntime {
         hits.sort(Comparator.comparingDouble(e->e.getBoundingBox().getCenter().distanceToSqr(from)));
         return hits;
     }
+    static void visualBeam(ServerPlayer p,SpellDefinition s) {
+        Vec3 from=p.getEyePosition(), end=beamEnd(p,reach(p,s));
+        double width=s.number("beam_width",.15)*(BeamClash.mergedFormula(p)!=null?1.3:1);
+        SpellVfx.beam(p,s,from,end,width,10);
+    }
     private static void beam(ServerPlayer p,SpellDefinition s,boolean spray) {
         Vec3 from=p.getEyePosition(), look=p.getLookAngle();double reach=reach(p,s),width=spray?3:beamWidth(s);
         var hit=SpellAim.hit(p,reach);Vec3 end=hit.getLocation();net.minecraft.core.Direction face=hit.getType()==HitResult.Type.BLOCK?hit.getDirection():null;
         Set<LivingEntity> struck=new HashSet<>();
+        if(!spray){
+            Vec3 reflected=CastModes.reflectBeam(p,(ServerLevel)p.level(),from,end);
+            if(reflected!=null){
+                SpellVfx.cue(p,s,SpellVfx.BEAM,reflected,p.getEyePosition(),s.number("beam_width",.15),4);
+                CastingServer.interrupt(p);
+                impact(p,s,p.position().add(0,p.getEyeHeight()*.5,0),2.2,false,false,false);
+                return;
+            }
+        }
         segment(p,s,spray,width,from,end,struck);
         double left=reach-from.distanceTo(end);
         for(int bounce=Math.clamp((int)s.number("ricochet",0),0,3);bounce>0 && left>1 && face!=null;bounce--){
@@ -195,10 +209,22 @@ public final class SpellRuntime {
     }
     private static void segment(ServerPlayer p,SpellDefinition s,boolean spray,double width,Vec3 from,Vec3 end,Set<LivingEntity> struck) {
         Vec3 delta=end.subtract(from);Vec3 look=delta.lengthSqr()<1e-8?new Vec3(0,0,1):delta.normalize();
-        SpellVfx.cue(p,s,spray?SpellVfx.SPRAY:SpellVfx.BEAM,from,end,width,10);
-        if(!spray)BeamClash.beam(p,from,end);
+        SpellFormula merged=null;
+        if(!spray){BeamClash.beam(p,from,end,s.formula());merged=BeamClash.mergedFormula(p);}
+        if(merged!=null)width*=1.3;
+        if(spray)SpellVfx.cue(p,s,SpellVfx.SPRAY,from,end,width,10);
+        else if(s.number("ricochet",0)<=0)SpellVfx.beam(p,s,from,end,width,10);
+        else SpellVfx.cue(p,s,SpellVfx.BEAM,from,end,width,10);
+        double length=from.distanceTo(end);
+        if(mining(s)){for(double d=1.8;d<length;d+=Math.max(2.8,length/18))particles(p,s,from.add(look.scale(d)),1,.025);}
+        else for(double d=.5;d<length;d+=Math.max(.8,length/64)) particles(p,s,from.add(look.scale(d)),spray?3:1,spray?d*.12:.04);
         double burst=s.number("end_burst",0);
-        for(LivingEntity e:along(p,from,end,width,spray)) if(struck.add(e) && (burst<=0 || e.getBoundingBox().distanceToSqr(end)>burst*burst)) EffectGraph.entity(p,e,s,s.effects(),from,false);
+        SpellDefinition combined=merged==null?null:RecipeRegistry.resolve(merged);
+        for(LivingEntity e:along(p,from,end,width,spray)) if(struck.add(e) && (burst<=0 || e.getBoundingBox().distanceToSqr(end)>burst*burst)) {
+            EffectGraph.entity(p,e,s,s.effects(),from,false);
+            if(combined!=null)EffectGraph.entity(p,e,combined,combined.effects(),from,false);
+            if(!spray && e.isDeadOrDying()) impact(p,s,e.getBoundingBox().getCenter(),Math.min(3.2,1.5+.4*s.formula().size()),false,false,true);
+        }
         if(burst>0) impact(p,s,end,burst,false,true); else EffectGraph.world(p,s,s.effects(),end,false,true);
     }
     static Vec3 reflect(Vec3 v,net.minecraft.core.Direction face) {
