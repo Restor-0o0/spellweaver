@@ -20,30 +20,56 @@ public final class SpellVfx {
         };
     }
     public static void anchored(ServerPlayer p,SpellDefinition s,int kind,net.minecraft.world.entity.Entity anchor,double radius,int ticks){
-        send(p,s.formula(),kind,anchor.position(),anchor.position(),radius,ticks,anchor.getId());
+        send(p,s.formula(),kind,anchor.position(),anchor.position(),radius,ticks,anchor.getId(),0,0);
     }
     public static void cue(ServerPlayer p,SpellDefinition s,int kind,Vec3 from,Vec3 to,double radius,int ticks){
-        int anchor=kind==BEAM || kind==ARC || kind==SPRAY?p.getId():-1;
-        send(p,s==null?new SpellFormula(0,1,0,0,0,0,0):s.formula(),kind,from,to,radius,ticks,anchor);
+        cue(p,s,kind,from,to,radius,ticks,0);
+    }
+    public static void cue(ServerPlayer p,SpellDefinition s,int kind,Vec3 from,Vec3 to,double radius,int ticks,double bend){
+        send(p,s==null?new SpellFormula(0,1,0,0,0,0,0):s.formula(),kind,from,to,radius,ticks,-1,bend,0);
     }
     public static void beam(ServerPlayer p,SpellDefinition s,Vec3 from,Vec3 to,double radius,int ticks){
-        send(p,s==null?new SpellFormula(0,1,0,0,0,0,0):s.formula(),BEAM,from,to,radius,ticks,p.getId());
+        beam(p,s,from,to,radius,ticks,0,0);
+    }
+    public static void beam(ServerPlayer p,SpellDefinition s,Vec3 from,Vec3 to,double radius,int ticks,double bend){
+        beam(p,s,from,to,radius,ticks,bend,0);
+    }
+    public static void beam(ServerPlayer p,SpellDefinition s,Vec3 from,Vec3 to,double radius,int ticks,double bend,double reach){
+        send(p,s==null?new SpellFormula(0,1,0,0,0,0,0):s.formula(),BEAM,from,to,radius,ticks,p.getId(),bend,reach);
+    }
+    public static void spray(ServerPlayer p,SpellDefinition s,Vec3 from,Vec3 to,double radius,int ticks,double bend){
+        spray(p,s,from,to,radius,ticks,bend,0);
+    }
+    public static void spray(ServerPlayer p,SpellDefinition s,Vec3 from,Vec3 to,double radius,int ticks,double bend,double reach){
+        send(p,s==null?new SpellFormula(0,1,0,0,0,0,0):s.formula(),SPRAY,from,to,radius,ticks,p.getId(),bend,reach);
+    }
+    public static void arc(ServerPlayer p,SpellDefinition s,Vec3 from,Vec3 to,double radius,int ticks){
+        arc(p,s,from,to,radius,ticks,0,0);
+    }
+    public static void arc(ServerPlayer p,SpellDefinition s,Vec3 from,Vec3 to,double radius,int ticks,double bend){
+        arc(p,s,from,to,radius,ticks,bend,0);
+    }
+    public static void arc(ServerPlayer p,SpellDefinition s,Vec3 from,Vec3 to,double radius,int ticks,double bend,double reach){
+        send(p,s==null?new SpellFormula(0,1,0,0,0,0,0):s.formula(),ARC,from,to,radius,ticks,p.getId(),bend,reach);
+    }
+    public static void ray(net.minecraft.server.level.ServerLevel level,SpellFormula formula,Vec3 from,Vec3 to,double radius,int ticks,double bend){
+        var packet=new MagicNetwork.Visual(BEAM,formula.prepared().packed(),from,to,(float)Math.clamp(radius,.05,16),Math.clamp(ticks,1,100),-1,(float)bend,0);
+        for(var viewer:level.players())if(viewer.distanceToSqr(from)<256*256 || viewer.distanceToSqr(to)<256*256)PacketDistributor.sendToPlayer(viewer,packet);
     }
     public static void sigil(ServerPlayer p,SpellFormula formula,Vec3 center,Vec3 normal,double radius,int ticks){
-        send(p,formula,SIGIL,center,center.add(normal.normalize()),radius,ticks,-1);
+        send(p,formula,SIGIL,center,center.add(normal.normalize()),radius,ticks,-1,0,0);
     }
     /** Offset and normal are in the caster's view frame: x forward, y up, z right. */
     public static void attached(ServerPlayer p,SpellFormula formula,Vec3 offset,Vec3 normal,double radius,int ticks){
-        send(p,formula,SIGIL,offset,normal.normalize(),radius,ticks,p.getId());
+        send(p,formula,SIGIL,offset,normal.normalize(),radius,ticks,p.getId(),0,0);
     }
     public static double handRadius(SpellFormula formula){return .3+.25*formula.size();}
     public static void hand(ServerPlayer p,SpellFormula formula,int ticks){
-        int size=formula.size();
-        attached(p,formula,new Vec3(1.5+.15*size,-.3-.06*size,.35),new Vec3(1,0,0),handRadius(formula),ticks);
+        attached(p,formula,BeamPath.handOffset(formula.size()),new Vec3(1,0,0),handRadius(formula),ticks);
     }
-    private static void send(ServerPlayer p,SpellFormula formula,int kind,Vec3 from,Vec3 to,double radius,int ticks,int anchor){
+    private static void send(ServerPlayer p,SpellFormula formula,int kind,Vec3 from,Vec3 to,double radius,int ticks,int anchor,double bend,double reach){
         int packed=formula.prepared().packed();
-        var packet=new MagicNetwork.Visual(kind,packed,from,to,(float)Math.clamp(radius,.05,16),Math.clamp(ticks,1,100),anchor);
+        var packet=new MagicNetwork.Visual(kind,packed,from,to,(float)Math.clamp(radius,.05,16),Math.clamp(ticks,1,100),anchor,(float)bend,(float)reach);
         Vec3 near=anchor>=0?p.position():from;
         boolean ray=kind==BEAM || kind==ARC || kind==SPRAY || kind==IMPACT;
         for(var viewer:p.level().players())if(viewer==p || viewer.distanceToSqr(near)<256*256 || (anchor<0 || ray) && viewer.distanceToSqr(to)<256*256)PacketDistributor.sendToPlayer(viewer,packet);

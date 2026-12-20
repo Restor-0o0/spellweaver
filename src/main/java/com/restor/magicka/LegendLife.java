@@ -72,16 +72,15 @@ final class LegendLife {
             Vec3 to = reach(p,hand,look,32);
             LivingEntity victim = segment(p,hand,to,.4).stream().filter(e -> foe(p,e)).min(Comparator.comparingDouble(e -> e.distanceToSqr(hand))).orElse(null);
             Vec3 end = victim != null ? victim.getBoundingBox().getCenter() : to;
-            BeamClash.beam(p,hand,end);
-            int count = (int)Math.min(40,end.distanceTo(hand)/.5);
-            for (int i = 0; i < count; i++) {
-                Vec3 at = end.lerp(hand,(i*.13+age*.08) % 1);
-                EpicMagic.fx(level,dust(victim != null ? 0xB0101E : 0x4A0A10,1f),at.x,at.y,at.z,1,.04,.04,.04,0);
-            }
-            if (victim != null && age % 10 == 0) {
-                EffectGraph.entity(p,victim,s,s.effects(),hand,false);
-                EpicMagic.fx(level,ParticleTypes.DAMAGE_INDICATOR,end.x,end.y,end.z,3,.2,.2,.2,.1);
-                sound(level,hand,SoundEvents.WARDEN_HEARTBEAT,1f,1.4f);
+            SpellVfx.beam(p,s,hand,end,.2,3,0);
+            BeamClash.beam(p,hand,end,s.formula());
+            boolean periodic = age % 10 == 0;
+            if (victim != null) {
+                EffectGraph.stream(p,victim,s,s.effects(),hand,.1,periodic);
+                if (periodic) {
+                    EpicMagic.fx(level,ParticleTypes.DAMAGE_INDICATOR,end.x,end.y,end.z,3,.2,.2,.2,.1);
+                    sound(level,hand,SoundEvents.WARDEN_HEARTBEAT,1f,1.4f);
+                }
             }
         });
     }

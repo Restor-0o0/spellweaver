@@ -134,7 +134,12 @@ public final class CastingServer {
     }
     public static final int QUEUE_TICKS_PER_ELEMENT = 4;
     static int pulseTicks(SpellDefinition recipe) { return recipe.shape() == SpellShape.CHAIN ? 10 : 5; }
-    private static void finishChannel(ServerPlayer player, Session s) {
+    private static void finishChannel(ServerPlayer player, Session s) { finishChannel(player, s, true); }
+    private static void finishChannel(ServerPlayer player, Session s, boolean burst) {
+        if (burst && s.channeling && s.epic == null && s.recipe != null && (s.recipe.shape() == SpellShape.BEAM || s.recipe.shape() == SpellShape.SPRAY)) {
+            SpellDefinition recipe = s.recipe;
+            SpellBalance.run(s.balance, () -> SpellRuntime.finishBeam(player, recipe));
+        }
         SpellBalance.finish(player,s.balance);s.balance=null;
         MagicConstructionManager.stop(player, s.channelStart);
         if (s.epic != null) s.epic.live = false;
@@ -207,8 +212,12 @@ public final class CastingServer {
             if (!persistentTitan && s.remaining <= 0) { finishChannel(player, s); return; }
             if(!SpellBalance.channel(player,s.balance)){finishChannel(player,s);return;}
             if (s.epic == null && !s.recipe.shape().construction() && s.elapsed % (SpellRuntime.mining(s.recipe) ? 6 : 2) == 0) SpellVfx.hand(player, s.recipe.formula(), SpellRuntime.mining(s.recipe) ? 6 : 8);
-            if (s.epic == null && s.recipe.shape() == SpellShape.BEAM && !SpellRuntime.mining(s.recipe) && s.recipe.number("ricochet",0) <= 0 && s.elapsed % 2 == 0) SpellRuntime.visualBeam(player, s.recipe);
-            if (s.epic == null && !s.recipe.shape().construction() && s.elapsed % pulseTicks(s.recipe) == 0) SpellBalance.run(s.balance,()->SpellRuntime.pulse(player, s.recipe));
+            if (s.epic == null && (s.recipe.shape() == SpellShape.BEAM || s.recipe.shape() == SpellShape.SPRAY)) {
+                boolean[] reflected = {false};
+                SpellBalance.run(s.balance, () -> reflected[0] = !SpellRuntime.channelStream(player, s.recipe, s.elapsed));
+                if (reflected[0]) { SpellRuntime.interrupt(player); finishChannel(player, s, false); return; }
+            } else if (s.epic == null && s.recipe.shape() == SpellShape.CHAIN) SpellBalance.run(s.balance,()->SpellRuntime.channelChain(player, s.recipe, s.elapsed));
+            else if (s.epic == null && !s.recipe.shape().construction() && s.elapsed % pulseTicks(s.recipe) == 0) SpellBalance.run(s.balance,()->SpellRuntime.pulse(player, s.recipe));
             sync(player, s); return;
         }
         if (s.elapsed < s.windup && s.elapsed % (SpellRuntime.mining(s.recipe) ? 8 : 3) == 0) SpellRuntime.particles(player,s.recipe,player.getEyePosition().add(player.getLookAngle().scale(.6)),SpellRuntime.mining(s.recipe) ? 1 : 3,SpellRuntime.mining(s.recipe) ? .045 : .15);

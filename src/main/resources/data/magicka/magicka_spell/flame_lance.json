@@ -7,7 +7,7 @@
   "tier": "Signature",
   "keys": "111",
   "tags": "DMG/DOT",
-  "shape": "beam",
+  "shape": "spray",
   "origin": "caster_front",
   "cast_ticks": 14,
   "delivery": {
@@ -53,7 +53,7 @@
       }
     ]
   },
-  "primary": "A searing beam of flame.\nA beam to the aim point hits everyone along it. In instant mode it keeps firing while held. Effects:\n• Damage 2.75 ❤ fire (fire ×0.5 on wet)\n• Heat: sets on fire for 18 s (wet targets just dry off), thaws; melts ice and burns roots",
+  "primary": "A searing cone of flame.\nA widening cone in front of you hits everyone. In instant mode it keeps firing while held. Effects:\n• Damage 2.75 ❤ fire (fire ×0.5 on wet)\n• Heat: sets on fire for 18 s (wet targets just dry off), thaws; melts ice and burns roots",
   "self_description": "On you:\n• Damage 2.75 ❤ fire (fire ×0.5 on wet)\n• Heat: sets on fire for 18 s (wet targets just dry off), thaws; melts ice and burns roots",
   "balanced": true
 }

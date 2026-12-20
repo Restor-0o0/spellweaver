@@ -9,18 +9,19 @@ import java.util.*;
 /** The spell cast by an element set that matches no named sequence: the lead element picks the form, every element adds its mechanic, pairs react. */
 public final class FusionRules {
     public enum TerrainReaction { NONE, MAGMA, STEAM, CRUST }
+    private static final List<Element> PRIORITY = List.of(Element.SHIELD, Element.MAGMA, Element.EARTH, Element.LIGHTNING, Element.ARCANE, Element.DEATH, Element.LIFE, Element.ICE, Element.COLD, Element.STEAM, Element.WATER, Element.FIRE);
     private static final double[] UNIT = {0, 1, 1.4, 1.8, 2.4, 3};
     private record Mark(ServerPlayer caster, long until) {}
     private static final Map<UUID, Mark> REBIRTH = new java.util.concurrent.ConcurrentHashMap<>();
     public static final int REBIRTH_TICKS = 400;
 
     public static Element lead(SpellFormula f) {
-        return lead(f,f.elements());
+        return PRIORITY.stream().max(Comparator.comparingInt(f::count).thenComparingInt(e -> -PRIORITY.indexOf(e))).orElseThrow();
     }
     public static Element lead(SpellFormula f,List<Element> order){int max=Arrays.stream(Element.values()).mapToInt(f::count).max().orElse(0);for(Element e:order)if(f.count(e)==max)return e;for(Element e:Element.values())if(f.count(e)==max)return e;throw new IllegalArgumentException("Empty formula");}
 
     public static JsonObject build(SpellFormula f) {
-        return build(f,f.elements());
+        return build(f,PRIORITY);
     }
     public static JsonObject build(SpellFormula f,List<Element> order) {
         int n = f.size(); double u = UNIT[n];
@@ -30,9 +31,9 @@ public final class FusionRules {
         for (Element e : Element.values()) if (f.count(e) > 0) counts.addProperty(e.name().toLowerCase(Locale.ROOT), f.count(e));
         String shape = switch (lead) {
             case EARTH -> n >= 3 ? "burst_projectile" : "projectile";
-            case FIRE, WATER, COLD, SHIELD, MAGMA -> "projectile";
-            case ARCANE -> "beam";
-            case ICE, DEATH, LIFE -> "projectile";
+            case ICE, SHIELD -> "projectile";
+            case COLD -> water > 0 ? "projectile" : "spray";
+            case ARCANE, MAGMA, LIFE, DEATH -> "beam";
             case LIGHTNING -> "chain";
             default -> "spray";
         };
