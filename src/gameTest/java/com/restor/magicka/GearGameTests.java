@@ -113,6 +113,19 @@ public final class GearGameTests {
     }
 
     @MagicTest
+    public static void stavesShapeBeams(GameTestHelper h) {
+        DeathGameTests.floor(h);
+        ServerPlayer p = RecipeGameTests.caster(h);
+        SpellDefinition beam = RecipeGameTests.spell("Arcane Beam");
+        equip(p, MagicGear.Slot.FOCUS, MagicItems.STAFF);
+        SpellDefinition wide = MagicGear.patch(p, beam);
+        h.assertTrue(wide.number("beam_width", .15) > .2 && wide.number("end_burst", 0) > 0, "The staff widens beams and adds an end burst");
+        equip(p, MagicGear.Slot.TRINKET_1, MagicItems.WHISPERING_SHARD);
+        h.assertTrue(MagicGear.patch(p, beam).shape() == SpellShape.SPRAY, "The whispering shard turns beams into a spray");
+        h.succeed();
+    }
+
+    @MagicTest
     public static void gearStackBonus(GameTestHelper h) {
         DeathGameTests.floor(h);
         ServerPlayer p = RecipeGameTests.caster(h);
