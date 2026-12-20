@@ -50,7 +50,8 @@ public final class MagicItems {
     public static final RegistryObject<GearItem> WAND = gear("wand", FOCUS, UNCOMMON, b -> b
             .bias(.7, .8, 1, 1.25, 1.45).stat(DAMAGE, 10).stat(AREA, -10));
     public static final RegistryObject<GearItem> STAFF = gear("staff", FOCUS, UNCOMMON, b -> b
-            .bias(1.3, 1.15, 1, .85, .75).stat(AREA, 20).stat(DURATION, 25).stat(FORCE, -15));
+            .bias(1.3, 1.15, 1, .85, .75).stat(AREA, 20).stat(DURATION, 25).stat(FORCE, -15)
+            .rule("{\"shapes\":[\"beam\"],\"patch\":{\"delivery\":{\"beam_width\":0.3,\"end_burst\":2.0}}}"));
     public static final RegistryObject<GearItem> STONE_GAUNTLET = gear("stone_gauntlet", FOCUS, UNCOMMON, b -> b
             .bias(1, 1, 1.05, 1.1, 1.15).stat(EARTH, 35).stat(CONSTRUCTION, 40).stat(DESTRUCTION, 25).stat(AREA, -25));
     public static final RegistryObject<GearItem> ARCANE_ORB = gear("arcane_orb", FOCUS, RARE, b -> b
@@ -175,7 +176,8 @@ public final class MagicItems {
     public static final RegistryObject<GearItem> STEAM_RING = gear("steam_ring", RING, RARE, b -> b
             .swap(Element.WATER, Element.FIRE).stat(FIRE, 10));
     public static final RegistryObject<GearItem> WHISPERING_SHARD = gear("whispering_shard", TRINKET, WEIRD, b -> b
-            .infuse(Element.ARCANE).stat(ARCANE, 20).stat(CAST_SPEED, -10));
+            .infuse(Element.ARCANE).stat(ARCANE, 20).stat(CAST_SPEED, -10)
+            .rule("{\"shapes\":[\"beam\"],\"patch\":{\"shape\":\"spray\"}}"));
     public static final RegistryObject<GearItem> WORLD_ROOTS = gear("world_roots", TRINKET, RARE, b -> b
             .stat(EARTH, 10).stat(CONSTRUCTION, 15).rule("{\"elements\":[\"earth\"],\"tags\":[\"construction\"],\"lifetime\":2,\"cast\":1.5}"));
 
