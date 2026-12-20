@@ -5,6 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.util.FakePlayerFactory;
 import net.minecraftforge.event.level.BlockEvent;
@@ -34,6 +35,18 @@ public final class MagicGameTests {
                 Check.assertTrue(helper,RecipeRegistry.resolve(input.key())==RecipeRegistry.resolve(reverse.key()), "Order independent recipe resolution");
             }
         }
+        helper.succeed();
+    }
+    @GameTest(template = "empty")
+    public static void beamStylesCoverElements(GameTestHelper helper) {
+        BeamStyle fire=BeamStyle.of(new SpellFormula(3,0,0,0,0,0,0,0));
+        BeamStyle bolt=BeamStyle.of(new SpellFormula(0,0,0,3,0,0,0,0));
+        BeamStyle steam=BeamStyle.of(new SpellFormula(0,0,0,0,0,0,0,0,2,0,0,0));
+        Check.assertTrue(helper,fire.has(BeamStyle.FLAME) && !fire.has(BeamStyle.LIGHTNING), "Fire beam carries flame effects only");
+        Check.assertTrue(helper,bolt.has(BeamStyle.LIGHTNING) && bolt.turbulence()>fire.turbulence(), "Lightning beam is jagged");
+        Check.assertTrue(helper,steam.has(BeamStyle.STEAM) && steam.width()>fire.width(), "Steam beams are wider and misty");
+        Check.assertTrue(helper,fire.body()!=bolt.body() && fire.core()!=bolt.core(), "Elements tint beam palettes");
+        Check.assertTrue(helper,BeamStyle.of(new SpellFormula(0,0,0,0,0,0,3,0)).has(BeamStyle.ARCANE_FLOW), "Arcane beams keep their flow");
         helper.succeed();
     }
     @GameTest(template = "empty", timeoutTicks = 40)
@@ -105,6 +118,104 @@ public final class MagicGameTests {
         BeamClash.beam(a, at.add(-6, 0, 0), at.add(6, 0, 0));
         BeamClash.beam(b, at.add(0, 0, -6), at.add(0, 0, 6));
         Check.assertTrue(helper,pig.getHealth() < hp, "The clash blast hurts what stands nearby");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void beamElementRules(GameTestHelper helper) {
+        SpellFormula fire = new SpellFormula(2,0,0,0,0,0,0,0);
+        SpellFormula cold = new SpellFormula(0,0,2,0,0,0,0,0);
+        SpellFormula water = new SpellFormula(0,2,0,0,0,0,0,0);
+        SpellFormula life = new SpellFormula(0,0,0,0,0,2,0,0);
+        SpellFormula death = new SpellFormula(0,0,0,0,0,0,0,2);
+        Check.assertTrue(helper,BeamClash.opposed(fire, cold), "Fire and cold beams oppose each other");
+        Check.assertTrue(helper,BeamClash.opposed(life, death), "Life and death beams oppose each other");
+        Check.assertFalse(helper,BeamClash.opposed(fire, water), "Fire and water beams can merge");
+        Check.assertTrue(helper,BeamClash.opposed(new SpellFormula(0,0,0,0,0,0,0,0,2,0,0,0), cold), "Steam and cold beams oppose");
+        SpellFormula merged = BeamClash.merge(new SpellFormula(3,0,0,0,0,0,0,0), new SpellFormula(0,0,0,0,2,0,1,0));
+        Check.assertTrue(helper,merged.size() == 5 && merged.fire() > 0 && merged.earth() > 0 && merged.arcane() > 0, "Merge keeps both flavors within five elements");
+        Check.assertTrue(helper,BeamClash.pvpHeadOn(new Vec3(0,0,0), new Vec3(5,0,0), new Vec3(5,0,0), new Vec3(0,0,0)), "Opposing directions are head-on");
+        Check.assertFalse(helper,BeamClash.pvpHeadOn(new Vec3(0,0,0), new Vec3(5,0,0), new Vec3(0,5,0), new Vec3(5,5,0)), "Right-angle beams are not head-on");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void alliedBeamsMerge(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var a = FakePlayerFactory.get(level, new com.mojang.authlib.GameProfile(UUID.randomUUID(), "MergeA"));
+        var b = FakePlayerFactory.get(level, new com.mojang.authlib.GameProfile(UUID.randomUUID(), "MergeB"));
+        var team = level.getScoreboard().addPlayerTeam("magicka_beam_" + a.getUUID().toString().substring(0, 8));
+        level.getScoreboard().addPlayerToTeam(a.getScoreboardName(), team);
+        level.getScoreboard().addPlayerToTeam(b.getScoreboardName(), team);
+        try {
+            var pig = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.PIG, new BlockPos(2, 2, 2));
+            Vec3 at = pig.position().add(0, 1.5, 0);
+            float hp = pig.getHealth();
+            BeamClash.beam(a, at.add(-6, 0, 0), at.add(6, 0, 0), new SpellFormula(2,0,0,0,0,0,0,0));
+            BeamClash.beam(b, at.add(0, 0, -6), at.add(0, 0, 6), new SpellFormula(0,0,0,0,0,0,2,0));
+            Check.assertTrue(helper,BeamClash.allied(a, b), "Team players count as allies");
+            Check.assertTrue(helper,BeamClash.mergedFormula(a) != null && BeamClash.mergedFormula(b) != null, "Allied beams merge when they cross");
+            Check.assertTrue(helper,pig.getHealth() == hp, "Merged beams do not explode");
+        } finally {
+            level.getScoreboard().removePlayerTeam(team);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void shieldReflectsBeam(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var owner = FakePlayerFactory.get(level, new com.mojang.authlib.GameProfile(UUID.randomUUID(), "WardOwner"));
+        var caster = FakePlayerFactory.get(level, new com.mojang.authlib.GameProfile(UUID.randomUUID(), "WardCaster"));
+        owner.setPos(helper.absoluteVec(new Vec3(4, 3, 4)));
+        SpellFormula shield = new SpellFormula(0,0,0,0,1,0,1,0,0,0,1);
+        CastModes.dome(owner, shield);
+        Vec3 center = owner.position();
+        double radius = CastModes.domeRadius(shield);
+        Vec3 hit = CastModes.reflectBeam(caster, level, center.add(-8, 1, 0), center.add(8, 1, 0));
+        Check.assertTrue(helper,hit != null && Math.abs(hit.x - (center.x - Math.sqrt(Math.max(0, radius*radius - 1)))) < .8, "A dome reflects an incoming beam at its shell");
+        Check.assertTrue(helper,CastModes.reflectBeam(owner, level, center.add(-8, 1, 0), center.add(8, 1, 0)) == null, "A caster's own dome lets their beam through");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void reflectedBeamHurtsCaster(GameTestHelper helper) {
+        DeathGameTests.floor(helper);
+        var caster = RecipeGameTests.caster(helper);
+        var owner = FakePlayerFactory.get(helper.getLevel(), new com.mojang.authlib.GameProfile(UUID.randomUUID(), "MirrorOwner"));
+        owner.setPos(helper.absoluteVec(new Vec3(1.5, 2, 9.5)));
+        CastModes.dome(owner, new SpellFormula(0,0,0,0,1,0,1,0,0,0,1));
+        var nearby = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.PIG, new BlockPos(3, 2, 1));
+        float before = nearby.getHealth();
+        SpellRuntime.pulse(caster, RecipeGameTests.spell("Arcane Beam"));
+        Check.assertTrue(helper,nearby.getHealth() < before, "A reflected beam explodes back at its caster");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void beamKillBurstsWithItsElement(GameTestHelper helper) {
+        DeathGameTests.floor(helper);
+        var caster = RecipeGameTests.caster(helper);
+        var victim = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.PIG, new BlockPos(1, 2, 4));
+        var bystander = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.PIG, new BlockPos(3, 2, 4));
+        caster.setPos(caster.getX(), victim.getBoundingBox().getCenter().y - caster.getEyeHeight(), caster.getZ());
+        victim.setHealth(1);
+        float before = bystander.getHealth();
+        SpellRuntime.pulse(caster, RecipeGameTests.spell("Arcane Beam"));
+        Check.assertTrue(helper,!victim.isAlive(), "The beam kills a weakened target");
+        Check.assertTrue(helper,bystander.getHealth() < before, "A target killed by a beam bursts with that spell's element");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void countermageWardReflectsBeam(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var caster = FakePlayerFactory.get(level, new com.mojang.authlib.GameProfile(UUID.randomUUID(), "CounterCaster"));
+        var mage = helper.spawnWithNoFreeWill(com.restor.magicka.enemy.MagicEnemies.COUNTERMAGE.get(), new BlockPos(2, 2, 2));
+        mage.raiseWard(Element.FIRE);
+        Vec3 center = mage.getBoundingBox().getCenter();
+        Vec3 hit = CastModes.reflectBeam(caster, level, center.add(-6, 0, 0), center.add(6, 0, 0));
+        Check.assertTrue(helper,hit != null && hit.distanceTo(center) <= 2.2, "A countermage ward turns an incoming beam aside");
         helper.succeed();
     }
 
