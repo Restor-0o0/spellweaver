@@ -25,6 +25,9 @@ public final class SpellVfx {
     public static void cue(ServerPlayer p,SpellDefinition s,int kind,Vec3 from,Vec3 to,double radius,int ticks){
         send(p,s==null?new SpellFormula(0,1,0,0,0,0,0):s.formula(),kind,from,to,radius,ticks,-1);
     }
+    public static void beam(ServerPlayer p,SpellDefinition s,Vec3 from,Vec3 to,double radius,int ticks){
+        send(p,s==null?new SpellFormula(0,1,0,0,0,0,0):s.formula(),BEAM,from,to,radius,ticks,p.getId());
+    }
     public static void sigil(ServerPlayer p,SpellFormula formula,Vec3 center,Vec3 normal,double radius,int ticks){
         send(p,formula,SIGIL,center,center.add(normal.normalize()),radius,ticks,-1);
     }
@@ -41,7 +44,8 @@ public final class SpellVfx {
         int packed=formula.prepared().packed();
         var packet=new MagicNetwork.Visual(kind,packed,from,to,(float)Math.clamp(radius,.05,16),Math.clamp(ticks,1,100),anchor);
         Vec3 near=anchor>=0?p.position():from;
-        for(var viewer:p.level().players())if(viewer==p || viewer.distanceToSqr(near)<256*256 || anchor<0 && viewer.distanceToSqr(to)<256*256)PacketDistributor.sendToPlayer(viewer,packet);
+        boolean ray=kind==BEAM || kind==ARC || kind==SPRAY;
+        for(var viewer:p.level().players())if(viewer==p || viewer.distanceToSqr(near)<256*256 || (ray || anchor<0) && viewer.distanceToSqr(to)<256*256)PacketDistributor.sendToPlayer(viewer,packet);
     }
     public static void particles(ServerPlayer p,SpellDefinition s,Vec3 point,int count,double spread){
         var blend=ElementBlend.of(s.formula());int per=Math.max(1,Math.min(24,count)/Math.max(1,blend.size()));
