@@ -29,9 +29,9 @@ public final class MagicNetwork {
         public static final Codec<Balance> CODEC=Codec.of((b,v)->{b.writeBoolean(v.visible);b.writeVarInt(v.waitTicks);b.writeFloat(v.mana);b.writeFloat(v.manaMax);b.writeFloat(v.strain);b.writeFloat(v.strainMax);},b->new Balance(b.readBoolean(),b.readVarInt(),b.readFloat(),b.readFloat(),b.readFloat(),b.readFloat()));
     }
     public static Balance clientBalance=Balance.EMPTY;
-    public record Visual(int kind,int formula,net.minecraft.world.phys.Vec3 from,net.minecraft.world.phys.Vec3 to,float radius,int ticks,int anchor) implements Packet {
-        public static final Codec<Visual> CODEC=Codec.of((b,v)->{b.writeVarInt(v.kind);b.writeVarInt(v.formula);b.writeDouble(v.from.x);b.writeDouble(v.from.y);b.writeDouble(v.from.z);b.writeDouble(v.to.x);b.writeDouble(v.to.y);b.writeDouble(v.to.z);b.writeFloat(v.radius);b.writeVarInt(v.ticks);b.writeVarInt(v.anchor+1);},
-                b->new Visual(b.readVarInt(),b.readVarInt(),new net.minecraft.world.phys.Vec3(b.readDouble(),b.readDouble(),b.readDouble()),new net.minecraft.world.phys.Vec3(b.readDouble(),b.readDouble(),b.readDouble()),b.readFloat(),b.readVarInt(),b.readVarInt()-1));
+    public record Visual(int kind,int formula,net.minecraft.world.phys.Vec3 from,net.minecraft.world.phys.Vec3 to,float radius,int ticks,int anchor,float bend,float reach) implements Packet {
+        public static final Codec<Visual> CODEC=Codec.of((b,v)->{b.writeVarInt(v.kind);b.writeVarInt(v.formula);b.writeDouble(v.from.x);b.writeDouble(v.from.y);b.writeDouble(v.from.z);b.writeDouble(v.to.x);b.writeDouble(v.to.y);b.writeDouble(v.to.z);b.writeFloat(v.radius);b.writeVarInt(v.ticks);b.writeVarInt(v.anchor+1);b.writeFloat(v.bend);b.writeFloat(v.reach);},
+                b->new Visual(b.readVarInt(),b.readVarInt(),new net.minecraft.world.phys.Vec3(b.readDouble(),b.readDouble(),b.readDouble()),new net.minecraft.world.phys.Vec3(b.readDouble(),b.readDouble(),b.readDouble()),b.readFloat(),b.readVarInt(),b.readVarInt()-1,b.readFloat(),b.readFloat()));
     }
     public static java.util.function.Consumer<Visual> visualReceiver=v->{};
     public record QuickFill(int formula) implements Packet {

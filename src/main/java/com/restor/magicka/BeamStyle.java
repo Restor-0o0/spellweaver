@@ -12,12 +12,12 @@ public record BeamStyle(int outer,int body,int inner,int core,int accent,int eff
             int c=e.color; r+=((c>>16)&255)*n; g+=((c>>8)&255)*n; b+=(c&255)*n; total+=n;
             turb+=n*switch(e){case FIRE->.16f;case WATER->.10f;case COLD->.05f;case LIGHTNING->.28f;case EARTH->.14f;case LIFE->.06f;case ARCANE->.05f;case DEATH->.13f;case STEAM->.12f;case ICE->.05f;case SHIELD->.03f;case MAGMA->.14f;};
             speed+=n*switch(e){case FIRE->5f;case WATER->4f;case COLD->3f;case LIGHTNING->11f;case EARTH->3f;case LIFE->3f;case ARCANE->10f;case DEATH->4f;case STEAM->3f;case ICE->3f;case SHIELD->2f;case MAGMA->4f;};
-            width+=n*switch(e){case FIRE->1f;case WATER->1.05f;case COLD->.95f;case LIGHTNING->.8f;case EARTH->1.15f;case LIFE->1f;case ARCANE->.95f;case DEATH->1f;case STEAM->1.25f;case ICE->.95f;case SHIELD->1.05f;case MAGMA->1.1f;};
+            width+=n*switch(e){case FIRE->1f;case WATER->.82f;case COLD->.95f;case LIGHTNING->.8f;case EARTH->1.15f;case LIFE->1f;case ARCANE->.95f;case DEATH->1f;case STEAM->1.25f;case ICE->.95f;case SHIELD->1.05f;case MAGMA->1.45f;};
             effects|=switch(e){case FIRE->FLAME;case WATER->LIQUID;case COLD->FROST;case LIGHTNING->LIGHTNING;case EARTH->EARTH;case LIFE->LIFE;case ARCANE->ARCANE_FLOW;case DEATH->DEATH;case STEAM->STEAM;case ICE->FROST;case SHIELD->SHIELD;case MAGMA->MAGMA|FLAME;};
         }
         if (total==0) { int c=Element.ARCANE.color; r=(c>>16)&255; g=(c>>8)&255; b=c&255; total=1; turb=.08f; speed=6; width=1; effects=ARCANE_FLOW; }
         int palette=pack(r/total,g/total,b/total);
-        return new BeamStyle(mix(palette,0x101018,.34f),palette,mix(palette,0xFFFFFF,.48f),mix(palette,0xFFFFFF,.84f),mix(palette,0xFFFFFF,.24f),effects,Mth.clamp(turb/total,.03f,.34f),Mth.clamp(speed/total,2f,12f),Mth.clamp(width/total,.75f,1.35f));
+        return new BeamStyle(mix(palette,0x101018,.34f),palette,mix(palette,0xFFFFFF,.48f),mix(palette,0xFFFFFF,.84f),mix(palette,0xFFFFFF,.24f),effects,Mth.clamp(turb/total,.03f,.34f),Mth.clamp(speed/total,2f,12f),Mth.clamp(width/total,.7f,1.6f));
     }
 
     public boolean has(int effect) { return (effects&effect)!=0; }
