@@ -14,6 +14,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import java.util.UUID;
@@ -93,6 +95,20 @@ public final class SupportMagic {
         EpicMagic.fx(caster.serverLevel(),ParticleTypes.FLASH, point.x, point.y + 1, point.z, 1, 0, 0, 0, 0);
         caster.serverLevel().playSound(null, BlockPos.containing(point), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, .6f, 1.8f);
         return found.size();
+    }
+
+    public static int conjureItem(ServerPlayer caster,String id,int count) {
+        ResourceLocation key=ResourceLocation.tryParse(id);
+        var item=key==null?null:BuiltInRegistries.ITEM.get(key);
+        if(item==null || item==Items.AIR) return 0;
+        int amount=Math.clamp(count,1,64);
+        ItemStack stack=new ItemStack(item,amount);
+        caster.getInventory().add(stack);
+        if(!stack.isEmpty()) caster.drop(stack,false);
+        var level=caster.serverLevel();
+        level.playSound(null,caster.blockPosition(),SoundEvents.ITEM_PICKUP,SoundSource.PLAYERS,.6f,1.4f);
+        level.sendParticles(ParticleTypes.HAPPY_VILLAGER,caster.getX(),caster.getY()+caster.getBbHeight()*.6,caster.getZ(),8,.3,.4,.3,0);
+        return amount;
     }
 
     public static int extinguish(ServerPlayer caster, Vec3 point, double radius) {

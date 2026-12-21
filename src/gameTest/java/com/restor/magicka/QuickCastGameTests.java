@@ -51,12 +51,12 @@ public final class QuickCastGameTests {
     public static void presetsSavedBeforeTheFixStillWork(GameTestHelper h){
         var errors=new java.util.ArrayList<String>();var server=new CastingServer();
         for(var ultimate:RecipeRegistry.recipes().stream().filter(d->!d.incantation().isEmpty()).toList()){
-            var p=RecipeGameTests.caster(h);
+            var p=RecipeGameTests.caster(h);boolean shared=RecipeRegistry.recipes().stream().anyMatch(d->!d.id().equals(ultimate.id())&&d.formula().equals(ultimate.formula()));
             CastingServer.quickFill(p,ultimate.formula().prepared().packed());
             for(int i=0;i<ultimate.formula().size()*CastingServer.QUEUE_TICKS_PER_ELEMENT;i++)server.tick(new PlayerTickEvent.Post(p));
-            if(!Formula.unpack(CastingServer.snapshot(p).formula()).elements().equals(ultimate.spoken()))errors.add(ultimate.name()+" filled as "+Formula.unpack(CastingServer.snapshot(p).formula()).elements());
+            if(!shared && !Formula.unpack(CastingServer.snapshot(p).formula()).elements().equals(ultimate.spoken()))errors.add(ultimate.name()+" filled as "+Formula.unpack(CastingServer.snapshot(p).formula()).elements());
             CastingServer.input(p,9);var cast=CastingServer.casting(p);
-            if(cast==null || !cast.id().equals(ultimate.id()))errors.add(ultimate.name()+" cast as "+(cast==null?"nothing":cast.name()));
+            if(cast==null || !cast.formula().equals(ultimate.formula()) || (shared?!cast.ordered():!cast.id().equals(ultimate.id())))errors.add(ultimate.name()+" cast as "+(cast==null?"nothing":cast.name()));
             CastingServer.input(p,12);
         }
         if(errors.isEmpty())h.succeed();else h.fail("Presets saved in element order must still cast: "+String.join("; ",errors));

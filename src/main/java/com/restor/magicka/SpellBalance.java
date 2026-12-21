@@ -66,14 +66,34 @@ public final class SpellBalance {
         if(BalanceConfig.strain() && s.strain+plan.strainRate()/20>BalanceConfig.STRAIN_MAX.get()+1e-7){reject(p,"balance.magicka.too_much_strain");return false;}
         consume(s,plan.manaRate()/20,plan.strainRate()/20,now);save(p,s);return true;
     }
+    static boolean convertHealthToMana(ServerPlayer p) {
+        if (bypass(p)) return false;
+        if (!BalanceConfig.mana()) { reject(p,"balance.magicka.mana_disabled"); return false; }
+        if (!BalanceConfig.HEALTH_TO_MANA.get()) { reject(p,"balance.magicka.health_to_mana_disabled"); return false; }
+        var s=state(p);long now=now(p);s.advance(now,CastingServer.snapshot(p).channeling());
+        double max=BalanceConfig.MANA_MAX.get(),missing=max-s.mana;
+        if(missing<=1e-7){reject(p,"balance.magicka.mana_full");return false;}
+        double cost=BalanceConfig.HEALTH_TO_MANA_COST.get();
+        if(cost>0 && p.getHealth()<=cost+1e-4){reject(p,"balance.magicka.not_enough_health");return false;}
+        double gain=Math.min(missing,max*Math.clamp(BalanceConfig.HEALTH_TO_MANA_FRACTION.get(),0,1));
+        if(gain<=1e-7)return false;
+        if(cost>0)p.setHealth((float)(p.getHealth()-cost));
+        s.mana=Math.min(max,s.mana+gain);save(p,s);sync(p);
+        p.serverLevel().playSound(null,p.blockPosition(),net.minecraft.sounds.SoundEvents.ENCHANTMENT_TABLE_USE,net.minecraft.sounds.SoundSource.PLAYERS,.7f,1.4f);
+        p.serverLevel().sendParticles(net.minecraft.core.particles.ParticleTypes.WITCH,p.getX(),p.getY()+p.getBbHeight()*.6,p.getZ(),12,.3,.5,.3,.02);
+        return true;
+    }
     static void finish(ServerPlayer p,Cast cast){if(cast==null||cast.finished)return;cast.finished=true;if(cast.plan!=null){var s=state(p);long now=now(p);s.recovery=Math.max(s.recovery,now+cast.plan.recovery());cooldowns(s,cast,now);save(p,s);}sync(p);}
     static Cast context(){return context;}
     static void settingsChanged(ServerPlayer player){var s=state(player);s.advance(now(player),CastingServer.snapshot(player).channeling());save(player,s);sync(player);}
     static void run(Cast cast,Runnable action){Cast old=context;context=cast;try{action.run();}finally{context=old;}}
     static void sync(ServerPlayer p){
         if(p instanceof FakePlayer)return;
-        if(bypass(p)||!BalanceConfig.SHOW.get()){PacketDistributor.sendToPlayer(p,MagicNetwork.Balance.EMPTY);return;}
-        State s=state(p);long now=now(p);var current=CastingServer.casting(p);var f=Formula.unpack(CastingServer.snapshot(p).formula());var plan=current!=null?plan(p,current):f.empty()?null:plan(p,CastingServer.resolve(p,f));
+        if(!BalanceConfig.SHOW.get()){PacketDistributor.sendToPlayer(p,MagicNetwork.Balance.EMPTY);return;}
+        if(bypass(p) && !BalanceConfig.mana()){PacketDistributor.sendToPlayer(p,MagicNetwork.Balance.EMPTY);return;}
+        State s=state(p);long now=now(p);s.advance(now,false);
+        if(bypass(p)){PacketDistributor.sendToPlayer(p,new MagicNetwork.Balance(true,0,(float)s.mana,(float)BalanceConfig.MANA_MAX.get().doubleValue(),-1,0));return;}
+        var current=CastingServer.casting(p);var f=Formula.unpack(CastingServer.snapshot(p).formula());var plan=current!=null?plan(p,current):f.empty()?null:plan(p,CastingServer.resolve(p,f));
         int wait=waitTicks(s,plan,now);
         PacketDistributor.sendToPlayer(p,new MagicNetwork.Balance(true,wait,BalanceConfig.mana()?(float)s.mana:-1,BalanceConfig.mana()?BalanceConfig.MANA_MAX.get().floatValue():0,BalanceConfig.strain()?(float)s.strain:-1,BalanceConfig.strain()?BalanceConfig.STRAIN_MAX.get().floatValue():0));
     }

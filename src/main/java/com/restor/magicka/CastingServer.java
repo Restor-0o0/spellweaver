@@ -130,7 +130,10 @@ public final class CastingServer {
     }
     /** Presets only store which elements a spell needs, so the typing order comes from the recipe. */
     public static Formula spoken(Formula preset){
-        return RecipeRegistry.resolve(preset.key()).spokenFormula();
+        var ordered=RecipeRegistry.resolveOrdered(preset);
+        if(ordered!=null)return ordered.spokenFormula();
+        var named=RecipeRegistry.resolve(preset.key());
+        return named.ordered()&&named.spoken().equals(preset.elements())?preset:named.spokenFormula();
     }
     public static final int QUEUE_TICKS_PER_ELEMENT = 4;
     static int pulseTicks(SpellDefinition recipe) { return recipe.shape() == SpellShape.CHAIN ? 10 : 5; }
@@ -196,7 +199,7 @@ public final class CastingServer {
             sync(player,s);PacketDistributor.sendToPlayer(player,new MagicNetwork.QueueState(s.queued==null?0:queued,s.queueTicks));return;
         }
         if (!s.committed()) {
-            if(s.enabled && !s.formula.empty() && player.tickCount%12==0) SpellRuntime.particles(player,RecipeRegistry.resolve(s.formula.key()),player.getEyePosition().add(player.getLookAngle().scale(.6)),2,.1);
+            if(s.enabled && !s.formula.empty() && player.tickCount%12==0){var ordered=RecipeRegistry.resolveOrdered(s.formula);SpellRuntime.particles(player,ordered!=null?ordered:RecipeRegistry.resolve(s.formula.key()),player.getEyePosition().add(player.getLookAngle().scale(.6)),2,.1);}
             return;
         }
         // Death/disconnect/dimension transfer end the session; controls cannot cancel a live cast.
@@ -280,7 +283,15 @@ public final class CastingServer {
     }
     static SpellDefinition casting(ServerPlayer player) { Session s=SESSIONS.get(player.getUUID()); return s==null?null:s.recipe; }
     static void settingsChanged(ServerPlayer player,boolean instant){Session s=SESSIONS.get(player.getUUID());if(s!=null){if(instant)s.instantOverride=null;sync(player,s);}}
-    static SpellDefinition resolve(ServerPlayer player,Formula formula){var named=RecipeRegistry.resolve(formula.key());return !named.ordered()||named.spoken().equals(formula.elements())?MagicStats.resolve(player,formula.key()):MagicStats.apply(player,RecipeRegistry.fusion(formula.key()));}
+    static SpellDefinition resolve(ServerPlayer player,Formula formula){
+        var transmuted=MagicGear.transmute(player,formula.key());
+        if(transmuted.equals(formula.key())){
+            var ordered=RecipeRegistry.resolveOrdered(formula);
+            if(ordered!=null)return MagicStats.apply(player,SpellScrolls.resolve(player,ordered));
+        }
+        var named=RecipeRegistry.resolve(formula.key());
+        return !named.ordered()||named.spoken().equals(formula.elements())?MagicStats.resolve(player,formula.key()):MagicStats.apply(player,RecipeRegistry.fusion(formula.key()));
+    }
     static void construction(ServerPlayer player, int attempts) { Session s=SESSIONS.get(player.getUUID()); if(s!=null)s.attempts=attempts; }
     private static void reset(ServerPlayer player) {
         Session old = SESSIONS.remove(player.getUUID());
