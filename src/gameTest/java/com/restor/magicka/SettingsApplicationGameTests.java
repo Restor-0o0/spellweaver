@@ -38,7 +38,7 @@ public final class SettingsApplicationGameTests {
                 h.assertTrue(matches,"Saved TOML retains "+key);var row=new JsonObject();row.addProperty("changed",true);row.addProperty("persisted",true);row.addProperty("file",(key.startsWith("balance.")?balanceFile:generalFile).toString());report.add(key,row);
             }
             Path reportFile=Path.of("..","test-jars","settings-application-audit.json").normalize();Files.createDirectories(reportFile.getParent());Files.writeString(reportFile,new GsonBuilder().setPrettyPrinting().create().toJson(report));
-            h.assertTrue(changes.size()==82,"Every exposed setting checked, got "+changes.size());
+            h.assertTrue(changes.size()==85,"Every exposed setting checked, got "+changes.size());
         }catch(java.io.IOException e){throw new RuntimeException(e);}h.succeed();
     }
     @MagicTest(batch="settings_audit") public static void applyingProgressionChangesInvalidatesScaledSpellCache(GameTestHelper h){

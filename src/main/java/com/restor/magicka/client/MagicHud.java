@@ -50,6 +50,14 @@ public final class MagicHud {
         for(var entity:mc.level.entitiesForRendering())if(entity instanceof ElementalTitan titan && titan.isAlive() && !titan.sinking() && titan.ownedBy(mc.player))return titan;
         return null;
     }
+    private static void manaBar(GuiGraphicsExtractor g,int x,int y,float mana,float max){
+        if(MagicHudLayout.textHints(MagicHudLayout.Widget.MANA))UiText.line(g,Component.translatable("balance.magicka.mana",(int)Math.floor(mana),(int)Math.floor(max)),x+4,y+2,MagicHudLayout.manaPanelWidth()-8,9,.75f,false,0xFFB8D8FF);
+        int barX=x+4,barY=y+13,barWidth=MagicHudLayout.manaPanelWidth()-8,barHeight=4;
+        g.fill(barX,barY,barX+barWidth,barY+barHeight,HudView.color(0xFF2A2536));
+        int filled=Math.round(barWidth*Math.clamp(mana/Math.max(1f,max),0f,1f));
+        if(filled>0)g.fill(barX,barY,barX+filled,barY+barHeight,HudView.color(0xFF64B5F6));
+        g.outline(barX,barY,barWidth,barHeight,HudView.color(0xFF423E4C));
+    }
     public static void render(GuiGraphicsExtractor g,MagicNetwork.State state,int vanillaHeight){
         var mc=Minecraft.getInstance();if(mc.player==null || mc.options.hideGui || mc.player.isSpectator() || mc.screen!=null)return;
         renderLayoutPreview(g,state,vanillaHeight);
@@ -109,7 +117,7 @@ public final class MagicHud {
             g.pose().pushMatrix();g.pose().translate((float)(panelX+slotX),(float)(presetY+slotY));g.pose().scale((float)MagicHudLayout.quickSlotScale(i),(float)MagicHudLayout.quickSlotScale(i));
             drawSlotBackground(g,MagicHudLayout.Widget.QUICK_SLOTS,packed!=0 && MagicNetwork.clientQueue.formula()==packed,editor);
             if(MagicHudLayout.textHints(MagicHudLayout.Widget.QUICK_SLOTS))quickKeyBadge(g,i);
-            if(packed!=0){var f=MagicClient.spell(Formula.unpack(packed).key()).spokenFormula();
+            if(packed!=0){var f=MagicClient.spell(Formula.unpack(packed)).spokenFormula();
                 MagicUi.formulaIcon(g,f,3,MagicHudLayout.textHints(MagicHudLayout.Widget.QUICK_SLOTS)?7:3,MagicHudLayout.textHints(MagicHudLayout.Widget.QUICK_SLOTS)?14:18);
                 for(int j=0;j<Math.min(f.size(),7);j++)g.fill(2+j*3,22,4+j*3,23,HudView.color(f.elements().get(j).color));
             }
@@ -117,6 +125,18 @@ public final class MagicHud {
         }
         quickView.endContent(g);g.disableScissor();quickView.end(g);
         if(!MagicHudLayout.visible(MagicHudLayout.Widget.QUICK_SLOTS))dimWindow(g,MagicHudLayout.Widget.QUICK_SLOTS,w,h,vanillaHeight);
+        }
+        var manaState=MagicNetwork.clientBalance;
+        if(selected==MagicHudLayout.Widget.MANA&&(MagicHudLayout.visible(MagicHudLayout.Widget.MANA)||editor) && (editor || manaState.mana()>=0)){
+        int mx=MagicHudLayout.base(MagicHudLayout.Widget.MANA,w,h,vanillaHeight).x(),my=MagicHudLayout.base(MagicHudLayout.Widget.MANA,w,h,vanillaHeight).y();
+        var manaClip=MagicHudLayout.editBounds(MagicHudLayout.Widget.MANA,w,h,vanillaHeight);g.enableScissor(manaClip.x(),manaClip.y(),manaClip.x()+manaClip.width(),manaClip.y()+manaClip.height());
+        HudView manaView=new HudView(MagicHudLayout.Widget.MANA);manaView.begin(g,mx,my);
+        drawPanel(g,MagicHudLayout.Widget.MANA,mx,my,MagicHudLayout.manaPanelWidth(),MagicHudLayout.manaPanelHeight(),editor);
+        manaView.beginContent(g);
+        float mana=manaState.mana()>=0?manaState.mana():50f,max=manaState.mana()>=0&&manaState.manaMax()>0?manaState.manaMax():100f;
+        manaBar(g,mx,my,mana,max);
+        manaView.endContent(g);g.disableScissor();manaView.end(g);
+        if(!MagicHudLayout.visible(MagicHudLayout.Widget.MANA))dimWindow(g,MagicHudLayout.Widget.MANA,w,h,vanillaHeight);
         }
         boolean queuing=MagicNetwork.clientQueue.formula()!=0,casting=state.remaining()>0;
         ElementalTitan titan=titan();
@@ -127,7 +147,7 @@ public final class MagicHud {
         drawPanel(g,MagicHudLayout.Widget.CAST_STATUS,panelX,y,111,MagicHudLayout.castPanelHeight(),editor);
         castView.beginContent(g);
         Formula display=queuing?Formula.unpack(MagicNetwork.clientQueue.formula()):prepared;var runes=resolve(display);
-        var spell=display.empty()?null:MagicClient.spell(display.key());
+        var spell=display.empty()?null:MagicClient.spell(display);
         boolean named=spell!=null && spell.ordered() && spell.spoken().equals(display.elements());
         Component label=spell==null?Component.translatable("hud.magicka.prepared"):named?spell.displayName():Component.empty();
         if(MagicHudLayout.titleVisible(MagicHudLayout.Widget.CAST_STATUS))UiText.line(g,label,panelX+4,y+2,103,9,.75f,true,queuing?0xFFFFDC84:casting?0xFFE0B3FF:MagicUi.GOLD);
@@ -145,7 +165,6 @@ public final class MagicHud {
         if(MagicNetwork.clientBalance.visible()){
             var balance=MagicNetwork.clientBalance;int statusY=y+MagicHudLayout.castSlotY()+20;
             UiText.line(g,balance.waitTicks()>0?Component.translatable("balance.magicka.hud_wait",String.format(java.util.Locale.ROOT,"%.1f",balance.waitTicks()/20f)):Component.translatable("balance.magicka.ready"),panelX+4,statusY,103,8,.65f,true,balance.waitTicks()>0?0xFFFFCC80:0xFFA5D6A7);statusY+=9;
-            if(balance.mana()>=0){balanceRow(g,panelX,statusY,"balance.magicka.mana",balance.mana(),balance.manaMax(),0xFF64B5F6);statusY+=11;}
             if(balance.strain()>=0)balanceRow(g,panelX,statusY,"balance.magicka.strain",balance.strain(),balance.strainMax(),0xFFFFAB70);
         }
         castView.endContent(g);g.disableScissor();castView.end(g);

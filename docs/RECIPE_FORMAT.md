@@ -77,6 +77,8 @@ my_spells/
 | `destroy_blocks` | `budget`, `radius` |
 | `brittle_terrain` | `radius` |
 | `grow_plants` | `budget` |
+| `convert_health_to_mana` | Здоровье заклинателя в ману по настройкам баланса |
+| `conjure_item` | `item` (ID предмета), `count`: кладёт предметы в инвентарь, остаток выбрасывает |
 | `chain_targets` | `count`, `range`, `amount` |
 | `spawn_projectile` | Использует delivery текущего рецепта |
 | `spawn_zone` | `duration_ticks`, `radius`; повторяет граф текущего рецепта |
