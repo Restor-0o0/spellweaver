@@ -25,6 +25,7 @@ import static com.restor.magicka.MagicStats.Stat.*;
 public final class MagicItems {
     public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(Registries.ITEM, Magicka.ID);
     public static final RegistryObject<Item> SPELLBOOK = ITEMS.register("spellbook", () -> new Item(new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<MagicBunItem> MAGIC_BUN = ITEMS.register("magic_bun", () -> new MagicBunItem(new Item.Properties().food(net.minecraft.world.food.Foods.BREAD).rarity(net.minecraft.world.item.Rarity.RARE)));
     public static final RegistryObject<SpellScrollItem> SPELL_SCROLL = ITEMS.register("spell_scroll",
             () -> new SpellScrollItem(new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.RARE)));
     private static final List<RegistryObject<GearItem>> GEAR = new ArrayList<>();

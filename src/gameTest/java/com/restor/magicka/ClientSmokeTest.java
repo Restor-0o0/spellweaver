@@ -71,7 +71,7 @@ public final class ClientSmokeTest {
             String key="settings.magicka.category.balance";
             var button=findButton(mc.screen,net.minecraft.client.resources.language.I18n.get(key));
             if(button==null||!button.active)throw new IllegalStateException("Balance settings section unavailable");
-            if(BalanceConfig.SPEC.getValues().valueMap().size()!=37)throw new IllegalStateException("Missing balance settings");
+            if(BalanceConfig.SPEC.getValues().valueMap().size()!=40)throw new IllegalStateException("Missing balance settings");
             button.onPress();ticks=0;stage++;
         } else if(stage==14 && ++ticks==15){
             if(!(mc.screen instanceof com.restor.magicka.client.SpellSettingsScreen settings)||settings.optionCount()!=ConfigCommand.values().size())throw new IllegalStateException("Modern settings did not open");

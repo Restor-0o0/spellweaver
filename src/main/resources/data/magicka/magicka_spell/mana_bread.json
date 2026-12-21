@@ -1,0 +1,54 @@
+{
+  "id": "magicka:mana_bread",
+  "formula": {
+    "arcane": 1,
+    "life": 1
+  },
+  "name": "Mana Bread",
+  "tier": "Signature",
+  "keys": "76",
+  "tags": "UTIL",
+  "shape": "direct_target",
+  "origin": "caster",
+  "cast_ticks": 10,
+  "delivery": {
+    "radius": 2.0,
+    "speed": 1.0,
+    "duration_ticks": 40,
+    "interval_ticks": 20,
+    "gravity": 0,
+    "burst_radius": 1.0
+  },
+  "construction": {
+    "material": "earth",
+    "budget": 1,
+    "interval_ticks": 4,
+    "width": 1,
+    "height": 1,
+    "floating": false,
+    "integrity": 1
+  },
+  "balance": {
+    "mana": 40
+  },
+  "effects": [
+    {
+      "type": "conjure_item",
+      "item": "magicka:magic_bun",
+      "count": 2
+    }
+  ],
+  "self": {
+    "mode": "generic",
+    "effects": [
+      {
+        "type": "conjure_item",
+        "item": "magicka:magic_bun",
+        "count": 2
+      }
+    ]
+  },
+  "primary": "Mana Bread. Creates 2 Mana Bread loaves that restore 5 hunger like bread.",
+  "self_description": "On you: conjures 2 Mana Bread loaves into your inventory.",
+  "balanced": true
+}

@@ -52,6 +52,9 @@ public final class SpellScrolls {
         var spell = RecipeRegistry.clientResolve(formula);
         return clientOpen(player, spell) ? spell : RecipeRegistry.fusion(formula);
     }
+    public static SpellDefinition clientResolve(Player player, SpellDefinition spell) {
+        return clientOpen(player, spell) ? spell : RecipeRegistry.fusion(spell.formula());
+    }
 
 
     public static void acceptClient(boolean all, List<String> known) { clientAll = all; client = Set.copyOf(known); }

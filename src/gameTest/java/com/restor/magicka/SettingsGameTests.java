@@ -12,8 +12,9 @@ public final class SettingsGameTests {
     static FakePlayer operator(GameTestHelper h){return new FakePlayer(h.getLevel(),new GameProfile(UUID.randomUUID(),"SettingsTester")){@Override public boolean hasPermissions(int level){return level<=2;}};}
     @GameTest(template="empty",batch="settings_audit") public static void categoriesCoverAllSettings(GameTestHelper h){
         var values=ConfigCommand.values();h.assertTrue(values.keySet().stream().allMatch(k->SettingsData.category(k)!=null),"Every setting is categorized");
-        h.assertTrue(values.keySet().stream().filter(k->k.startsWith("balance.")).count()==37,"All balance settings included");
-        h.assertTrue(SettingsData.category("balance.manaCapacity")==SettingsData.Category.MANA && SettingsData.category("balance.spellOverrides")==SettingsData.Category.LIMITS && SettingsData.category("mageLevels")==SettingsData.Category.PROGRESSION,"Categories follow meaning");h.succeed();
+        h.assertTrue(BalanceConfig.MODE.getDefault()==BalanceConfig.Mode.MANA,"Mana is the default balance mode");
+        h.assertTrue(values.keySet().stream().filter(k->k.startsWith("balance.")).count()==40,"All balance settings included");
+        h.assertTrue(SettingsData.category("balance.manaCapacity")==SettingsData.Category.MANA && SettingsData.category("balance.healthToManaCost")==SettingsData.Category.MANA && SettingsData.category("balance.spellOverrides")==SettingsData.Category.LIMITS && SettingsData.category("mageLevels")==SettingsData.Category.PROGRESSION,"Categories follow meaning");h.succeed();
     }
     @GameTest(template="empty",batch="settings_audit") public static void validatesNumbersEnumsAndLists(GameTestHelper h){
         h.assertTrue(SettingsData.parse("balance.mode","MANA")==BalanceConfig.Mode.MANA,"Enum recognized");

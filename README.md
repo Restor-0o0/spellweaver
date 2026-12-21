@@ -3,8 +3,9 @@
 # Spellweaver (Magicka-like spellcasting)
 
 Magicka-style elemental spellcasting for **Minecraft 1.21.1 · NeoForge**. Press up to five
-elements, then cast. Every combination does something. The default balance uses recovery and
-shared cooldowns; optional element cooldowns, mana and strain can replace or complement it.
+elements, then cast. Every combination does something. Mana is the default balance: spells
+cost mana and channels drain it gradually; recovery/group cooldowns, element cooldowns and
+strain can replace or complement it.
 
 *Русское руководство: [docs/GUIDE_RU.md](docs/GUIDE_RU.md)*
 
@@ -41,7 +42,8 @@ Balance: [Modes](#balance-modes) · [Groups and cooldowns](#spell-groups-and-coo
   five is the top shelf with ritual-ordered ultimates — storms, meteor showers, tornadoes and
   elemental titans rising from the ground.
 - **Shape the world.** Bridges, stairs, walls, pillars, ice spikes and a 5×5×5 shape editor for your
-  own stone sculptures. Earth and roots stay; ice and arcane fade.
+  own stone sculptures. Earth and roots stay; ice and arcane fade. Sustained water beams gradually
+  pool water where they strike.
 - **Status reactions.** Wet amplifies cold and lightning, fire thaws ice, life heals, death drains
   and raises undead servants.
 - **18 specialist enemies** — shield beetles, goblin mages, countermages and more — each built to
@@ -49,8 +51,9 @@ Balance: [Modes](#balance-modes) · [Groups and cooldowns](#spell-groups-and-coo
 - **Gear, charms and potions** that tune your element powers, area, duration, summons and cast speed.
 - **Datapack spells.** Any recipe can be added or replaced — see [RECIPE_FORMAT.md](docs/RECIPE_FORMAT.md).
 - **Configurable casting balance.** Automatic spell groups, cooldowns and active-cast limits;
-  alternative mana, strain and element cooldown modes, with per-spell overrides. The experimental
-  system is available on 1.21.1 first — see [BALANCE.md](docs/BALANCE.md).
+  alternative mana, strain and element cooldown modes, with per-spell overrides and an editable
+  mana bar in the HUD editor. The experimental system is available on 1.21.1 first — see
+  [BALANCE.md](docs/BALANCE.md).
 
 [↑ Contents](#contents)
 
@@ -127,10 +130,11 @@ Element keys only take over while magic mode is on. All keys can be rebound.
 
 ## Configuration
 
-Casting balance has a separate `spellweaver-balance.toml` server config. The default uses
-short recovery and automatic group cooldowns without mana. Set `mode="ELEMENTS"`, `"MANA"`,
-`"STRAIN"`, `"CUSTOM"` or `"OFF"` to change it. All cooldowns, resource costs, regeneration and
-exceptions are configurable in game, in the file, or with `/spellweaver config balance.…`.
+Casting balance has a separate `spellweaver-balance.toml` server config. The default mode is
+`"MANA"`: spells cost mana, channels drain mana per tick, and mana regenerates after a short
+delay. Set `mode="DEFAULT"`, `"ELEMENTS"`, `"STRAIN"`, `"CUSTOM"` or `"OFF"` to change it. All
+cooldowns, resource costs, regeneration and exceptions are configurable in game, in the file,
+or with `/spellweaver config balance.…`.
 See [Casting balance](#casting-balance) below for all options, or [BALANCE.md](docs/BALANCE.md)
 for additional examples and a test checklist. Creative bypasses balance by default.
 
@@ -308,7 +312,7 @@ See the [settings audit](docs/SETTINGS_AUDIT.md) for application checks and know
 | --- | --- |
 | `DEFAULT` | Short recovery after casts and shared cooldowns for automatic spell groups; no mana or strain |
 | `ELEMENTS` | Cooldowns on the elements used by a formula |
-| `MANA` | Initial mana cost, channel drain and delayed regeneration |
+| `MANA` | **Default.** Initial mana cost, gradual per-tick channel drain and delayed regeneration; includes the Life Tap spell |
 | `STRAIN` | Casting builds strain; it decays after a delay; casts exceeding capacity are refused |
 | `CUSTOM` | Combine the five `custom…` switches below |
 | `OFF` | Disable the new balance restrictions |
@@ -318,7 +322,7 @@ See the [settings audit](docs/SETTINGS_AUDIT.md) for application checks and know
 | `customRecovery` / `customGroupCooldowns` | true / true | Recovery / group cooldowns in `CUSTOM` |
 | `customElementCooldowns` / `customMana` / `customStrain` | false | Other rules in `CUSTOM` |
 | `creativeBypass` / `fakePlayerBypass` | true / true | Exempt creative players / automation |
-| `showStatus` | true | Show recovery and enabled resources inside the cast HUD card |
+| `showStatus` | true | Show the mana bar, recovery and enabled resources in the HUD |
 
 Test in survival, or set `creativeBypass=false`. A refused cast preserves the prepared formula
 and spends no resource. You can type the next formula during recovery. A channel pays its
@@ -375,6 +379,20 @@ casting, not typing. Edit entries in the list editor to change individual groups
 Initial cost is `(base + formula points × per-element cost) × group multiplier`. A derived
 element occupies one formula point. Channel cost is the per-second value multiplied by the
 same group multiplier, paid in twentieths each tick. Disabled resources have no effect.
+Streaming spells (beams, sprays and channeled chains) drain mana on every channel tick.
+When mana is enabled, the HUD editor (H) includes a draggable, resizable mana bar; it also
+shows for creative players while `creativeBypass` is on.
+**Life Tap** is a separate free spell: Death + Water + Arcane (keys `8`, `2`, `7`). Casting it
+instantly restores a fraction of maximum mana for a health cost; by default that is half of
+100 mana for 3 hearts (6 health points). It never kills the caster, refuses to waste health
+at full mana and can be cast during a channel. The spell and its costs can be disabled or
+tuned in the settings.
+**Mana Bread** is Arcane + Life (typed Arcane → Life, keys `7`, `6`; Life → Arcane, keys `6`,
+`7`, still casts Soul). It conjures 2 Mana Bread loaves, which shimmer like enchanted bread
+and restore 5 hunger and 6 saturation exactly like vanilla bread. The spell costs 40 mana by
+default.
+By default every ultimate spends the whole mana bar (capped at `manaCapacity`) and does not
+drain further while channeling; ordinary streams still drain mana every tick.
 
 | Option | Default | Meaning |
 | --- | --- | --- |
@@ -387,6 +405,9 @@ same group multiplier, paid in twentieths each tick. Disabled resources have no 
 | `manaGroupMultipliers` | See below | Cost and channel-drain multipliers by group |
 | `regenerateWhileChanneling` | false | Allow regeneration while channeling; the delay still applies |
 | `refillManaOnDeath` | false | Restore mana after death; cooldowns remain |
+| `healthToMana` | true | Enable the Life Tap spell's health-to-mana conversion |
+| `healthToManaCost` | 6 | Health points paid per conversion (2 points = 1 heart) |
+| `healthToManaFraction` | 0.5 | Fraction of maximum mana restored per conversion |
 | `strainCapacity` | 100 | Maximum strain before casts are refused |
 | `strainDecayPerSecond` | 18 | Strain removed each second |
 | `strainDecayDelayTicks` | 10 | Delay after strain use |
@@ -395,10 +416,13 @@ same group multiplier, paid in twentieths each tick. Disabled resources have no 
 | `strainChannelPerSecond` | 10 | Additional channel strain per second |
 | `strainGroupMultipliers` | See below | Initial and channel-strain multipliers by group |
 
-Mana multipliers: `ultimate=4`, `burst=1.5`, `summon=2`, `zone=1.5`, `mining=0.1`,
-`construction=0.3`, `utility=0.5`; other groups use 1. Strain uses the same multipliers except
-`ultimate=2` and `summon=1.5`. For continuous mana regeneration during channels, enable
-`regenerateWhileChanneling` and set `manaRegenDelayTicks=0`. Strain causes no random miscasts.
+Mana multipliers: `basic=1`, `burst=1.6`, `control=1.25`, `healing=0.9`, `summon=2.2`,
+`zone=1.6`, `channel=1.1`, `mining=0.25`, `construction=0.5`, `utility=0.6`, `ultimate=10`.
+Ultimate default costs are capped at `manaCapacity`, so at 100 capacity every ultimate costs
+the full 100 mana; ultimate channels do not drain extra mana. For continuous mana regeneration
+during channels, enable `regenerateWhileChanneling` and set `manaRegenDelayTicks=0`. Strain
+uses its own multipliers (`ultimate=2`, `burst=1.5`, `summon=1.5`, `zone=1.5`, `mining=0.1`,
+`construction=0.3`, `utility=0.5`; other groups use 1) and causes no random miscasts.
 
 ### Active cast limits
 

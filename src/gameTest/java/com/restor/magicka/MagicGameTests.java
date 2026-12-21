@@ -343,6 +343,58 @@ public final class MagicGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void conjureBunsSpellMakesEdibleMagicBread(GameTestHelper helper) {
+        DeathGameTests.floor(helper);
+        var caster = RecipeGameTests.caster(helper);
+        var spell = RecipeGameTests.spell("Mana Bread");
+        helper.assertTrue(spell.formula().equals(new SpellFormula(0, 0, 0, 0, 0, 1, 1, 0)), "Mana Bread uses Arcane + Life");
+        helper.assertTrue(BalanceRules.plan(spell, 100).mana() == 40, "Mana Bread costs 40 mana");
+        var typed = new Formula(); typed.add(Element.ARCANE); typed.add(Element.LIFE);
+        helper.assertTrue(CastingServer.resolve(caster, typed).id().equals(spell.id()), "Arcane then Life selects Mana Bread");
+        var soul = new Formula(); soul.add(Element.LIFE); soul.add(Element.ARCANE);
+        helper.assertTrue(CastingServer.resolve(caster, soul).id().equals(RecipeGameTests.spell("Soul").id()), "Life then Arcane still selects Soul");
+        helper.assertTrue(CastingServer.spoken(Formula.unpack(spell.spokenPacked())).elements().equals(spell.spoken()), "Quick fill keeps the Mana Bread order");
+        SpellRuntime.cast(caster, spell, false, true);
+        int buns = 0;
+        var inventory = caster.getInventory();
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            var stack = inventory.getItem(i);
+            if (!stack.is(MagicItems.MAGIC_BUN.get())) continue;
+            buns += stack.getCount();
+            helper.assertTrue(stack.hasFoil(), "Magic buns shimmer like enchanted bread");
+            helper.assertTrue(stack.getItem().getFoodProperties() == net.minecraft.world.food.Foods.BREAD, "Magic buns feed exactly like bread");
+        }
+        helper.assertTrue(buns == 2, "The spell conjures two magic buns, got " + buns);
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void waterBeamGraduallyFormsWater(GameTestHelper helper) {
+        DeathGameTests.floor(helper);
+        var caster = RecipeGameTests.caster(helper);
+        var water = RecipeRegistry.fusion(new SpellFormula(0, 3, 0, 0, 0, 0, 0, 0));
+        Vec3 point = helper.absoluteVec(new Vec3(2.5, 2.0, 2.5));
+        for (int i = 0; i < 7; i++) BeamTerrain.react(caster, water, point);
+        helper.assertTrue(waterBlocks(helper) == 0, "A brief water beam does not flood the block");
+        BeamTerrain.react(caster, water, point);
+        int first = waterBlocks(helper);
+        helper.assertTrue(first > 0, "A sustained water beam starts forming water");
+        for (int i = 0; i < 8; i++) BeamTerrain.react(caster, water, point);
+        int second = waterBlocks(helper);
+        helper.assertTrue(second > first, "Continued spraying gradually adds more water, " + first + " -> " + second);
+        helper.succeed();
+    }
+
+    private static int waterBlocks(GameTestHelper helper) {
+        int count = 0;
+        BlockPos origin = helper.absolutePos(new BlockPos(0, 1, 0));
+        for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-1, 0, -1), origin.offset(7, 5, 7))) {
+            if (helper.getLevel().getBlockState(pos).is(Blocks.WATER)) count++;
+        }
+        return count;
+    }
+
+    @GameTest(template = "empty")
     public static void magmaCastStaysChanneling(GameTestHelper helper) {
         DeathGameTests.floor(helper);
         var p = RecipeGameTests.caster(helper);

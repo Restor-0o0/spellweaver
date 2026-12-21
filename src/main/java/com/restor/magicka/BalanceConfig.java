@@ -13,7 +13,7 @@ public final class BalanceConfig {
         REPLACE_OLDEST, REJECT;
         public net.minecraft.network.chat.Component getTranslatedName(){return net.minecraft.network.chat.Component.translatable("balance.magicka.zones."+name().toLowerCase(java.util.Locale.ROOT));}
     }
-    public static final ForgeConfigSpec.EnumValue<Mode> MODE=label("mode","DEFAULT uses recovery and automatic spell groups; ELEMENTS, MANA and STRAIN are alternatives; CUSTOM combines the switches below; OFF disables balance rules").defineEnum("mode",Mode.DEFAULT);
+    public static final ForgeConfigSpec.EnumValue<Mode> MODE=label("mode","MANA uses spell mana costs and gradual channel drain; DEFAULT uses recovery and automatic spell groups; ELEMENTS and STRAIN are alternatives; CUSTOM combines the switches below; OFF disables balance rules").defineEnum("mode",Mode.MANA);
     public static final ForgeConfigSpec.BooleanValue CREATIVE=label("creativeBypass","Creative players bypass balance rules").define("creativeBypass",true);
     public static final ForgeConfigSpec.BooleanValue FAKE=label("fakePlayerBypass","Automation and fake players bypass balance rules").define("fakePlayerBypass",true);
     public static final ForgeConfigSpec.BooleanValue RECOVERY=label("customRecovery","Enable recovery after casts in CUSTOM mode").define("customRecovery",true);
@@ -38,9 +38,12 @@ public final class BalanceConfig {
     public static final ForgeConfigSpec.DoubleValue MANA_BASE=label("manaBaseCost","Base mana cost per cast").defineInRange("manaBaseCost",2.0,0.0,1000000.0);
     public static final ForgeConfigSpec.DoubleValue MANA_POINT=label("manaCostPerElement","Additional mana cost per formula point").defineInRange("manaCostPerElement",3.0,0.0,1000000.0);
     public static final ForgeConfigSpec.DoubleValue MANA_CHANNEL=label("manaChannelPerSecond","Additional mana cost per second of channeling").defineInRange("manaChannelPerSecond",8.0,0.0,1000000.0);
-    public static final ForgeConfigSpec.ConfigValue<List<? extends String>> MANA_WEIGHTS=rows("manaGroupMultipliers","Mana cost multipliers by automatic group",List.of("ultimate=4","burst=1.5","summon=2","zone=1.5","mining=0.1","construction=0.3","utility=0.5"));
+    public static final ForgeConfigSpec.ConfigValue<List<? extends String>> MANA_WEIGHTS=rows("manaGroupMultipliers","Mana cost multipliers by automatic group; ultimate defaults to the whole mana bar with no extra channel drain",List.of("basic=1","burst=1.6","control=1.25","healing=0.9","summon=2.2","zone=1.6","channel=1.1","mining=0.25","construction=0.5","utility=0.6","ultimate=10"));
     public static final ForgeConfigSpec.BooleanValue CHANNEL_REGEN=label("regenerateWhileChanneling","Allow mana regeneration during channels after the initial delay").define("regenerateWhileChanneling",false);
     public static final ForgeConfigSpec.BooleanValue DEATH_REFILL=label("refillManaOnDeath","Refill mana on death; cooldowns remain intact").define("refillManaOnDeath",false);
+    public static final ForgeConfigSpec.BooleanValue HEALTH_TO_MANA=label("healthToMana","Enable the Life Tap spell to convert health into mana").define("healthToMana",true);
+    public static final ForgeConfigSpec.DoubleValue HEALTH_TO_MANA_COST=label("healthToManaCost","Health points paid per conversion; 2 points = 1 heart").defineInRange("healthToManaCost",6.0,0.0,1000.0);
+    public static final ForgeConfigSpec.DoubleValue HEALTH_TO_MANA_FRACTION=label("healthToManaFraction","Fraction of maximum mana restored per conversion").defineInRange("healthToManaFraction",.5,0.0,1.0);
     public static final ForgeConfigSpec.DoubleValue STRAIN_MAX=label("strainCapacity","Maximum strain; casts that would exceed it are refused").defineInRange("strainCapacity",100.0,1.0,1000000.0);
     public static final ForgeConfigSpec.DoubleValue STRAIN_DECAY=label("strainDecayPerSecond","Strain removed per second").defineInRange("strainDecayPerSecond",18.0,0.0,1000000.0);
     public static final ForgeConfigSpec.IntValue STRAIN_DELAY=label("strainDecayDelayTicks","Delay after the last cast or channel tick before strain decays").defineInRange("strainDecayDelayTicks",10,0,72000);

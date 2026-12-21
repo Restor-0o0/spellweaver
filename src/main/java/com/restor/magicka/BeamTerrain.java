@@ -16,11 +16,11 @@ import java.util.*;
 
 public final class BeamTerrain {
     private static final Block[] FLOWERS={Blocks.GRASS,Blocks.FERN,Blocks.DANDELION,Blocks.POPPY,Blocks.CORNFLOWER,Blocks.OXEYE_DAISY,Blocks.AZURE_BLUET,Blocks.ALLIUM,Blocks.LILY_OF_THE_VALLEY};
-    private static final int MAX_TREE_HEIGHT=32,TREE_CHARGE=12,GROW_REACTS=2,MAX_CANOPY_WIDTH=8;
+    private static final int MAX_TREE_HEIGHT=32,TREE_CHARGE=12,GROW_REACTS=2,MAX_CANOPY_WIDTH=8,WATER_EVERY=8,WATER_RADIUS=2;
     private record Spot(ResourceKey<Level> dimension,BlockPos pos) {}
     private static final int[][] BRANCH_DIRS={{1,0},{0,1},{-1,0},{0,-1},{1,1},{-1,1},{1,-1},{-1,-1}};
     private static final class TreeState { int width,steps,trunk,branches; boolean wide; final List<BlockPos> tips=new ArrayList<>(); }
-    private static final Map<Spot,Integer> LIFE_CHARGE=new HashMap<>(),SNOW_MOUND=new HashMap<>();
+    private static final Map<Spot,Integer> LIFE_CHARGE=new HashMap<>(),SNOW_MOUND=new HashMap<>(),WATER_POOL=new HashMap<>();
     private static final Map<Spot,TreeState> TREES=new HashMap<>();
 
     public static void react(ServerPlayer p,SpellDefinition s,Vec3 point) {
@@ -29,7 +29,7 @@ public final class BeamTerrain {
         SpellFormula f=s.formula();
         if(f.death()>0) apply(level,p,point,2,6,(pos,state)->decay(level,p,pos,state));
         if(f.life()>0) life(level,p,point);
-        if(f.water()>0) apply(level,p,point,2,12,(pos,state)->quench(level,p,pos,state));
+        if(f.water()>0) { apply(level,p,point,2,12,(pos,state)->quench(level,p,pos,state)); hydrate(level,p,point); }
         if(f.cold()>0||f.ice()>0) { apply(level,p,point,2,14,(pos,state)->freeze(level,p,pos,state)); mound(level,p,point); }
     }
 
@@ -369,6 +369,62 @@ public final class BeamTerrain {
             return true;
         }
         return false;
+    }
+
+    private static void hydrate(ServerLevel level,ServerPlayer p,Vec3 point) {
+        Vec3 toward=p.getEyePosition().subtract(point);
+        if(toward.lengthSqr()<1e-6) toward=p.getLookAngle();
+        toward=toward.normalize();
+        BlockPos anchor=null,preferred=BlockPos.containing(point.subtract(toward.scale(.25)));
+        if(waterSolid(level,preferred)) anchor=preferred;
+        else {
+            double best=Double.MAX_VALUE;
+            for(BlockPos pos:cube(BlockPos.containing(point),1)) {
+                if(!waterSolid(level,pos)) continue;
+                double distance=pos.getCenter().distanceToSqr(point.subtract(toward.scale(.25)));
+                if(distance<best){best=distance;anchor=pos;}
+            }
+        }
+        if(anchor==null) return;
+        Spot key=new Spot(level.dimension(),anchor.immutable());
+        int count=WATER_POOL.merge(key,1,Integer::sum);
+        if(WATER_POOL.size()>2048) WATER_POOL.clear();
+        if(count%WATER_EVERY!=0) return;
+        Vec3 face=point.add(toward.scale(.2));
+        BlockPos target=waterCell(level,BlockPos.containing(face),face);
+        if(target==null || !WorldMagic.replace(p,target,Blocks.WATER.defaultBlockState())) return;
+        level.sendParticles(ParticleTypes.SPLASH,target.getX()+.5,target.getY()+.6,target.getZ()+.5,10,.3,.25,.3,.08);
+        level.sendParticles(ParticleTypes.FALLING_WATER,target.getX()+.5,target.getY()+1,target.getZ()+.5,4,.2,.3,.2,0);
+        level.playSound(null,target,net.minecraft.sounds.SoundEvents.BUCKET_EMPTY,net.minecraft.sounds.SoundSource.PLAYERS,.45f,1.5f);
+    }
+
+    private static boolean waterSolid(ServerLevel level,BlockPos pos) {
+        BlockState state=level.getBlockState(pos);
+        return !state.isAir() && state.getFluidState().isEmpty() && !state.canBeReplaced();
+    }
+
+    private static boolean waterOpen(ServerLevel level,BlockPos pos) {
+        BlockState state=level.getBlockState(pos);
+        return state.getFluidState().isEmpty() && (state.isAir() || state.canBeReplaced()) && !level.getBlockState(pos.below()).getFluidState().is(FluidTags.WATER);
+    }
+
+    private static boolean waterAdjacent(ServerLevel level,BlockPos pos) {
+        for(Direction direction:Direction.values()) {
+            BlockPos neighbor=pos.relative(direction);BlockState state=level.getBlockState(neighbor);
+            if(state.getFluidState().is(FluidTags.WATER) || waterSolid(level,neighbor)) return true;
+        }
+        return false;
+    }
+
+    private static BlockPos waterCell(ServerLevel level,BlockPos center,Vec3 face) {
+        BlockPos best=null;double score=Double.MAX_VALUE;
+        for(BlockPos pos:cube(center,WATER_RADIUS)) {
+            if(!waterOpen(level,pos) || !waterAdjacent(level,pos)) continue;
+            double dx=pos.getX()+.5-face.x,dy=pos.getY()+.5-face.y,dz=pos.getZ()+.5-face.z;
+            double value=dx*dx+dz*dz+dy*dy*4;
+            if(value<score){score=value;best=pos;}
+        }
+        return best;
     }
 
     private static boolean freeze(ServerLevel level,ServerPlayer p,BlockPos pos,BlockState state) {
