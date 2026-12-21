@@ -1,0 +1,51 @@
+{
+  "id": "magicka:life_tap",
+  "formula": {
+    "water": 1,
+    "arcane": 1,
+    "death": 1
+  },
+  "name": "Life Tap",
+  "tier": "Signature",
+  "keys": "827",
+  "tags": "HEAL/UTILITY",
+  "shape": "direct_target",
+  "origin": "caster",
+  "cast_ticks": 8,
+  "delivery": {
+    "radius": 2.0,
+    "speed": 1.0,
+    "duration_ticks": 40,
+    "interval_ticks": 20,
+    "gravity": 0,
+    "burst_radius": 1.0
+  },
+  "construction": {
+    "material": "arcane",
+    "budget": 1,
+    "interval_ticks": 4,
+    "width": 1,
+    "height": 1,
+    "floating": false,
+    "integrity": 1
+  },
+  "balance": {
+    "mana": 0
+  },
+  "effects": [
+    {
+      "type": "convert_health_to_mana"
+    }
+  ],
+  "self": {
+    "mode": "generic",
+    "effects": [
+      {
+        "type": "convert_health_to_mana"
+      }
+    ]
+  },
+  "primary": "Life Tap. Instantly convert 3 hearts into half of your maximum mana.",
+  "self_description": "On you: pay 3 hearts to restore half of your maximum mana.",
+  "balanced": true
+}

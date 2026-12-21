@@ -628,7 +628,7 @@ public final class GrimoireScreen extends Screen {
             boolean hover=mouseX>=sx && mouseX<sx+sw && mouseY>=sy && mouseY<sy+20;
             g.fill(sx,sy,sx+sw,sy+20,hover?0xFF2E2A44:0xFF161824);g.outline(sx,sy,sw,20,hover?MagicUi.GOLD:0xFF5A4E70);
             UiText.line(g,MagicClient.quickKey(i),sx+4,sy+2,sw-8,7,.75f,true,MagicUi.GOLD);
-            String label=packed==0?Component.translatable("book.magicka.assign").getString():MagicClient.spell(Formula.unpack(packed).key()).displayName().getString();
+            String label=packed==0?Component.translatable("book.magicka.assign").getString():MagicClient.spell(Formula.unpack(packed)).displayName().getString();
             UiText.line(g,Component.literal(label),sx+4,sy+10,sw-8,8,.75f,true,0xFFE8E0F0);
         }
     }
