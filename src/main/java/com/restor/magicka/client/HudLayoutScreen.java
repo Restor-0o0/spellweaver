@@ -33,8 +33,7 @@ public final class HudLayoutScreen extends Screen {
     public HudLayoutScreen(){this(MagicHudLayout.Widget.ELEMENTS);}
     public HudLayoutScreen(MagicHudLayout.Widget initial){super(Component.translatable("screen.magicka.hud_layout.title"));selected=initial;}
     @Override public boolean isPauseScreen(){return false;}
-
-    private int panelHeight(){return switch(selected){case QUICK_SLOTS->452;case ELEMENTS->438;case CAST_STATUS->347;case BOOK_HINT->347;};}
+    private int panelHeight(){return switch(selected){case QUICK_SLOTS->452;case ELEMENTS->438;case CAST_STATUS,BOOK_HINT,MANA->347;};}
     private void selectWidget(MagicHudLayout.Widget widget){
         boolean changed=selected!=widget;
         int oldHeight=panelHeight();selected=widget;parentSelected=true;MagicHudLayout.editorSelection(widget);selectedQuickSlot=-1;

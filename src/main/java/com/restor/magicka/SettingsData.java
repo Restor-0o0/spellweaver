@@ -17,7 +17,7 @@ public final class SettingsData {
     public static Category category(String key){
         if(key.startsWith("balance.")){
             String name=key.substring(8);
-            if(name.startsWith("mana")||name.equals("regenerateWhileChanneling")||name.equals("refillManaOnDeath"))return Category.MANA;
+            if(name.startsWith("mana")||name.startsWith("healthToMana")||name.equals("regenerateWhileChanneling")||name.equals("refillManaOnDeath"))return Category.MANA;
             if(name.startsWith("strain"))return Category.STRAIN;
             if(name.startsWith("active")||name.equals("spellOverrides"))return Category.LIMITS;
             if(Set.of("recoveryTicks","groupCooldownTicks","cooldownMultiplier","castSpeedAffectsCooldowns","minimumRecoveryTicks","elementCooldownTicks","elementRepeatMultiplier","derivedElementsShareCooldowns").contains(name))return Category.COOLDOWNS;

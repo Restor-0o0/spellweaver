@@ -63,10 +63,14 @@ public final class BalanceRules {
             if(count>0)elements[e.ordinal()]=(int)Math.min(1000000,Math.ceil(row(BalanceConfig.ELEMENT_TICKS.get(),e.name().toLowerCase(Locale.ROOT),12)*(1+(count-1)*BalanceConfig.ELEMENT_REPEAT.get())*scale));
         }
         double manaWeight=row(BalanceConfig.MANA_WEIGHTS.get(),group,1),strainWeight=row(BalanceConfig.STRAIN_WEIGHTS.get(),group,1);
+        double baseMana=(BalanceConfig.MANA_BASE.get()+s.formula().size()*BalanceConfig.MANA_POINT.get())*manaWeight;
+        double baseManaRate=BalanceConfig.MANA_CHANNEL.get()*manaWeight;
+        if(group.equals("ultimate")){baseMana=Math.min(BalanceConfig.MANA_MAX.get(),baseMana);baseManaRate=0;}
+        double mana=number(j,"mana",baseMana),manaRate=number(j,"mana_per_second",baseManaRate);
         String active=text(j,"active_group",Set.of("zone","ultimate","summon").contains(group)?group:"none");
         return new Plan(group,BalanceConfig.recovery() && recovery>0 && scale>0?Math.max(BalanceConfig.MIN_RECOVERY.get(),(int)Math.min(1000000,Math.ceil(recovery*scale))):0,
             BalanceConfig.groups()?(int)Math.min(1000000,Math.ceil(number(j,"cooldown",row(BalanceConfig.GROUP_TICKS.get(),group,0))*scale)):0,elements,
-            number(j,"mana",(BalanceConfig.MANA_BASE.get()+s.formula().size()*BalanceConfig.MANA_POINT.get())*manaWeight),number(j,"mana_per_second",BalanceConfig.MANA_CHANNEL.get()*manaWeight),
+            mana,manaRate,
             number(j,"strain",(BalanceConfig.STRAIN_BASE.get()+s.formula().size()*BalanceConfig.STRAIN_POINT.get())*strainWeight),number(j,"strain_per_second",BalanceConfig.STRAIN_CHANNEL.get()*strainWeight),active,(int)number(j,"active_limit",row(BalanceConfig.ACTIVE_LIMITS.get(),active,0)));
     }
     private BalanceRules(){}

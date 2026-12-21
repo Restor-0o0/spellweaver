@@ -9,9 +9,9 @@ import java.util.List;
 @PrefixGameTestTemplate(false)
 public final class BalanceGameTests {
     private static void configured(Runnable action){
-        var mode=BalanceConfig.MODE.get();boolean fake=BalanceConfig.FAKE.get(),creative=BalanceConfig.CREATIVE.get();var overrides=BalanceConfig.OVERRIDES.get();
-        try{BalanceConfig.MODE.set(BalanceConfig.Mode.DEFAULT);BalanceConfig.FAKE.set(false);BalanceConfig.CREATIVE.set(false);action.run();}
-        finally{BalanceConfig.MODE.set(mode);BalanceConfig.FAKE.set(fake);BalanceConfig.CREATIVE.set(creative);BalanceConfig.OVERRIDES.set(overrides);}
+        var mode=BalanceConfig.MODE.get();boolean fake=BalanceConfig.FAKE.get(),creative=BalanceConfig.CREATIVE.get(),healthToMana=BalanceConfig.HEALTH_TO_MANA.get();var overrides=BalanceConfig.OVERRIDES.get();double healthCost=BalanceConfig.HEALTH_TO_MANA_COST.get(),healthFraction=BalanceConfig.HEALTH_TO_MANA_FRACTION.get();
+        try{BalanceConfig.MODE.set(BalanceConfig.Mode.DEFAULT);BalanceConfig.FAKE.set(false);BalanceConfig.CREATIVE.set(false);BalanceConfig.HEALTH_TO_MANA.set(true);BalanceConfig.HEALTH_TO_MANA_COST.set(6.0);BalanceConfig.HEALTH_TO_MANA_FRACTION.set(.5);action.run();}
+        finally{BalanceConfig.MODE.set(mode);BalanceConfig.FAKE.set(fake);BalanceConfig.CREATIVE.set(creative);BalanceConfig.HEALTH_TO_MANA.set(healthToMana);BalanceConfig.HEALTH_TO_MANA_COST.set(healthCost);BalanceConfig.HEALTH_TO_MANA_FRACTION.set(healthFraction);BalanceConfig.OVERRIDES.set(overrides);}
     }
     @GameTest(template="empty") public static void recoveryKeepsFormulaAndDoesNotBlockTyping(GameTestHelper h){configured(()->{
         var p=RecipeGameTests.caster(h);CastingServer.input(p,7);CastingServer.input(p,11);CastingServer.input(p,0);CastingServer.input(p,10);
@@ -67,6 +67,47 @@ public final class BalanceGameTests {
         Check.assertTrue(h,next!=null && first.cancelled,"Oldest cast replaced");
         Check.assertTrue(h,SpellRuntime.activeCasts(p,"zone").isEmpty(),"Cancelled cast no longer counts");
         var policy=BalanceConfig.ZONE_POLICY.get();try{BalanceConfig.ZONE_POLICY.set(BalanceConfig.ZonePolicy.REJECT);SpellBalance.run(next,()->SpellRuntime.delay(p,100,()->{}));Check.assertTrue(h,SpellBalance.begin(p,spell)==null,"Reject policy refuses excess casts");}finally{BalanceConfig.ZONE_POLICY.set(policy);}
+    });h.succeed();}
+    @GameTest(template="empty") public static void healthToManaRestoresHalfForThreeHearts(GameTestHelper h){configured(()->{
+        BalanceConfig.MODE.set(BalanceConfig.Mode.MANA);var p=RecipeGameTests.caster(h);var spell=RecipeGameTests.spell("Firebomb");var taban=RecipeGameTests.spell("Life Tap");
+        Check.assertTrue(h, taban.formula().equals(new SpellFormula(0,1,0,0,0,0,1,1)) && taban.keys().equals(List.of(Element.DEATH,Element.WATER,Element.ARCANE)),"Life Tap is Death + Water + Arcane");
+        var typed=new Formula();typed.add(Element.DEATH);typed.add(Element.WATER);typed.add(Element.ARCANE);
+        Check.assertTrue(h, CastingServer.resolve(p,typed).id().equals(taban.id()) && BalanceRules.plan(taban,100).mana()==0,"Typing Death, Water, Arcane selects the free Life Tap spell");
+        BalanceConfig.OVERRIDES.set(List.of(spell.id()+"|mana=90|mana_per_second=0"));var first=SpellBalance.begin(p,spell);Check.assertTrue(h, first!=null,"Initial cast accepted");SpellBalance.finish(p,first);
+        p.setHealth(20f);SpellRuntime.cast(p,taban,false,true);Check.assertTrue(h, Math.abs(p.getHealth()-14f)<1e-4,"Three hearts paid");Check.assertTrue(h, Math.abs(p.getPersistentData().getCompound("magicka_balance").getDouble("mana")-60)<1e-4,"Half of maximum mana restored");
+        SpellRuntime.cast(p,taban,true,true);Check.assertTrue(h, Math.abs(p.getHealth()-8f)<1e-4,"Three more hearts paid");Check.assertTrue(h, Math.abs(p.getPersistentData().getCompound("magicka_balance").getDouble("mana")-100)<1e-4,"Mana clamps to capacity");
+        Check.assertFalse(h, SpellBalance.convertHealthToMana(p),"Full mana refuses conversion");Check.assertTrue(h, Math.abs(p.getHealth()-8f)<1e-4,"Full mana costs no health");
+        BalanceConfig.OVERRIDES.set(List.of(spell.id()+"|mana=95|mana_per_second=0"));var drain=SpellBalance.begin(p,spell);Check.assertTrue(h, drain!=null,"Drain cast accepted");SpellBalance.finish(p,drain);p.setHealth(6f);
+        Check.assertFalse(h, SpellBalance.convertHealthToMana(p),"Conversion refuses to kill the caster");Check.assertTrue(h, Math.abs(p.getHealth()-6f)<1e-4 && Math.abs(p.getPersistentData().getCompound("magicka_balance").getDouble("mana")-5)<1e-4,"Rejected conversion changes nothing");
+        BalanceConfig.HEALTH_TO_MANA.set(false);p.setHealth(20f);Check.assertFalse(h, SpellBalance.convertHealthToMana(p),"Disabled conversion is refused");
+        BalanceConfig.MODE.set(BalanceConfig.Mode.DEFAULT);Check.assertFalse(h, SpellBalance.convertHealthToMana(p),"Conversion needs the mana mode");
+    });h.succeed();}
+    @GameTest(template="empty") public static void ultimatesSpendTheWholeManaBarWithoutChannelDrain(GameTestHelper h){configured(()->{
+        BalanceConfig.MODE.set(BalanceConfig.Mode.MANA);
+        double capacity=BalanceConfig.MANA_MAX.get();
+        for(var spell:RecipeRegistry.recipes()){
+            var plan=BalanceRules.plan(spell,100);
+            Check.assertTrue(h, Double.isFinite(plan.mana()) && Double.isFinite(plan.manaRate()) && plan.mana()>=0 && plan.manaRate()>=0,"Mana costs are finite and nonnegative for "+spell.name());
+            if(spell.ultimate())Check.assertTrue(h, Math.abs(plan.mana()-capacity)<1e-6 && plan.manaRate()==0,"Ultimate spends the whole mana bar and drains nothing extra: "+spell.name()+" mana="+plan.mana()+" rate="+plan.manaRate());
+            else Check.assertTrue(h, plan.mana()<capacity,"Ordinary spell costs only part of the mana bar: "+spell.name()+" mana="+plan.mana());
+        }
+        var p=RecipeGameTests.caster(h);var epic=RecipeGameTests.spell("Fire Titan");var cast=SpellBalance.begin(p,epic);
+        Check.assertTrue(h, cast!=null,"Full mana pays for an ultimate");Check.assertTrue(h, SpellBalance.channel(p,cast),"Epic ultimate keeps channeling after the bar is spent");
+        var ordinary=BalanceRules.plan(RecipeGameTests.spell("Jet"),100);
+        Check.assertTrue(h, ordinary.mana()>0 && ordinary.manaRate()>0,"Streaming ordinary spells still cost mana over time");
+    });h.succeed();}
+    @GameTest(template="empty") public static void streamingShapesDrainManaPerTick(GameTestHelper h){configured(()->{
+        BalanceConfig.MODE.set(BalanceConfig.Mode.MANA);
+        for(SpellFormula formula:List.of(new SpellFormula(0,0,0,0,0,0,3,0),new SpellFormula(0,2,0,0,0,0,0,0),new SpellFormula(0,0,0,4,0,0,0,0))){
+            var spell=RecipeRegistry.fusion(formula);var plan=BalanceRules.plan(spell,100);
+            Check.assertTrue(h, spell.channeled() && plan.manaRate()>0,"Streaming spell has a gradual mana rate: "+spell.shape());
+            var p=RecipeGameTests.caster(h);var cast=SpellBalance.begin(p,spell);Check.assertTrue(h, cast!=null,"Streaming cast starts: "+spell.shape());
+            double before=p.getPersistentData().getCompound("magicka_balance").getDouble("mana");
+            Check.assertTrue(h, SpellBalance.channel(p,cast),"Streaming tick accepted: "+spell.shape());
+            double after=p.getPersistentData().getCompound("magicka_balance").getDouble("mana");
+            Check.assertTrue(h, Math.abs((before-after)-plan.manaRate()/20)<1e-5,"Streaming spell drains mana per tick: "+spell.shape()+" "+before+" -> "+after);
+            SpellBalance.finish(p,cast);
+        }
     });h.succeed();}
     @GameTest(template="empty") public static void offAndCreativeBypass(GameTestHelper h){configured(()->{
         var p=RecipeGameTests.caster(h);BalanceConfig.MODE.set(BalanceConfig.Mode.OFF);Check.assertTrue(h,SpellBalance.begin(p,RecipeGameTests.spell("Firebomb")).plan==null,"OFF bypasses all balance rules");

@@ -23,6 +23,7 @@ import static com.restor.magicka.MagicStats.Stat.*;
 public final class MagicItems {
     public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(Registry.ITEM_REGISTRY, Magicka.ID);
     public static final RegistryObject<Item> SPELLBOOK = ITEMS.register("spellbook", () -> new Item(new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<MagicBunItem> MAGIC_BUN = ITEMS.register("magic_bun", () -> new MagicBunItem(new Item.Properties().food(net.minecraft.world.food.Foods.BREAD).rarity(net.minecraft.world.item.Rarity.RARE)));
     public static final RegistryObject<SpellScrollItem> SPELL_SCROLL = ITEMS.register("spell_scroll",
             () -> new SpellScrollItem(new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.RARE)));
     private static final List<RegistryObject<GearItem>> GEAR = new ArrayList<>();
@@ -223,6 +224,7 @@ public final class MagicItems {
         @Override public ItemStack makeIcon() { return new ItemStack(SPELLBOOK.get()); }
         @Override public void fillItemList(net.minecraft.core.NonNullList<ItemStack> items) {
             items.add(new ItemStack(SPELLBOOK.get()));
+            items.add(new ItemStack(MAGIC_BUN.get()));
             for (GearItem.Kind kind : GearItem.Kind.values())
                 GEAR.stream().map(RegistryObject::get).filter(item -> item.kind == kind).forEach(item -> items.add(new ItemStack(item)));
             CHARMS.forEach(charm -> items.add(new ItemStack(charm.get())));
