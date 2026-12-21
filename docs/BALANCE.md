@@ -20,7 +20,7 @@ world-specific files directly. `defaultconfigs/` supplies templates when the loa
 creates a missing config. Stop the world/server before editing files, then start it again.
 The active settings are synced to clients.
 In game, open **Mods → Spellweaver → Config**, or the book button beside Options while playing.
-The custom screen organizes all 37 balance options into Spell limits, Cooldowns, Mana, Strain
+The custom screen organizes all 40 balance options into Spell limits, Cooldowns, Mana, Strain
 and Active casts. Search by translated name or config key. Lists open in a separate editor;
 changes stay in a draft until **Apply**. **Cancel** discards the draft. Individual options and
 whole sections can be reset. Invalid values cannot be applied.
@@ -36,7 +36,7 @@ in chat or the server console apply immediately. Omit the initial `/` in the ser
 | --- | --- |
 | `DEFAULT` | Short recovery after every cast, shared cooldowns for automatic spell groups |
 | `ELEMENTS` | Cooldowns on the elements used by a formula |
-| `MANA` | Initial mana cost and additional cost while channeling; regeneration after a delay |
+| `MANA` | **Default.** Initial mana cost, gradual per-tick channel drain, delayed regeneration and the Life Tap spell |
 | `STRAIN` | Casting builds strain; it decays after a delay; a cast exceeding capacity is refused |
 | `CUSTOM` | Combine any of the five `custom…` switches |
 | `OFF` | Disable the new balance restrictions |
@@ -96,7 +96,7 @@ Offline time only advances them while the server's world clock advances.
 
 | Option | Default | Meaning |
 | --- | --- | --- |
-| `mode` | `DEFAULT` | Preset above |
+| `mode` | `MANA` | Preset above |
 | `customRecovery` / `customGroupCooldowns` | true / true | Recovery/group rules in `CUSTOM` |
 | `customElementCooldowns` / `customMana` / `customStrain` | false | Other rules in `CUSTOM` |
 | `recoveryTicks` | Table above | List of `group=ticks`; omitted group: 5 ticks |
@@ -107,7 +107,7 @@ Offline time only advances them while the server's world clock advances.
 | `elementRepeatMultiplier` | 0.25 | Extra cooldown fraction per repeated element point |
 | `derivedElementsShareCooldowns` | true | Steam, ice, shield and magma also cool down their parents |
 | `creativeBypass` / `fakePlayerBypass` | true | Exempt creative players / automation |
-| `showStatus` | true | Compact recovery/resource status inside the cast HUD card |
+| `showStatus` | true | Resource status and the editable mana bar in the HUD |
 
 `elementCooldownTicks` accepts element names and ticks:
 
@@ -123,7 +123,18 @@ all of its participating elements are ready. Element cooldowns restrict casting,
 
 Initial cost is `(base + formula points × per-element cost) × group multiplier`.
 Derived elements occupy one formula point each. Channel cost is the per-second setting
-multiplied by the same group multiplier, paid in twentieths each server tick.
+multiplied by the same group multiplier, paid in twentieths each server tick. All
+streaming spells — beams, sprays and channeled chains — drain mana every tick while held.
+With mana enabled, the separate free spell **Life Tap** (Death + Water + Arcane, keys 8-2-7)
+instantly converts health into mana; by default one cast restores 50% of maximum mana for
+6 health points (3 hearts). It refuses to kill the caster, does nothing at full mana, works
+during channels and can be disabled or tuned in config. With mana enabled, a dedicated mana
+bar is part of the editable HUD layout (H) and remains visible for creative players while
+`creativeBypass` is on. **Mana Bread** (Arcane + Life, typed Arcane → Life, keys 7-6; Life →
+Arcane, keys 6-7, still casts Soul) conjures 2 Mana Bread loaves for 40 mana; they use vanilla
+bread nutrition (5 hunger, 6 saturation) and an enchantment glint. By default every ultimate spends the whole mana bar
+(capped at `manaCapacity`) and ultimate channels do not drain extra mana; ordinary streaming
+spells still pay mana every tick.
 
 | Option | Default |
 | --- | --- |
@@ -135,6 +146,9 @@ multiplied by the same group multiplier, paid in twentieths each server tick.
 | `manaChannelPerSecond` | 8 |
 | `regenerateWhileChanneling` | false |
 | `refillManaOnDeath` | false |
+| `healthToMana` | true |
+| `healthToManaCost` | 6 (3 hearts) |
+| `healthToManaFraction` | 0.5 (half of maximum mana) |
 | `strainCapacity` | 100 |
 | `strainDecayPerSecond` | 18 |
 | `strainDecayDelayTicks` | 10 |
@@ -142,9 +156,11 @@ multiplied by the same group multiplier, paid in twentieths each server tick.
 | `strainPerElement` | 3 |
 | `strainChannelPerSecond` | 10 |
 
-`manaGroupMultipliers` defaults to `ultimate=4`, `burst=1.5`, `summon=2`, `zone=1.5`,
-`mining=0.1`, `construction=0.3`, `utility=0.5`. Other groups use 1.
-`strainGroupMultipliers` uses the same defaults except `ultimate=2` and `summon=1.5`.
+`manaGroupMultipliers` defaults to `basic=1`, `burst=1.6`, `control=1.25`, `healing=0.9`,
+`summon=2.2`, `zone=1.6`, `channel=1.1`, `mining=0.25`, `construction=0.5`, `utility=0.6`,
+`ultimate=10`. Ultimate default costs are capped at `manaCapacity` and their default channel
+rate is zero. `strainGroupMultipliers` defaults to `ultimate=2`, `burst=1.5`, `summon=1.5`,
+`zone=1.5`, `mining=0.1`, `construction=0.3`, `utility=0.5`; other groups use 1.
 Regeneration and decay delays restart after resource use. To regenerate continuously during
 channels, enable `regenerateWhileChanneling` and set `manaRegenDelayTicks=0`.
 Strain never causes a random miscast: the server refuses a cast that would exceed capacity.
@@ -254,7 +270,11 @@ then try another formula during recovery: preparation should work and an early c
 keep the formula. Hold/release Hydro Erosion and the arcane beam, then try tapping them
 repeatedly. Try switching between two control spells and between two ultimates. Cast enough
 zones to replace the oldest, then try `REJECT` policy. Reconnect and die during a long cooldown.
-In `MANA`, hold a channel until empty and wait for regeneration. In `STRAIN`, cast repeatedly
-until refused and wait for decay. In `ELEMENTS`, cast magma then fire/earth, and test an
-unrelated element. Check a quick slot obeys the same restrictions. In `OFF`, confirm the new
-restrictions disappear. Check the cast HUD card in Russian and English at different scales.
+The default mode is `MANA`; `DEFAULT` keeps recovery plus shared group cooldowns without mana.
+In `MANA`, hold a channel until empty and wait for regeneration; streams pay mana on every
+tick. Add Life Tap (Death + Water + Arcane) on top when the bar runs dry, then try a full
+cast while at low health. In `STRAIN`, cast repeatedly until refused and wait for decay. In `ELEMENTS`, cast
+magma then fire/earth, and test an unrelated element. Check Life Tap refuses to waste health
+at full mana. Check a quick slot obeys the same restrictions.
+In `OFF`, confirm the new restrictions disappear. Check the cast HUD card in Russian and
+English at different scales.

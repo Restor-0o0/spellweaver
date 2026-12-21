@@ -11,12 +11,13 @@ import java.util.*;
 public final class EffectGraph {
     private static final Set<String> TYPES = Set.of("deal_damage","heal","apply_status","remove_status","apply_force","set_wet","modify_temperature","add_charge",
             "spawn_projectile","spawn_zone","create_construction","destroy_blocks","mine_blocks","heave_blocks","chain_targets","delay","conditional","revive","grow_plants","brittle_terrain","drain_life","summon_undead","raise_dead",
-            "apply_effect","polymorph","place_light","light_path","light_ring","place_glowstone","reveal","extinguish","thermal_shock","rebirth","ignite_ground","magma_ground","magma_crust","steam_cloud");
+            "apply_effect","polymorph","place_light","light_path","light_ring","place_glowstone","reveal","extinguish","thermal_shock","rebirth","ignite_ground","magma_ground","magma_crust","steam_cloud","convert_health_to_mana","conjure_item");
     public static void validate(JsonObject node, int depth) {
         String type = text(node,"type","");
         if (!TYPES.contains(type) || depth > 6) throw new IllegalArgumentException("Invalid effect graph node " + type);
         if (node.has("status")) MagicStatuses.Status.valueOf(text(node,"status","").toUpperCase(Locale.ROOT));
         if (type.equals("apply_effect") && net.minecraft.resources.Identifier.tryParse(text(node,"effect","")) == null) throw new IllegalArgumentException("Invalid mob effect " + text(node,"effect",""));
+        if (type.equals("conjure_item") && net.minecraft.resources.Identifier.tryParse(text(node,"item","")) == null) throw new IllegalArgumentException("Invalid conjured item " + text(node,"item",""));
         for (var field : node.entrySet()) if (field.getValue().isJsonPrimitive() && field.getValue().getAsJsonPrimitive().isNumber()) {
             double value = field.getValue().getAsDouble();
             if (!Double.isFinite(value) || Math.abs(value) > 72000) throw new IllegalArgumentException("Invalid effect number " + field.getKey());
@@ -168,6 +169,8 @@ public final class EffectGraph {
             case "heave_blocks" -> WorldMagic.heave(caster,point,(int)number(node,"budget",8),number(node,"radius",3),number(node,"lift",.6));
             case "brittle_terrain" -> WorldMagic.brittle(caster,point,number(node,"radius",2));
             case "grow_plants" -> WorldMagic.grow(caster,point,(int)number(node,"budget",1));
+            case "convert_health_to_mana" -> { if (allowSpawn) SpellBalance.convertHealthToMana(caster); }
+            case "conjure_item" -> { if (allowSpawn) SupportMagic.conjureItem(caster,text(node,"item",""),(int)number(node,"count",1)); }
             case "summon_undead" -> { if (allowSpawn) UndeadMinions.summon(caster,caster.position(),text(node,"entity","minecraft:zombie"),(int)number(node,"count",1)+(int)spell.number("summon_extra",0),(int)number(node,"duration_ticks",600),spell.number("summon_health",1)); }
             case "raise_dead" -> { if (allowSpawn) RevivalManager.raise(caster,caster.position(),number(node,"radius",spell.number("radius",6)),(int)number(node,"count",3)+(int)spell.number("summon_extra",0),(int)number(node,"duration_ticks",900),spell.number("summon_health",1)); }
             case "place_light" -> SupportMagic.light(caster,point,number(node,"offset_y",0));

@@ -26,6 +26,7 @@ import static com.restor.magicka.MagicStats.Stat.*;
 public final class MagicItems {
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(Magicka.ID);
     public static final DeferredItem<Item> SPELLBOOK = ITEMS.registerSimpleItem("spellbook", p -> p.stacksTo(1));
+    public static final DeferredItem<MagicBunItem> MAGIC_BUN = ITEMS.registerItem("magic_bun", MagicBunItem::new, p -> p.food(net.minecraft.world.food.Foods.BREAD).rarity(net.minecraft.world.item.Rarity.RARE));
     public static final DeferredItem<SpellScrollItem> SPELL_SCROLL = ITEMS.registerItem("spell_scroll", SpellScrollItem::new,
             p -> p.stacksTo(1).rarity(net.minecraft.world.item.Rarity.RARE));
     private static final List<DeferredItem<GearItem>> GEAR = new ArrayList<>();
@@ -228,6 +229,7 @@ public final class MagicItems {
             .icon(() -> new ItemStack(SPELLBOOK.get()))
             .displayItems((parameters, output) -> {
                 output.accept(SPELLBOOK.get());
+                output.accept(MAGIC_BUN.get());
                 for (GearItem.Kind kind : GearItem.Kind.values())
                     GEAR.stream().map(DeferredItem::get).filter(item -> item.kind == kind).forEach(output::accept);
                 CHARMS.forEach(charm -> output.accept(charm.get()));
