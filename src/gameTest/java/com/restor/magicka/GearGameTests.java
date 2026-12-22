@@ -291,6 +291,71 @@ public final class GearGameTests {
         h.succeed();
     }
 
+    @GameTest(template="empty", batch="gear_loot")
+    public static void gearLootBudgetRewardsSpecialization(GameTestHelper h) {
+        int budget = GearLoot.budget(GearItem.Grade.RARE);
+        h.assertTrue(budget == 20, "Rare gear budget is 20 points");
+        GearBonus universal = GearLoot.universal(budget), focused = GearLoot.focused(Element.FIRE, budget), dual = GearLoot.dual(Element.FIRE, Element.EARTH, budget);
+        h.assertTrue(universal.statMap().size() == 8 && universal.statMap().values().stream().allMatch(v -> v == 4), "Universal budget spreads +4 across every element");
+        h.assertTrue(focused.statMap().size() == 1 && focused.statMap().get(MagicStats.Stat.FIRE) == 20, "Focused budget puts +20 into one element");
+        h.assertTrue(dual.statMap().size() == 2 && dual.statMap().get(MagicStats.Stat.FIRE) == 10 && dual.statMap().get(MagicStats.Stat.EARTH) == 10, "Dual budget splits +10/+10");
+        h.assertTrue(GearLoot.budget(GearItem.Grade.COMMON) == 10 && GearLoot.budget(GearItem.Grade.LEGENDARY) == 30, "Budgets scale with grade");
+        h.succeed();
+    }
+
+    @GameTest(template="empty", batch="gear_loot")
+    public static void gearLootRollsKnownAffixes(GameTestHelper h) {
+        var random = net.minecraft.util.RandomSource.create(42L);
+        for (int i = 0; i < 16; i++) {
+            ItemStack stack = GearLoot.find(random, h.getLevel(), h.absolutePos(new BlockPos(2, 2, 2)));
+            h.assertTrue(stack.getItem() instanceof GearItem, "Loot finder yields gear");
+            GearBonus bonus = GearBonus.of(stack);
+            h.assertTrue(!bonus.stats().isEmpty() && bonus.statMap().size() == bonus.stats().size(), "Rolled stats are known magic stats");
+            h.assertTrue(bonus.statMap().keySet().stream().allMatch(stat -> stat.ordinal() < 8), "Random affixes stay elemental");
+            int total = bonus.statMap().values().stream().mapToInt(Integer::intValue).sum();
+            int budget = GearLoot.budget(((GearItem) stack.getItem()).grade);
+            boolean universal = bonus.statMap().size() == 8 && bonus.statMap().values().stream().allMatch(v -> v == Math.max(1, budget / 5));
+            h.assertTrue(universal || bonus.statMap().size() <= 2 && total == budget, "Roll spends the item budget on one profile");
+        }
+        h.succeed();
+    }
+
+    @GameTest(template="empty", batch="gear_loot")
+    public static void focusBeatsUniversalInItsSchool(GameTestHelper h) {
+        DeathGameTests.floor(h);
+        ServerPlayer p = RecipeGameTests.caster(h);
+        SpellDefinition firebolt = RecipeGameTests.spell("Firebolt");
+        double bare = damage(MagicStats.apply(p, firebolt));
+        equip(p, MagicGear.Slot.FOCUS, MagicItems.PYROMANCERS_FOCUS);
+        double pyro = damage(MagicStats.apply(p, firebolt));
+        new MagicGear.Loadout(p).setItem(MagicGear.Slot.FOCUS.ordinal(), ItemStack.EMPTY);
+        equip(p, MagicGear.Slot.FOCUS, MagicItems.GEOMANCERS_FOCUS);
+        double geo = damage(MagicStats.apply(p, firebolt));
+        new MagicGear.Loadout(p).setItem(MagicGear.Slot.FOCUS.ordinal(), ItemStack.EMPTY);
+        equip(p, MagicGear.Slot.ROBE, MagicItems.WANDERERS_MANTLE);
+        double wanderer = damage(MagicStats.apply(p, firebolt));
+        h.assertTrue(pyro > geo && geo > wanderer && wanderer > bare, "Fire focus outdamages fire+earth, which outdamages universal: " + bare + ", " + wanderer + ", " + geo + ", " + pyro);
+        h.assertTrue(MagicGear.total(p)[MagicStats.Stat.FIRE.ordinal()] == 104 && MagicGear.total(p)[MagicStats.Stat.WATER.ordinal()] == 104, "Universal mantle lifts every element by four");
+        h.succeed();
+    }
+
+    @GameTest(template="empty", batch="gear_loot")
+    public static void chestGearModifierProducesAffixedGear(GameTestHelper h) {
+        var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(h.getLevel())
+                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, h.absoluteVec(new net.minecraft.world.phys.Vec3(2, 2, 2)))
+                .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST);
+        var table = new net.minecraft.resources.ResourceLocation("minecraft", "chests/simple_dungeon");
+        int found = 0, stacks = 0;
+        for (int seed = 0; seed < 256; seed++) {
+            var context = new net.minecraft.world.level.storage.loot.LootContext.Builder(params).withOptionalRandomSeed(1_000_003L * seed + 17).create(null);
+            for (ItemStack stack : net.minecraftforge.common.ForgeHooks.modifyLoot(table, new it.unimi.dsi.fastutil.objects.ObjectArrayList<>(), context)) {
+                stacks++;
+                if (stack.getItem() instanceof GearItem && !GearBonus.of(stack).isEmpty()) found++;
+            }
+        }
+        h.assertTrue(found > 0, "Registered chest modifier produces affixed gear: stacks=" + stacks + " gear=" + found);
+        h.succeed();
+    }
     @GameTest(template="empty")
     public static void gearHasRecipes(GameTestHelper h) {
         for (var item : MagicItems.charms()) {
