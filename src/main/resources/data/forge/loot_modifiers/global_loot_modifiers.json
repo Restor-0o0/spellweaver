@@ -1,6 +1,7 @@
 {
   "replace": false,
   "entries": [
-    "magicka:spell_scrolls"
+    "magicka:spell_scrolls",
+    "magicka:gear_finds"
   ]
 }
