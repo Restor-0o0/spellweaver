@@ -20,6 +20,7 @@ public final class Magicka {
         MagicItems.TABS.register(bus);
         GearMenu.MENUS.register(bus);
         SpellScrollLoot.MODIFIERS.register(bus);
+        GearLootModifier.MODIFIERS.register(bus);
         MagicPotions.EFFECTS.register(bus);
         MagicPotions.POTIONS.register(bus);
         bus.addListener(MagicItems::creative);
