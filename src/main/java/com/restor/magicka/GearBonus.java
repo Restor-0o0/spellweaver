@@ -29,6 +29,7 @@ public record GearBonus(Map<String, Integer> stats, List<String> traits, List<St
             builder -> builder.persistent(net.minecraft.resources.ResourceLocation.CODEC).networkSynchronized(net.minecraft.resources.ResourceLocation.STREAM_CODEC));
 
     public static GearBonus of(ItemStack stack) { return stack.getOrDefault(TYPE.get(), EMPTY); }
+    public static void set(ItemStack stack, GearBonus bonus) { if (bonus.isEmpty()) stack.remove(TYPE.get()); else stack.set(TYPE.get(), bonus); }
 
     public Map<MagicStats.Stat, Integer> statMap() {
         Map<MagicStats.Stat, Integer> result = new EnumMap<>(MagicStats.Stat.class);

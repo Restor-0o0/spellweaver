@@ -49,6 +49,10 @@ Balance: [Modes](#balance-modes) · [Groups and cooldowns](#spell-groups-and-coo
 - **18 specialist enemies** — shield beetles, goblin mages, countermages and more — each built to
   test a different school of magic.
 - **Gear, charms and potions** that tune your element powers, area, duration, summons and cast speed.
+  Gear uses an elemental point budget: universal pieces spread small bonuses across all eight schools,
+  dual pieces boost two, and focused pieces put the whole budget into one. Crafted examples are
+  Wanderer's Mantle (+4 to all elements), Geomancer's Focus (+10 fire and earth) and Pyromancer's
+  Focus (+20 fire). Exploration chests can roll themed affixed gear by dimension and biome.
 - **Datapack spells.** Any recipe can be added or replaced — see [RECIPE_FORMAT.md](docs/RECIPE_FORMAT.md).
 - **Configurable casting balance.** Automatic spell groups, cooldowns and active-cast limits;
   alternative mana, strain and element cooldown modes, with per-spell overrides and an editable
@@ -73,7 +77,10 @@ Spellweaver is meant to be played as a journey: you survive, travel and grow as 
   have not read yet.
 - **Where you travel matters.** Scrolls are found in chests of every structure, including those
   from dungeon mods. Nether scrolls lean towards fire, End scrolls towards arcane, and both carry
-  more ultimates.
+  more ultimates. Chests can also hold rolled magic gear: oceans and cold biomes lean to water and
+  cold, forests to life, mountains to earth and lightning, the Nether to fire and death, and the
+  End to arcane. Universal gear is flexible but weaker per school; focused gear is stronger in its
+  own school and weaker elsewhere.
 - **Mobs have elemental natures.** Fire-immune mobs shrug off fire and fear water and cold; undead
   resist death and burn under life magic; aquatic mobs resist water and conduct lightning; End
   creatures resist arcane. This works for mobs from other mods automatically, and packs can tune it

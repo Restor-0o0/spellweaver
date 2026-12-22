@@ -21,6 +21,7 @@ public class GearItem extends Item {
     public final Kind kind;
     public final Grade grade;
     public final boolean named;
+    public final boolean lootable;
     private final Map<MagicStats.Stat, Integer> stats;
     private final Set<MagicGear.Trait> traits;
     private final Map<SpellFormula, JsonObject> patches;
@@ -40,6 +41,7 @@ public class GearItem extends Item {
         this.kind = builder.kind;
         this.grade = builder.grade;
         this.named = builder.named;
+        this.lootable = builder.lootable;
         this.stats = Map.copyOf(builder.stats);
         this.traits = Set.copyOf(builder.traits);
         this.patches = Map.copyOf(builder.patches);
@@ -128,7 +130,7 @@ public class GearItem extends Item {
         private double[] castBias;
         private Action action;
         private int cooldown = 40;
-        private boolean named;
+        private boolean named, lootable = true;
         private Builder(String id, Kind kind, Grade grade) { this.id = id; this.kind = kind; this.grade = grade; }
         public Builder action(int cooldown, Action action) { this.cooldown = cooldown; this.action = action; return this; }
         public Builder stat(MagicStats.Stat stat, int delta) { stats.merge(stat, delta, Integer::sum); return this; }
@@ -136,6 +138,7 @@ public class GearItem extends Item {
         public Builder patch(SpellFormula formula, JsonObject patch) { patches.put(formula, patch); return this; }
         public Builder rule(String json) { rules.add(GearRule.parse(json)); return this; }
         public Builder named() { named = true; return this; }
+        public Builder noLoot() { lootable = false; return this; }
         public Builder swap(Element from, Element to) { swaps.put(from, to); return this; }
         public Builder infuse(Element element) { infusions.add(element); return this; }
         public Builder attribute(Holder<Attribute> attribute, AttributeModifier.Operation operation, double amount) { attributes.add(new Attr(attribute, operation, amount)); return this; }

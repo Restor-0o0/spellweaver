@@ -133,6 +133,12 @@ public final class MagicItems {
             .rule("{\"elements\":[\"fire\"],\"shapes\":[\"projectile\",\"burst_projectile\"],\"patch\":{\"delivery\":{\"hot_zone\":true}}}"));
     public static final DeferredItem<GearItem> EMBER_MANTLE = gear("ember_mantle", ROBE, UNCOMMON, b -> b
             .stat(COLD, -15).rule("{\"elements\":[\"fire\"],\"min_size\":3,\"damage\":1.2}"));
+    public static final DeferredItem<GearItem> WANDERERS_MANTLE = gear("wanderers_mantle", ROBE, RARE, b -> b.noLoot()
+            .stat(FIRE, 4).stat(WATER, 4).stat(COLD, 4).stat(LIGHTNING, 4).stat(EARTH, 4).stat(LIFE, 4).stat(ARCANE, 4).stat(DEATH, 4));
+    public static final DeferredItem<GearItem> GEOMANCERS_FOCUS = gear("geomancers_focus", FOCUS, RARE, b -> b.noLoot()
+            .stat(FIRE, 10).stat(EARTH, 10));
+    public static final DeferredItem<GearItem> PYROMANCERS_FOCUS = gear("pyromancers_focus", FOCUS, RARE, b -> b.noLoot()
+            .stat(FIRE, 20));
     public static final DeferredItem<GearItem> MENDERS_VOW = gear("menders_vow", ROBE, RARE, b -> b
             .trait(MagicGear.Trait.DESPERATE_MENDING).stat(HEALING, 15).stat(LIFE, 10).attribute(Attributes.MAX_HEALTH, Operation.ADD_VALUE, -2));
     public static final DeferredItem<GearItem> GROUNDING_ROD = gear("grounding_rod", RING, UNCOMMON, b -> b
@@ -245,6 +251,7 @@ public final class MagicItems {
         if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) com.restor.magicka.enemy.MagicEnemies.EGGS.forEach(event::accept);
     }
     public static List<DeferredItem<GearItem>> gear() { return List.copyOf(GEAR); }
+    public static List<GearItem> lootBases() { return GEAR.stream().map(DeferredItem::get).filter(item -> !item.named && item.lootable && item.grade != GearItem.Grade.LEGENDARY && item.grade != GearItem.Grade.WEIRD).toList(); }
     public static List<DeferredItem<CharmItem>> charms() { return List.copyOf(CHARMS); }
     private MagicItems() {}
 }
