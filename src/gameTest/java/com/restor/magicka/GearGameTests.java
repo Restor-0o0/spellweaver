@@ -185,11 +185,14 @@ public final class GearGameTests {
         DeathGameTests.floor(h);
         ServerPlayer p = RecipeGameTests.caster(h);
         int base = MagicGear.total(p)[MagicStats.Stat.DAMAGE.ordinal()];
+        int chestLife = MagicGear.total(p)[MagicStats.Stat.LIFE.ordinal()];
+        int swordDamage = EquipmentStats.defaults(new ItemStack(net.minecraft.world.item.Items.IRON_SWORD)).getOrDefault(MagicStats.Stat.DAMAGE, 0);
         p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, charmed(new ItemStack(net.minecraft.world.item.Items.IRON_CHESTPLATE), MagicItems.CHARM_POWER));
         p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, charmed(new ItemStack(net.minecraft.world.item.Items.IRON_SWORD), MagicItems.CHARM_HOMING));
         MagicGear.invalidate(p);
-        Check.assertTrue(h,MagicGear.total(p)[MagicStats.Stat.DAMAGE.ordinal()] == base + 8, "A charmed chestplate adds its stats");
-        Check.assertTrue(h,MagicGear.patch(p, RecipeGameTests.spell("Firebolt")).delivery().has("homing"), "A charmed sword changes projectiles");
+        Check.assertTrue(h, MagicGear.total(p)[MagicStats.Stat.DAMAGE.ordinal()] == base + 8 + swordDamage, "A charmed weapon adds charm, weapon and armor stats");
+        Check.assertTrue(h, MagicGear.total(p)[MagicStats.Stat.LIFE.ordinal()] > chestLife, "A worn chestplate adds its default armor stat");
+        Check.assertTrue(h, MagicGear.patch(p, RecipeGameTests.spell("Firebolt")).delivery().has("homing"), "A charmed sword changes projectiles");
         h.succeed();
     }
 
@@ -308,12 +311,12 @@ public final class GearGameTests {
         var random = net.minecraft.util.RandomSource.create(42L);
         for (int i = 0; i < 16; i++) {
             ItemStack stack = GearLoot.find(random, h.getLevel(), h.absolutePos(new BlockPos(2, 2, 2)));
-            Check.assertTrue(h, stack.getItem() instanceof GearItem, "Loot finder yields gear");
+            Check.assertTrue(h, stack.getItem() instanceof GearItem || EquipmentStats.equipment(stack), "Loot finder yields gear");
             GearBonus bonus = GearBonus.of(stack);
             Check.assertTrue(h, !bonus.stats().isEmpty() && bonus.statMap().size() == bonus.stats().size(), "Rolled stats are known magic stats");
             Check.assertTrue(h, bonus.statMap().keySet().stream().allMatch(stat -> stat.ordinal() < 8), "Random affixes stay elemental");
             int total = bonus.statMap().values().stream().mapToInt(Integer::intValue).sum();
-            int budget = GearLoot.budget(((GearItem) stack.getItem()).grade);
+            int budget = GearLoot.budget(stack.getItem() instanceof GearItem gear ? gear.grade : EquipmentStats.grade(stack));
             boolean universal = bonus.statMap().size() == 8 && bonus.statMap().values().stream().allMatch(v -> v == Math.max(1, budget / 5));
             Check.assertTrue(h, universal || bonus.statMap().size() <= 2 && total == budget, "Roll spends the item budget on one profile");
         }
@@ -350,12 +353,48 @@ public final class GearGameTests {
                     .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST);
             for (ItemStack stack : net.minecraftforge.common.ForgeHooks.modifyLoot(table, new it.unimi.dsi.fastutil.objects.ObjectArrayList<>(), context)) {
                 stacks++;
-                if (stack.getItem() instanceof GearItem && !GearBonus.of(stack).isEmpty()) found++;
+                if ((stack.getItem() instanceof GearItem || EquipmentStats.equipment(stack)) && !GearBonus.of(stack).isEmpty()) found++;
             }
         }
         Check.assertTrue(h, found > 0, "Registered chest modifier produces affixed gear: stacks=" + stacks + " gear=" + found);
         h.succeed();
     }
+
+    @GameTest(template="empty", batch="gear_loot")
+    public static void wornEquipmentAndOffhandStatsCount(GameTestHelper h) {
+        DeathGameTests.floor(h);
+        ServerPlayer p = RecipeGameTests.caster(h);
+        int baseLife = MagicGear.total(p)[MagicStats.Stat.LIFE.ordinal()];
+        p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, new ItemStack(net.minecraft.world.item.Items.IRON_CHESTPLATE));
+        MagicGear.invalidate(p);
+        Check.assertTrue(h, MagicGear.total(p)[MagicStats.Stat.LIFE.ordinal()] > baseLife, "Worn armor adds its default stats");
+        int baseDamage = MagicGear.total(p)[MagicStats.Stat.DAMAGE.ordinal()];
+        p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new ItemStack(net.minecraft.world.item.Items.IRON_SWORD));
+        MagicGear.invalidate(p);
+        Check.assertTrue(h, MagicGear.total(p)[MagicStats.Stat.DAMAGE.ordinal()] > baseDamage, "Held weapon adds default damage");
+        int baseForce = MagicGear.total(p)[MagicStats.Stat.FORCE.ordinal()];
+        int baseFire = MagicGear.total(p)[MagicStats.Stat.FIRE.ordinal()];
+        ItemStack shield = new ItemStack(net.minecraft.world.item.Items.SHIELD);
+        GearLoot.rollInto(net.minecraft.util.RandomSource.create(7L), shield, Element.FIRE);
+        int shieldFire = GearBonus.of(shield).statMap().getOrDefault(MagicStats.Stat.FIRE, 0);
+        Check.assertTrue(h, shieldFire > 0, "A rolled shield has stats");
+        p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND, shield);
+        MagicGear.invalidate(p);
+        Check.assertTrue(h, MagicGear.total(p)[MagicStats.Stat.FIRE.ordinal()] == baseFire + shieldFire, "Offhand shield counts rolled stats");
+        Check.assertTrue(h, MagicGear.total(p)[MagicStats.Stat.FORCE.ordinal()] > baseForce, "Offhand shield counts default stats");
+        int offDamage = MagicGear.total(p)[MagicStats.Stat.DAMAGE.ordinal()];
+        p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND, new ItemStack(net.minecraft.world.item.Items.IRON_SWORD));
+        MagicGear.invalidate(p);
+        Check.assertTrue(h, MagicGear.total(p)[MagicStats.Stat.DAMAGE.ordinal()] > offDamage, "Offhand weapon counts default stats");
+        p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND, ItemStack.EMPTY);
+        MagicGear.invalidate(p);
+        int wandDamage = MagicGear.total(p)[MagicStats.Stat.DAMAGE.ordinal()];
+        p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND, new ItemStack(MagicItems.WAND.get()));
+        MagicGear.invalidate(p);
+        Check.assertTrue(h, MagicGear.total(p)[MagicStats.Stat.DAMAGE.ordinal()] == wandDamage + 10, "Held magic gear adds its own stats");
+        h.succeed();
+    }
+
     @GameTest(template="empty")
     public static void gearHasRecipes(GameTestHelper h) {
         for (var item : MagicItems.charms()) {
