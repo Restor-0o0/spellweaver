@@ -3,6 +3,7 @@ package com.restor.magicka.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.restor.magicka.CharmItem;
 import com.restor.magicka.Element;
+import com.restor.magicka.EquipmentStats;
 import com.restor.magicka.Formula;
 import com.restor.magicka.Magicka;
 import com.restor.magicka.MagicNetwork;
@@ -33,6 +34,7 @@ public final class MagicClient {
     }
     @SubscribeEvent public static void charms(net.neoforged.neoforge.event.entity.player.ItemTooltipEvent event) {
         CharmItem.describe(event.getItemStack(), event.getToolTip()::add);
+        EquipmentStats.describe(event.getItemStack(), event.getToolTip());
     }
     @SubscribeEvent public static void visualsTick(net.neoforged.neoforge.client.event.ClientTickEvent.Post event){
         SpellVisuals.tick();
