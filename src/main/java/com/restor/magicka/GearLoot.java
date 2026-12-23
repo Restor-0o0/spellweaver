@@ -3,6 +3,7 @@ package com.restor.magicka;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import java.util.*;
@@ -66,10 +67,21 @@ public final class GearLoot {
     }
 
     public static ItemStack find(RandomSource random, Level level, BlockPos pos) {
+        Element theme = theme(random, level, pos);
+        List<Item> equipment = EquipmentStats.equipmentPool();
         List<GearItem> bases = MagicItems.lootBases();
+        if (!equipment.isEmpty() && (bases.isEmpty() || random.nextBoolean())) {
+            Item item = equipment.get(random.nextInt(equipment.size()));
+            return rollInto(random, new ItemStack(item), theme);
+        }
         if (bases.isEmpty()) return ItemStack.EMPTY;
         GearItem base = bases.get(random.nextInt(bases.size()));
-        return create(random, base, theme(random, level, pos));
+        return create(random, base, theme);
+    }
+
+    public static ItemStack rollInto(RandomSource random, ItemStack stack, Element theme) {
+        GearBonus.set(stack, roll(random, EquipmentStats.grade(stack), theme));
+        return stack;
     }
 
     public static ItemStack create(RandomSource random, GearItem base, Element theme) {
