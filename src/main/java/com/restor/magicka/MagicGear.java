@@ -153,32 +153,38 @@ public final class MagicGear {
         int[] deltas = new int[MagicStats.COUNT];
         Set<Trait> traits = EnumSet.noneOf(Trait.class);
         List<GearRule> rules = new ArrayList<>();
-        for (Slot slot : Slot.values()) {
-            ItemStack stack = item(player, slot);
-            if (!(stack.getItem() instanceof GearItem gear)) continue;
-            items.add(gear);
-            rules.addAll(gear.rules());
-            GearBonus.of(stack).collect(deltas, traits, rules);
-        }
-        for (EquipmentSlot slot : EquipmentSlot.values()) {
-            ItemStack stack = player.getItemBySlot(slot);
-            if (!(stack.getItem() instanceof GearItem)) GearBonus.of(stack).collect(deltas, traits, rules);
-        }
         Map<SpellFormula, JsonObject> patches = new HashMap<>();
         double[] bias = {1, 1, 1, 1, 1};
         Map<Element, Element> swaps = new EnumMap<>(Element.class);
         Set<Element> infusions = EnumSet.noneOf(Element.class);
-        for (GearItem gear : items) {
-            swaps.putAll(gear.swaps());
-            infusions.addAll(gear.infusions());
-            gear.stats().forEach((stat, delta) -> deltas[stat.ordinal()] += delta);
-            traits.addAll(gear.traits());
-            gear.patches().forEach((formula, patch) -> merge(patches.computeIfAbsent(formula, key -> new JsonObject()), patch));
-            for (int size = 1; size <= 5; size++) bias[size - 1] *= gear.castBias(size);
+        for (Slot slot : Slot.values()) {
+            ItemStack stack = item(player, slot);
+            if (!(stack.getItem() instanceof GearItem gear)) continue;
+            items.add(gear);
+            apply(gear, deltas, traits, rules, patches, bias, swaps, infusions);
+            GearBonus.of(stack).collect(deltas, traits, rules);
+        }
+        for (EquipmentSlot slot : EquipmentSlot.values()) {
+            ItemStack stack = player.getItemBySlot(slot);
+            if (stack.isEmpty()) continue;
+            if (stack.getItem() instanceof GearItem gear) apply(gear, deltas, traits, rules, patches, bias, swaps, infusions);
+            EquipmentStats.collect(stack, deltas, traits, rules);
         }
         Profile built = new Profile(revision, List.copyOf(items), deltas, traits, patches, List.copyOf(rules), bias, swaps, infusions);
         PROFILES.put(player.getUUID(), built);
         return built;
+    }
+
+    private static void apply(GearItem gear, int[] deltas, Set<Trait> traits, List<GearRule> rules,
+                              Map<SpellFormula, JsonObject> patches, double[] bias,
+                              Map<Element, Element> swaps, Set<Element> infusions) {
+        swaps.putAll(gear.swaps());
+        infusions.addAll(gear.infusions());
+        gear.stats().forEach((stat, delta) -> deltas[stat.ordinal()] += delta);
+        traits.addAll(gear.traits());
+        rules.addAll(gear.rules());
+        gear.patches().forEach((formula, patch) -> merge(patches.computeIfAbsent(formula, key -> new JsonObject()), patch));
+        for (int size = 1; size <= 5; size++) bias[size - 1] *= gear.castBias(size);
     }
 
     public static List<GearItem> equipped(Player player) { return profile(player).items; }
@@ -405,8 +411,11 @@ public final class MagicGear {
     }
 
     @SubscribeEvent public void equip(LivingEquipmentChangeEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player
-                && (!GearBonus.of(event.getFrom()).charms().isEmpty() || !GearBonus.of(event.getTo()).charms().isEmpty())) invalidate(player);
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        ItemStack from = event.getFrom(), to = event.getTo();
+        if (from.getItem() == to.getItem() && GearBonus.of(from).equals(GearBonus.of(to))
+                && EquipmentStats.defaults(from).equals(EquipmentStats.defaults(to))) return;
+        invalidate(player);
     }
 
     @SubscribeEvent public void anvil(AnvilUpdateEvent event) {
