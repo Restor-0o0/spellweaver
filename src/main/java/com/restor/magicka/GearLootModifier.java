@@ -29,9 +29,12 @@ public class GearLootModifier extends LootModifier {
     }
 
     @Override protected ObjectArrayList<ItemStack> doApply(ObjectArrayList<ItemStack> loot, LootContext context) {
-        if (!SpellScrollLoot.chest(context.getQueriedLootTableId().getPath()) || context.getRandom().nextDouble() >= chance) return loot;
+        if (!SpellScrollLoot.chest(context.getQueriedLootTableId().getPath())) return loot;
         Vec3 origin = context.getParamOrNull(LootContextParams.ORIGIN);
-        ItemStack stack = GearLoot.find(context.getRandom(), context.getLevel(), origin == null ? null : new BlockPos(origin));
+        BlockPos pos = origin == null ? null : new BlockPos(origin);
+        for (ItemStack stack : loot) EquipmentStats.stamp(stack, context.getRandom(), context.getLevel(), pos);
+        if (context.getRandom().nextDouble() >= chance) return loot;
+        ItemStack stack = GearLoot.find(context.getRandom(), context.getLevel(), pos);
         if (!stack.isEmpty()) loot.add(stack);
         return loot;
     }

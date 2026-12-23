@@ -53,9 +53,9 @@ Balance: [Modes](#balance-modes) · [Groups and cooldowns](#spell-groups-and-coo
   dual pieces boost two, and focused pieces put the whole budget into one. Crafted examples are
   Wanderer's Mantle (+4 to all elements), Geomancer's Focus (+10 fire and earth) and Pyromancer's
   Focus (+20 fire). Exploration chests can roll themed affixed gear by dimension and biome.
-  Worn armor from any mod grants elemental affinities (helmet arcane, chest life, leggings earth,
-  boots cast speed), weapons grant damage, force or destruction, and a shield in the offhand grants
-  force. Any affix or charm stats on worn, held or offhand items stack with those defaults.
+  Worn armor from any mod, weapons, shields and offhand items can roll random elemental stats
+  when crafted or first found; those affixes stack with charms and other bonuses on the item.
+  A shield or weapon in the offhand counts just like one in the main hand.
 - **Datapack spells.** Any recipe can be added or replaced — see [RECIPE_FORMAT.md](docs/RECIPE_FORMAT.md).
 - **Configurable casting balance.** Automatic spell groups, cooldowns and active-cast limits;
   alternative mana, strain and element cooldown modes, with per-spell overrides and an editable
