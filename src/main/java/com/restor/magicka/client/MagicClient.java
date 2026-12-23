@@ -4,6 +4,7 @@ import net.minecraftforge.fml.common.Mod;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.restor.magicka.CharmItem;
 import com.restor.magicka.Element;
+import com.restor.magicka.EquipmentStats;
 import com.restor.magicka.Formula;
 import com.restor.magicka.Magicka;
 import com.restor.magicka.MagicNetwork;
@@ -32,6 +33,7 @@ public final class MagicClient {
     }
     @SubscribeEvent public static void charms(net.minecraftforge.event.entity.player.ItemTooltipEvent event) {
         CharmItem.describe(event.getItemStack(), event.getToolTip()::add);
+        EquipmentStats.describe(event.getItemStack(), event.getToolTip());
     }
     @SubscribeEvent public static void visualsTick(net.minecraftforge.event.TickEvent.ClientTickEvent event){
         if(event.phase!=net.minecraftforge.event.TickEvent.Phase.END)return;
