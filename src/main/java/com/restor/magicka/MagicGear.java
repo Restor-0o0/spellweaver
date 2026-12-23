@@ -168,7 +168,7 @@ public final class MagicGear {
             ItemStack stack = player.getItemBySlot(slot);
             if (stack.isEmpty()) continue;
             if (stack.getItem() instanceof GearItem gear) apply(gear, deltas, traits, rules, patches, bias, swaps, infusions);
-            EquipmentStats.collect(stack, deltas, traits, rules);
+            GearBonus.of(stack).collect(deltas, traits, rules);
         }
         Profile built = new Profile(revision, List.copyOf(items), deltas, traits, patches, List.copyOf(rules), bias, swaps, infusions);
         PROFILES.put(player.getUUID(), built);
@@ -352,7 +352,9 @@ public final class MagicGear {
     }
 
     @SubscribeEvent public void tick(PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || player.tickCount % 60 != 0) return;
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        if (player.tickCount % 5 == 0) EquipmentStats.stampInventory(player);
+        if (player.tickCount % 60 != 0) return;
         Adaptation adaptation = ADAPTED.get(player.getUUID());
         if (adaptation != null && adaptation.until <= player.level().getGameTime()) {
             ADAPTED.remove(player.getUUID());
@@ -413,8 +415,7 @@ public final class MagicGear {
     @SubscribeEvent public void equip(LivingEquipmentChangeEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         ItemStack from = event.getFrom(), to = event.getTo();
-        if (from.getItem() == to.getItem() && GearBonus.of(from).equals(GearBonus.of(to))
-                && EquipmentStats.defaults(from).equals(EquipmentStats.defaults(to))) return;
+        if (from.getItem() == to.getItem() && GearBonus.of(from).equals(GearBonus.of(to))) return;
         invalidate(player);
     }
 

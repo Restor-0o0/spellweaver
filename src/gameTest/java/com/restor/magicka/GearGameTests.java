@@ -185,13 +185,10 @@ public final class GearGameTests {
         DeathGameTests.floor(h);
         ServerPlayer p = RecipeGameTests.caster(h);
         int base = MagicGear.total(p)[MagicStats.Stat.DAMAGE.ordinal()];
-        int chestLife = MagicGear.total(p)[MagicStats.Stat.LIFE.ordinal()];
-        int swordDamage = EquipmentStats.defaults(new ItemStack(net.minecraft.world.item.Items.IRON_SWORD)).getOrDefault(MagicStats.Stat.DAMAGE, 0);
         p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, charmed(new ItemStack(net.minecraft.world.item.Items.IRON_CHESTPLATE), MagicItems.CHARM_POWER));
         p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, charmed(new ItemStack(net.minecraft.world.item.Items.IRON_SWORD), MagicItems.CHARM_HOMING));
         MagicGear.invalidate(p);
-        h.assertTrue(MagicGear.total(p)[MagicStats.Stat.DAMAGE.ordinal()] == base + 8 + swordDamage, "A charmed weapon adds charm, weapon and armor stats");
-        h.assertTrue(MagicGear.total(p)[MagicStats.Stat.LIFE.ordinal()] > chestLife, "A worn chestplate adds its default armor stat");
+        h.assertTrue(MagicGear.total(p)[MagicStats.Stat.DAMAGE.ordinal()] == base + 8, "A charmed chestplate adds its stats");
         h.assertTrue(MagicGear.patch(p, RecipeGameTests.spell("Firebolt")).delivery().has("homing"), "A charmed sword changes projectiles");
         h.succeed();
     }
@@ -363,31 +360,28 @@ public final class GearGameTests {
     }
 
     @GameTest(template="empty", batch="gear_loot")
-    public static void wornEquipmentAndOffhandStatsCount(GameTestHelper h) {
+    public static void firstFoundEquipmentRollsRandomStats(GameTestHelper h) {
         DeathGameTests.floor(h);
         ServerPlayer p = RecipeGameTests.caster(h);
-        int baseLife = MagicGear.total(p)[MagicStats.Stat.LIFE.ordinal()];
+        h.assertTrue(EquipmentStats.equipment(new ItemStack(net.minecraft.world.item.Items.IRON_CHESTPLATE))
+                && EquipmentStats.equipment(new ItemStack(net.minecraft.world.item.Items.IRON_SWORD))
+                && EquipmentStats.equipment(new ItemStack(net.minecraft.world.item.Items.SHIELD))
+                && !EquipmentStats.equipment(new ItemStack(net.minecraft.world.item.Items.STICK)), "Armor, weapons and shields are equipment");
         p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, new ItemStack(net.minecraft.world.item.Items.IRON_CHESTPLATE));
-        MagicGear.invalidate(p);
-        h.assertTrue(MagicGear.total(p)[MagicStats.Stat.LIFE.ordinal()] > baseLife, "Worn armor adds its default stats");
-        int baseDamage = MagicGear.total(p)[MagicStats.Stat.DAMAGE.ordinal()];
         p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new ItemStack(net.minecraft.world.item.Items.IRON_SWORD));
-        MagicGear.invalidate(p);
-        h.assertTrue(MagicGear.total(p)[MagicStats.Stat.DAMAGE.ordinal()] > baseDamage, "Held weapon adds default damage");
-        int baseForce = MagicGear.total(p)[MagicStats.Stat.FORCE.ordinal()];
-        int baseFire = MagicGear.total(p)[MagicStats.Stat.FIRE.ordinal()];
-        ItemStack shield = new ItemStack(net.minecraft.world.item.Items.SHIELD);
-        GearLoot.rollInto(net.minecraft.util.RandomSource.create(7L), shield, Element.FIRE);
-        int shieldFire = GearBonus.of(shield).statMap().getOrDefault(MagicStats.Stat.FIRE, 0);
-        h.assertTrue(shieldFire > 0, "A rolled shield has stats");
-        p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND, shield);
-        MagicGear.invalidate(p);
-        h.assertTrue(MagicGear.total(p)[MagicStats.Stat.FIRE.ordinal()] == baseFire + shieldFire, "Offhand shield counts rolled stats");
-        h.assertTrue(MagicGear.total(p)[MagicStats.Stat.FORCE.ordinal()] > baseForce, "Offhand shield counts default stats");
-        int offDamage = MagicGear.total(p)[MagicStats.Stat.DAMAGE.ordinal()];
-        p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND, new ItemStack(net.minecraft.world.item.Items.IRON_SWORD));
-        MagicGear.invalidate(p);
-        h.assertTrue(MagicGear.total(p)[MagicStats.Stat.DAMAGE.ordinal()] > offDamage, "Offhand weapon counts default stats");
+        p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND, new ItemStack(net.minecraft.world.item.Items.SHIELD));
+        int[] base = MagicGear.total(p);
+        EquipmentStats.stampInventory(p);
+        for (ItemStack stack : List.of(p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST), p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND), p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND))) {
+            GearBonus bonus = GearBonus.of(stack);
+            h.assertTrue(!bonus.stats().isEmpty(), "New equipment rolls random stats");
+            h.assertTrue(bonus.statMap().keySet().stream().allMatch(stat -> stat.ordinal() < 8), "Random equipment stats are elemental");
+            var entry = bonus.statMap().entrySet().iterator().next();
+            h.assertTrue(MagicGear.total(p)[entry.getKey().ordinal()] > base[entry.getKey().ordinal()], "Rolled stats count on worn and offhand equipment");
+        }
+        GearBonus before = GearBonus.of(p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND));
+        EquipmentStats.stampInventory(p);
+        h.assertTrue(before.equals(GearBonus.of(p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND))), "Equipment stats roll once");
         p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND, ItemStack.EMPTY);
         MagicGear.invalidate(p);
         int wandDamage = MagicGear.total(p)[MagicStats.Stat.DAMAGE.ordinal()];
