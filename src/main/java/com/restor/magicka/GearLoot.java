@@ -6,11 +6,17 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+
 import java.util.*;
 
 /** Rolls gear budgets and themes for loot and crafted equipment. */
 public final class GearLoot {
-    public enum Style { UNIVERSAL, DUAL, FOCUSED }
+    public enum Style {
+        UNIVERSAL,
+        DUAL,
+        FOCUSED
+    }
+
     private static final Element[] BASES = Element.BASE.toArray(new Element[0]);
 
     public static int budget(GearItem.Grade grade) {
@@ -47,22 +53,31 @@ public final class GearLoot {
         int budget = budget(grade);
         int style = random.nextInt(9);
         if (style < 2) return universal(budget);
-        Element primary = theme == null || !theme.base() ? BASES[random.nextInt(BASES.length)] : theme;
+        Element primary =
+                theme == null || !theme.base() ? BASES[random.nextInt(BASES.length)] : theme;
         if (style < 5) return dual(primary, secondary(random, primary), budget);
         return focused(primary, budget);
     }
 
     public static Element theme(RandomSource random, Level level, BlockPos pos) {
-        if (level != null && level.dimension() == Level.NETHER) return choose(random, Element.FIRE, Element.FIRE, Element.DEATH, Element.EARTH);
-        if (level != null && level.dimension() == Level.END) return choose(random, Element.ARCANE, Element.ARCANE, Element.DEATH, Element.LIFE);
+        if (level != null && level.dimension() == Level.NETHER)
+            return choose(random, Element.FIRE, Element.FIRE, Element.DEATH, Element.EARTH);
+        if (level != null && level.dimension() == Level.END)
+            return choose(random, Element.ARCANE, Element.ARCANE, Element.DEATH, Element.LIFE);
         if (level != null && pos != null) {
             var biome = level.getBiome(pos);
-            if (biome.is(BiomeTags.IS_OCEAN)) return choose(random, Element.WATER, Element.WATER, Element.COLD, Element.LIFE);
-            if (biome.is(BiomeTags.IS_FOREST)) return choose(random, Element.LIFE, Element.LIFE, Element.EARTH, Element.ARCANE);
-            if (biome.is(BiomeTags.IS_MOUNTAIN)) return choose(random, Element.EARTH, Element.EARTH, Element.LIGHTNING, Element.COLD);
+            if (biome.is(BiomeTags.IS_OCEAN))
+                return choose(random, Element.WATER, Element.WATER, Element.COLD, Element.LIFE);
+            if (biome.is(BiomeTags.IS_FOREST))
+                return choose(random, Element.LIFE, Element.LIFE, Element.EARTH, Element.ARCANE);
+            if (biome.is(BiomeTags.IS_MOUNTAIN))
+                return choose(
+                        random, Element.EARTH, Element.EARTH, Element.LIGHTNING, Element.COLD);
             float temperature = biome.value().getBaseTemperature();
-            if (temperature <= .15f) return choose(random, Element.COLD, Element.COLD, Element.WATER, Element.EARTH);
-            if (temperature >= .85f) return choose(random, Element.FIRE, Element.FIRE, Element.EARTH, Element.WATER);
+            if (temperature <= .15f)
+                return choose(random, Element.COLD, Element.COLD, Element.WATER, Element.EARTH);
+            if (temperature >= .85f)
+                return choose(random, Element.FIRE, Element.FIRE, Element.EARTH, Element.WATER);
         }
         return BASES[random.nextInt(BASES.length)];
     }
@@ -93,7 +108,8 @@ public final class GearLoot {
 
     private static Element secondary(RandomSource random, Element primary) {
         List<Element> options = new ArrayList<>();
-        for (Element element : BASES) if (element != primary && !Reactions.opposed(primary, element)) options.add(element);
+        for (Element element : BASES)
+            if (element != primary && !Reactions.opposed(primary, element)) options.add(element);
         return options.get(random.nextInt(options.size()));
     }
 
@@ -102,14 +118,16 @@ public final class GearLoot {
     }
 
     private static void checkBase(Element element) {
-        if (element == null || !element.base()) throw new IllegalArgumentException("Elemental affinity needs a base element");
+        if (element == null || !element.base())
+            throw new IllegalArgumentException("Elemental affinity needs a base element");
     }
 
     private static GearBonus bonus(Map<Element, Integer> values) {
         Map<String, Integer> stats = new LinkedHashMap<>();
         for (Element element : BASES) {
             Integer value = values.get(element);
-            if (value != null && value != 0) stats.put(element.name().toLowerCase(Locale.ROOT), value);
+            if (value != null && value != 0)
+                stats.put(element.name().toLowerCase(Locale.ROOT), value);
         }
         return new GearBonus(Map.copyOf(stats), List.of(), List.of(), List.of());
     }

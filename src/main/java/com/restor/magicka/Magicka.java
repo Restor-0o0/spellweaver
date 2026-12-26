@@ -7,6 +7,7 @@ import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.common.NeoForge;
 
 @Mod(Magicka.ID)
+/** Mod entry point and shared registration wiring. */
 public final class Magicka {
     public static final String ID = "magicka";
 
@@ -35,8 +36,10 @@ public final class Magicka {
         NeoForge.EVENT_BUS.addListener(LegendMagic::ward);
         NeoForge.EVENT_BUS.addListener(LegendLife::death);
         NeoForge.EVENT_BUS.addListener(LegendLife::soulShield);
-        container.registerConfig(ModConfig.Type.SERVER, MagicConfig.SPEC, "spellweaver-server.toml");
-        container.registerConfig(ModConfig.Type.SERVER, BalanceConfig.SPEC, "spellweaver-balance.toml");
+        container.registerConfig(
+                ModConfig.Type.SERVER, MagicConfig.SPEC, "spellweaver-server.toml");
+        container.registerConfig(
+                ModConfig.Type.SERVER, BalanceConfig.SPEC, "spellweaver-balance.toml");
         NeoForge.EVENT_BUS.register(new CastingServer());
         NeoForge.EVENT_BUS.register(new SpellBalance());
         NeoForge.EVENT_BUS.register(new CastModes());

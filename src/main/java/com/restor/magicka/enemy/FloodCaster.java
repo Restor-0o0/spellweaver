@@ -1,6 +1,7 @@
 package com.restor.magicka.enemy;
 
 import com.restor.magicka.Element;
+
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
@@ -21,17 +22,27 @@ public class FloodCaster extends SpecialEnemy {
     private Vec3 aim;
     private int sprayCooldown;
 
-    public FloodCaster(EntityType<? extends Monster> type, Level level) { super(type, level); }
-    public static AttributeSupplier.Builder attributes() {
-        return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, 22).add(Attributes.MOVEMENT_SPEED, .23).add(Attributes.FOLLOW_RANGE, 24);
+    public FloodCaster(EntityType<? extends Monster> type, Level level) {
+        super(type, level);
     }
-    @Override protected void registerGoals() {
+
+    public static AttributeSupplier.Builder attributes() {
+        return Monster.createMonsterAttributes()
+                .add(Attributes.MAX_HEALTH, 22)
+                .add(Attributes.MOVEMENT_SPEED, .23)
+                .add(Attributes.FOLLOW_RANGE, 24);
+    }
+
+    @Override
+    protected void registerGoals() {
         goalSelector.addGoal(1, new FloatGoal(this));
         goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 12));
         targetSelector.addGoal(1, new HurtByTargetGoal(this));
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, false));
     }
-    @Override protected void customServerAiStep() {
+
+    @Override
+    protected void customServerAiStep() {
         super.customServerAiStep();
         if (sprayCooldown > 0) sprayCooldown--;
         LivingEntity target = getTarget();
@@ -39,11 +50,14 @@ public class FloodCaster extends SpecialEnemy {
         keepDistance(target, 7, 12, 1);
         if (cooldown == 0 && distanceTo(target) < 18 && hasLineOfSight(target)) {
             aim = target.position();
-            startCast(FLOOD, 20, () -> {
-                MagicEnemies.flood(this, aim, ZONE_RADIUS, ZONE_TICKS);
-                playSound(SoundEvents.GENERIC_SPLASH, 1.2f, .8f);
-                cooldown = 110 + random.nextInt(30);
-            });
+            startCast(
+                    FLOOD,
+                    20,
+                    () -> {
+                        MagicEnemies.flood(this, aim, ZONE_RADIUS, ZONE_TICKS);
+                        playSound(SoundEvents.GENERIC_SPLASH, 1.2f, .8f);
+                        cooldown = 110 + random.nextInt(30);
+                    });
         } else if (sprayCooldown == 0 && distanceTo(target) < 5 && hasLineOfSight(target)) {
             setAction(SPRAY);
             EnemyBolt.shoot(this, target, Element.WATER, 2, .9);
@@ -51,14 +65,42 @@ public class FloodCaster extends SpecialEnemy {
             sprayCooldown = 30;
         } else if (action() == SPRAY && tickCount - actionStart > 10) setAction(0);
     }
-    @Override protected void castTell(int remaining) {
+
+    @Override
+    protected void castTell(int remaining) {
         if (aim == null) return;
         if (remaining % 2 == 0) ring(aim, ZONE_RADIUS * (1 - remaining / 20.0 * .5), 0x4FD8FF);
-        dust(position().add(0, getBbHeight() * .7, 0).subtract(Vec3.directionFromRotation(0, yBodyRot).scale(.4)), 0x4FD8FF, 2, .2);
+        dust(
+                position()
+                        .add(0, getBbHeight() * .7, 0)
+                        .subtract(Vec3.directionFromRotation(0, yBodyRot).scale(.4)),
+                0x4FD8FF,
+                2,
+                .2);
     }
-    @Override protected SoundEvent castSound() { return SoundEvents.BUCKET_FILL; }
-    @Override protected SoundEvent getAmbientSound() { return SoundEvents.FROG_AMBIENT; }
-    @Override protected SoundEvent getHurtSound(DamageSource source) { return SoundEvents.FROG_HURT; }
-    @Override protected SoundEvent getDeathSound() { return SoundEvents.FROG_DEATH; }
-    @Override public float getVoicePitch() { return .7f; }
+
+    @Override
+    protected SoundEvent castSound() {
+        return SoundEvents.BUCKET_FILL;
+    }
+
+    @Override
+    protected SoundEvent getAmbientSound() {
+        return SoundEvents.FROG_AMBIENT;
+    }
+
+    @Override
+    protected SoundEvent getHurtSound(DamageSource source) {
+        return SoundEvents.FROG_HURT;
+    }
+
+    @Override
+    protected SoundEvent getDeathSound() {
+        return SoundEvents.FROG_DEATH;
+    }
+
+    @Override
+    public float getVoicePitch() {
+        return .7f;
+    }
 }

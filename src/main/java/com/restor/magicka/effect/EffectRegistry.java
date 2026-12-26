@@ -2,6 +2,7 @@ package com.restor.magicka.effect;
 
 import com.google.gson.JsonObject;
 import com.restor.magicka.EffectGraph;
+
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;

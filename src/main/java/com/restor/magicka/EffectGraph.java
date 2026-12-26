@@ -6,57 +6,103 @@ import com.google.gson.JsonObject;
 import com.restor.magicka.effect.Effect;
 import com.restor.magicka.effect.EffectContext;
 import com.restor.magicka.effect.EffectRegistry;
+
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
-/** Public facade over the effect registry: validation, graph streaming and target/world dispatch. */
+/**
+ * Public facade over the effect registry: validation, graph streaming and target/world dispatch.
+ */
 public final class EffectGraph {
     public static void validate(JsonObject node, int depth) {
         String type = text(node, "type", "");
         Effect effect = EffectRegistry.get(type);
-        if (effect == null || depth > 6) throw new IllegalArgumentException("Invalid effect graph node " + type);
-        if (node.has("status")) MagicStatuses.Status.valueOf(text(node, "status", "").toUpperCase(java.util.Locale.ROOT));
+        if (effect == null || depth > 6)
+            throw new IllegalArgumentException("Invalid effect graph node " + type);
+        if (node.has("status"))
+            MagicStatuses.Status.valueOf(
+                    text(node, "status", "").toUpperCase(java.util.Locale.ROOT));
         effect.validate(node);
-        for (var field : node.entrySet()) if (field.getValue().isJsonPrimitive() && field.getValue().getAsJsonPrimitive().isNumber()) {
-            double value = field.getValue().getAsDouble();
-            if (!Double.isFinite(value) || Math.abs(value) > 72000) throw new IllegalArgumentException("Invalid effect number " + field.getKey());
-        }
+        for (var field : node.entrySet())
+            if (field.getValue().isJsonPrimitive()
+                    && field.getValue().getAsJsonPrimitive().isNumber()) {
+                double value = field.getValue().getAsDouble();
+                if (!Double.isFinite(value) || Math.abs(value) > 72000)
+                    throw new IllegalArgumentException("Invalid effect number " + field.getKey());
+            }
         if (node.has("effects")) {
-            if (node.getAsJsonArray("effects").size() > 64) throw new IllegalArgumentException("Effect graph too large");
-            for (JsonElement child : node.getAsJsonArray("effects")) validate(child.getAsJsonObject(), depth + 1);
+            if (node.getAsJsonArray("effects").size() > 64)
+                throw new IllegalArgumentException("Effect graph too large");
+            for (JsonElement child : node.getAsJsonArray("effects"))
+                validate(child.getAsJsonObject(), depth + 1);
         }
     }
 
-    public static String text(JsonObject n, String key, String fallback) { return n.has(key) ? n.get(key).getAsString() : fallback; }
-    public static double number(JsonObject n, String key, double fallback) { return n.has(key) ? n.get(key).getAsDouble() : fallback; }
+    public static String text(JsonObject n, String key, String fallback) {
+        return n.has(key) ? n.get(key).getAsString() : fallback;
+    }
+
+    public static double number(JsonObject n, String key, double fallback) {
+        return n.has(key) ? n.get(key).getAsDouble() : fallback;
+    }
+
     public static List<JsonObject> children(JsonObject node) {
-        return node.has("effects") ? node.getAsJsonArray("effects").asList().stream().map(JsonElement::getAsJsonObject).toList() : List.of();
+        return node.has("effects")
+                ? node.getAsJsonArray("effects").asList().stream()
+                        .map(JsonElement::getAsJsonObject)
+                        .toList()
+                : List.of();
     }
 
     public static boolean canHarm(ServerPlayer caster, LivingEntity target) {
         if (caster == target) return true;
         if (target instanceof Player other && !caster.canHarmPlayer(other)) return false;
-        return MagicConfig.FRIENDLY_FIRE.get() || (!(target instanceof Player) && !caster.isAlliedTo(target) && !target.isAlliedTo(caster));
+        return MagicConfig.FRIENDLY_FIRE.get()
+                || (!(target instanceof Player)
+                        && !caster.isAlliedTo(target)
+                        && !target.isAlliedTo(caster));
     }
 
     public static boolean ally(ServerPlayer caster, LivingEntity target) {
-        return target == caster || UndeadMinions.ownedBy(target, caster) || LegendMagic.charmedBy(target, caster)
-                || target.isAlliedTo(caster) || caster.isAlliedTo(target) || target instanceof Player;
+        return target == caster
+                || UndeadMinions.ownedBy(target, caster)
+                || LegendMagic.charmedBy(target, caster)
+                || target.isAlliedTo(caster)
+                || caster.isAlliedTo(target)
+                || target instanceof Player;
     }
 
-    public static void entity(ServerPlayer caster, LivingEntity target, SpellDefinition spell, List<JsonObject> graph, Vec3 origin, boolean self) {
+    public static void entity(
+            ServerPlayer caster,
+            LivingEntity target,
+            SpellDefinition spell,
+            List<JsonObject> graph,
+            Vec3 origin,
+            boolean self) {
         if (!target.isAlive() || target.isSpectator()) return;
-        boolean frozen = MagicStatuses.has(target, MagicStatuses.Status.FROZEN) || MagicStatuses.has(target, MagicStatuses.Status.BRITTLE);
+        boolean frozen =
+                MagicStatuses.has(target, MagicStatuses.Status.FROZEN)
+                        || MagicStatuses.has(target, MagicStatuses.Status.BRITTLE);
         float damage = executeEntity(caster, target, spell, graph, origin, self, frozen);
         if (damage > 0 && canHarm(caster, target)) {
-            if (target instanceof Player && (target != caster || !self)) damage *= MagicConfig.PLAYER_DAMAGE.get().floatValue();
+            if (target instanceof Player && (target != caster || !self))
+                damage *= MagicConfig.PLAYER_DAMAGE.get().floatValue();
             if (target == caster && !self) damage *= MagicConfig.selfHarmScale();
-            com.restor.magicka.enemy.MagicEnemies.hurt(target, target == caster ? caster.damageSources().magic() : caster.damageSources().indirectMagic(caster, caster), damage, caster, spell, frozen);
+            com.restor.magicka.enemy.MagicEnemies.hurt(
+                    target,
+                    target == caster
+                            ? caster.damageSources().magic()
+                            : caster.damageSources().indirectMagic(caster, caster),
+                    damage,
+                    caster,
+                    spell,
+                    frozen);
             if (!target.isAlive()) DeathFx.play(target, spell.formula());
             Conduction.puddle(caster, target, spell, graph, origin);
         }
@@ -64,11 +110,20 @@ public final class EffectGraph {
 
     private static final Set<String> STREAM_DAMAGE = Set.of("deal_damage", "drain_life", "heal");
 
-    public static void stream(ServerPlayer caster, LivingEntity target, SpellDefinition spell, List<JsonObject> graph, Vec3 origin, double fraction, boolean periodic) {
+    public static void stream(
+            ServerPlayer caster,
+            LivingEntity target,
+            SpellDefinition spell,
+            List<JsonObject> graph,
+            Vec3 origin,
+            double fraction,
+            boolean periodic) {
         if (!target.isAlive() || target.isSpectator()) return;
         List<JsonObject> streamed = streamGraph(graph, fraction, periodic);
         if (streamed.isEmpty()) return;
-        boolean frozen = MagicStatuses.has(target, MagicStatuses.Status.FROZEN) || MagicStatuses.has(target, MagicStatuses.Status.BRITTLE);
+        boolean frozen =
+                MagicStatuses.has(target, MagicStatuses.Status.FROZEN)
+                        || MagicStatuses.has(target, MagicStatuses.Status.BRITTLE);
         float damage = executeEntity(caster, target, spell, streamed, origin, false, frozen);
         if (damage > 0 && canHarm(caster, target)) {
             if (target instanceof Player) damage *= MagicConfig.PLAYER_DAMAGE.get().floatValue();
@@ -78,7 +133,15 @@ public final class EffectGraph {
             target.invulnerableTime = 0;
             target.setSilent(true);
             try {
-                com.restor.magicka.enemy.MagicEnemies.hurt(target, target == caster ? caster.damageSources().magic() : caster.damageSources().indirectMagic(caster, caster), damage, caster, spell, frozen);
+                com.restor.magicka.enemy.MagicEnemies.hurt(
+                        target,
+                        target == caster
+                                ? caster.damageSources().magic()
+                                : caster.damageSources().indirectMagic(caster, caster),
+                        damage,
+                        caster,
+                        spell,
+                        frozen);
             } finally {
                 target.setSilent(silent);
                 target.setDeltaMovement(velocity);
@@ -89,7 +152,8 @@ public final class EffectGraph {
         }
     }
 
-    private static List<JsonObject> streamGraph(List<JsonObject> graph, double fraction, boolean periodic) {
+    private static List<JsonObject> streamGraph(
+            List<JsonObject> graph, double fraction, boolean periodic) {
         List<JsonObject> out = new ArrayList<>();
         for (JsonObject node : graph) {
             String type = text(node, "type", "");
@@ -110,14 +174,28 @@ public final class EffectGraph {
         return out;
     }
 
-    private static float executeEntity(ServerPlayer caster, LivingEntity target, SpellDefinition spell, List<JsonObject> graph,
-                                       Vec3 origin, boolean self, boolean frozen) {
-        return EffectRegistry.affectEntity(new EffectContext.Entity(caster, target, spell, origin, self, frozen), graph);
+    private static float executeEntity(
+            ServerPlayer caster,
+            LivingEntity target,
+            SpellDefinition spell,
+            List<JsonObject> graph,
+            Vec3 origin,
+            boolean self,
+            boolean frozen) {
+        return EffectRegistry.affectEntity(
+                new EffectContext.Entity(caster, target, spell, origin, self, frozen), graph);
     }
 
-    public static void world(ServerPlayer caster, SpellDefinition spell, List<JsonObject> graph, Vec3 point, boolean self, boolean allowSpawn) {
+    public static void world(
+            ServerPlayer caster,
+            SpellDefinition spell,
+            List<JsonObject> graph,
+            Vec3 point,
+            boolean self,
+            boolean allowSpawn) {
         FusionRules.world(caster, spell, point, self);
-        EffectRegistry.affectWorld(new EffectContext.World(caster, spell, point, self, allowSpawn), graph);
+        EffectRegistry.affectWorld(
+                new EffectContext.World(caster, spell, point, self, allowSpawn), graph);
     }
 
     private EffectGraph() {}

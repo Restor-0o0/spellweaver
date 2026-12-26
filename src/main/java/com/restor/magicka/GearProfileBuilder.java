@@ -2,6 +2,7 @@ package com.restor.magicka;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.EnumSet;
@@ -42,7 +43,11 @@ public final class GearProfileBuilder {
     }
 
     public GearProfileBuilder patches(Map<SpellFormula, JsonObject> patches) {
-        patches.forEach((formula, patch) -> merge(this.patches.computeIfAbsent(formula, key -> new JsonObject()), patch));
+        patches.forEach(
+                (formula, patch) ->
+                        merge(
+                                this.patches.computeIfAbsent(formula, key -> new JsonObject()),
+                                patch));
         return this;
     }
 
@@ -65,7 +70,9 @@ public final class GearProfileBuilder {
         for (Map.Entry<String, JsonElement> field : patch.entrySet()) {
             JsonElement value = field.getValue();
             if (value.isJsonNull()) target.remove(field.getKey());
-            else if (value.isJsonObject() && target.has(field.getKey()) && target.get(field.getKey()).isJsonObject())
+            else if (value.isJsonObject()
+                    && target.has(field.getKey())
+                    && target.get(field.getKey()).isJsonObject())
                 merge(target.getAsJsonObject(field.getKey()), value.getAsJsonObject());
             else target.add(field.getKey(), value.deepCopy());
         }

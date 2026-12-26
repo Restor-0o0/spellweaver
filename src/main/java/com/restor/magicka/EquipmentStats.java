@@ -13,6 +13,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ShieldItem;
 import net.minecraft.world.level.Level;
+
 import java.util.*;
 
 /** Detects equipment, rolls first-found affixes and renders gear stat tooltips. */
@@ -20,7 +21,10 @@ public final class EquipmentStats {
     private static volatile List<Item> pool;
 
     public static boolean equipment(ItemStack stack) {
-        return !stack.isEmpty() && (armorSlot(stack) != null || weapon(stack) || stack.getItem() instanceof ShieldItem);
+        return !stack.isEmpty()
+                && (armorSlot(stack) != null
+                        || weapon(stack)
+                        || stack.getItem() instanceof ShieldItem);
     }
 
     public static GearItem.Grade grade(ItemStack stack) {
@@ -45,9 +49,12 @@ public final class EquipmentStats {
     }
 
     public static boolean stamp(ItemStack stack, RandomSource random, Level level, BlockPos pos) {
-        if (!equipment(stack) || stack.getItem() instanceof GearItem || stack.getItem() instanceof CharmItem) return false;
+        if (!equipment(stack)
+                || stack.getItem() instanceof GearItem
+                || stack.getItem() instanceof CharmItem) return false;
         if (!GearBonus.of(stack).isEmpty()) return false;
-        GearBonus.set(stack, GearLoot.roll(random, grade(stack), GearLoot.theme(random, level, pos)));
+        GearBonus.set(
+                stack, GearLoot.roll(random, grade(stack), GearLoot.theme(random, level, pos)));
         return true;
     }
 
@@ -56,10 +63,18 @@ public final class EquipmentStats {
         boolean changed = false;
         var inventory = player.getInventory();
         for (int i = 0; i < inventory.getContainerSize(); i++) {
-            if (stamp(inventory.getItem(i), player.getRandom(), player.level(), player.blockPosition())) changed = true;
+            if (stamp(
+                    inventory.getItem(i),
+                    player.getRandom(),
+                    player.level(),
+                    player.blockPosition())) changed = true;
         }
         for (EquipmentSlot slot : EquipmentSlot.values()) {
-            if (stamp(player.getItemBySlot(slot), player.getRandom(), player.level(), player.blockPosition())) changed = true;
+            if (stamp(
+                    player.getItemBySlot(slot),
+                    player.getRandom(),
+                    player.level(),
+                    player.blockPosition())) changed = true;
         }
         if (!changed) return;
         inventory.setChanged();
@@ -70,10 +85,24 @@ public final class EquipmentStats {
 
     public static void describe(ItemStack stack, List<Component> lines) {
         if (stack.isEmpty() || stack.getItem() instanceof GearItem) return;
-        GearBonus.of(stack).statMap().entrySet().stream().filter(e -> e.getValue() != 0).sorted(Comparator.comparingInt(e -> e.getKey().ordinal())).forEach(e -> lines.add(
-                Component.literal(e.getValue() > 0 ? "+" + e.getValue() + "% " : e.getValue() + "% ")
-                        .append(Component.translatable("book.magicka.stat." + e.getKey().key()))
-                        .withStyle(e.getValue() > 0 ? ChatFormatting.GREEN : ChatFormatting.RED)));
+        GearBonus.of(stack).statMap().entrySet().stream()
+                .filter(e -> e.getValue() != 0)
+                .sorted(Comparator.comparingInt(e -> e.getKey().ordinal()))
+                .forEach(
+                        e ->
+                                lines.add(
+                                        Component.literal(
+                                                        e.getValue() > 0
+                                                                ? "+" + e.getValue() + "% "
+                                                                : e.getValue() + "% ")
+                                                .append(
+                                                        Component.translatable(
+                                                                "book.magicka.stat."
+                                                                        + e.getKey().key()))
+                                                .withStyle(
+                                                        e.getValue() > 0
+                                                                ? ChatFormatting.GREEN
+                                                                : ChatFormatting.RED)));
     }
 
     private static EquipmentSlot armorSlot(ItemStack stack) {
@@ -85,8 +114,12 @@ public final class EquipmentStats {
     }
 
     private static boolean weapon(ItemStack stack) {
-        return stack.is(ItemTags.SWORDS) || stack.is(ItemTags.AXES) || stack.is(ItemTags.TRIDENT_ENCHANTABLE)
-                || stack.is(ItemTags.BOW_ENCHANTABLE) || stack.is(ItemTags.CROSSBOW_ENCHANTABLE) || stack.is(ItemTags.WEAPON_ENCHANTABLE);
+        return stack.is(ItemTags.SWORDS)
+                || stack.is(ItemTags.AXES)
+                || stack.is(ItemTags.TRIDENT_ENCHANTABLE)
+                || stack.is(ItemTags.BOW_ENCHANTABLE)
+                || stack.is(ItemTags.CROSSBOW_ENCHANTABLE)
+                || stack.is(ItemTags.WEAPON_ENCHANTABLE);
     }
 
     private EquipmentStats() {}

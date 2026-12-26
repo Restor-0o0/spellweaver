@@ -8,7 +8,9 @@ public interface Effect {
 
     default void validate(JsonObject node) {}
 
-    default float entity(EffectContext.Entity context, JsonObject node) { return 0; }
+    default float entity(EffectContext.Entity context, JsonObject node) {
+        return 0;
+    }
 
     default void world(EffectContext.World context, JsonObject node) {}
 }
