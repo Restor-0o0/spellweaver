@@ -78,13 +78,31 @@ public final class SpellRuntime {
     }
 
     public static Vec3 origin(Player caster, OriginMode mode) {
+        return origin(caster, mode, 1);
+    }
+
+    public static Vec3 origin(Player caster, OriginMode mode, int size) {
         Vec3 eye = caster.getEyePosition(), look = caster.getLookAngle();
         return switch (mode) {
             case CASTER -> caster.position();
             case CASTER_FEET, UNDER_TARGET -> caster.position();
-            case CASTER_FRONT -> eye.add(look.scale(.7));
+            case CASTER_FRONT ->
+                    BeamPath.castOrigin(
+                            caster.level(),
+                            caster,
+                            eye,
+                            look,
+                            caster.getYRot(),
+                            size,
+                            caster.getY());
             default -> SpellAim.hit(caster).getLocation();
         };
+    }
+
+    /** Safe hand point for cast particles, projectiles and other origins anchored to the caster. */
+    public static Vec3 handPoint(ServerPlayer p, int size) {
+        return BeamPath.castOrigin(
+                p.level(), p, p.getEyePosition(), p.getLookAngle(), p.getYRot(), size, p.getY());
     }
 
     private static final double UNLIMITED = 4096;
@@ -208,7 +226,7 @@ public final class SpellRuntime {
                                                                         .getAsString()
                                                                         .equals("mine_blocks"))
                         ? SpellAim.hit(p, reach).getLocation()
-                        : origin(p, s.origin());
+                        : origin(p, s.origin(), s.formula().size());
         if (s.origin() != OriginMode.CASTER
                 && s.origin() != OriginMode.CASTER_FEET
                 && s.origin() != OriginMode.CASTER_FRONT) {
@@ -500,20 +518,7 @@ public final class SpellRuntime {
     }
 
     private static Vec3 castOrigin(ServerPlayer p, SpellDefinition s) {
-        Vec3 eye = p.getEyePosition(),
-                origin = BeamPath.origin(eye, p.getLookAngle(), s.formula().size());
-        var hit =
-                p.level()
-                        .clip(
-                                new ClipContext(
-                                        eye,
-                                        origin,
-                                        ClipContext.Block.COLLIDER,
-                                        ClipContext.Fluid.NONE,
-                                        p));
-        if (hit.getType() != HitResult.Type.MISS)
-            origin = hit.getLocation().subtract(origin.subtract(eye).normalize().scale(.08));
-        return origin;
+        return handPoint(p, s.formula().size());
     }
 
     private static BeamPath.Trajectory curve(
@@ -653,14 +658,10 @@ public final class SpellRuntime {
 
     static void finishBeam(ServerPlayer p, SpellDefinition s) {
         double burst = s.number("end_burst", 0);
-        if (burst > 0)
-            impact(
-                    p,
-                    s,
-                    curve(p, s.formula(), castOrigin(p, s), beamAim(p, s)).end(),
-                    burst,
-                    false,
-                    true);
+        if (burst > 0) {
+            Vec3 from = castOrigin(p, s);
+            impact(p, s, curve(p, s.formula(), from, beamAim(p, s)).end(), burst, false, true);
+        }
     }
 
     private static void beam(ServerPlayer p, SpellDefinition s, boolean spray) {
@@ -908,7 +909,7 @@ public final class SpellRuntime {
 
     private static void fan(ServerPlayer p, SpellDefinition s) {
         int count = Math.clamp((int) s.number("fan", 1), 1, 7);
-        Vec3 look = p.getLookAngle(), start = p.getEyePosition().add(look.scale(.7));
+        Vec3 look = p.getLookAngle(), start = castOrigin(p, s);
         for (int i = 0; i < count; i++)
             projectile(
                     p,

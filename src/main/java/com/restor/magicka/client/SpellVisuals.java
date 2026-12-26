@@ -1149,21 +1149,15 @@ public final class SpellVisuals {
             var caster = mc.level.getEntity(p.anchor());
             if (caster != null
                     && (p.reach() > 0 || p.from().distanceToSqr(caster.getEyePosition()) < 2.25)) {
-                Vec3 eye = caster.getEyePosition(partial),
-                        candidate = BeamPath.origin(eye, caster.getViewVector(partial), size);
-                var hit =
-                        mc.level.clip(
-                                new net.minecraft.world.level.ClipContext(
-                                        eye,
-                                        candidate,
-                                        net.minecraft.world.level.ClipContext.Block.COLLIDER,
-                                        net.minecraft.world.level.ClipContext.Fluid.NONE,
-                                        caster));
                 from =
-                        hit.getType() != net.minecraft.world.phys.HitResult.Type.MISS
-                                ? hit.getLocation()
-                                        .subtract(candidate.subtract(eye).normalize().scale(.08))
-                                : candidate;
+                        BeamPath.castOrigin(
+                                mc.level,
+                                caster,
+                                caster.getEyePosition(partial),
+                                caster.getViewVector(partial),
+                                caster.getYRot(),
+                                size,
+                                caster.getY());
             }
         }
         return from;

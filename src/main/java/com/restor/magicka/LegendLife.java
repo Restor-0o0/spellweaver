@@ -46,7 +46,7 @@ final class LegendLife {
                             .filter(e -> e != p && EffectGraph.ally(p, e))
                             .min(Comparator.comparingDouble(e -> e.distanceToSqr(p)))
                             .orElse(p);
-        Vec3 hand = p.getEyePosition().add(p.getLookAngle().scale(.8)).add(0, -.3, 0),
+        Vec3 hand = SpellRuntime.handPoint(p, s.formula().size()),
                 at = target.getBoundingBox().getCenter();
         announce(p, 24, "magicka.legend.defibrillator");
         if (target != p) {
@@ -100,7 +100,7 @@ final class LegendLife {
                         return;
                     }
                     Vec3 look = p.getLookAngle(),
-                            hand = p.getEyePosition().add(look.scale(.7)).add(0, -.3, 0);
+                            hand = SpellRuntime.handPoint(p, s.formula().size());
                     Vec3 to = reach(p, hand, look, 32);
                     LivingEntity victim =
                             segment(p, hand, to, .4).stream()

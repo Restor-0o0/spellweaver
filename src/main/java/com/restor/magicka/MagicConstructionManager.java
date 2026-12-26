@@ -114,7 +114,7 @@ public final class MagicConstructionManager extends SavedData {
             var hit = SpellAim.hit(player);
             Vec3 origin =
                     suppliedPoint == null
-                            ? SpellRuntime.origin(player, spell.origin())
+                            ? SpellRuntime.origin(player, spell.origin(), spell.formula().size())
                             : suppliedPoint;
             if (spell.construction().has("under_caster")) {
                 int width = SpellDefinition.integer(spell.construction(), "width", 1, 1, 5);
@@ -128,9 +128,8 @@ public final class MagicConstructionManager extends SavedData {
             else if (spell.origin() == OriginMode.CASTER_FEET)
                 start =
                         player.blockPosition()
-                                .relative(
-                                        direction); // Reachable first step, one block up from the
-                                                    // floor.
+                                .relative(direction); // Reachable first step, one block up from the
+            // floor.
             else if (shape == SpellShape.GROWTH)
                 start =
                         floor(
@@ -615,9 +614,8 @@ public final class MagicConstructionManager extends SavedData {
                             build.spell.construction().has("regenerates")
                                     && build.spell.construction().get("regenerates").getAsBoolean();
                     data.floating =
-                            pos.equals(
-                                    root); // Dependents still collapse when a floating anchor is
-                                           // destroyed.
+                            pos.equals(root); // Dependents still collapse when a floating anchor is
+                    // destroyed.
                     data.material = build.spell.material();
                     data.setChanged();
                     if (existing == null) {

@@ -396,7 +396,8 @@ public final class CastingServer {
                 SpellRuntime.particles(
                         player,
                         ordered != null ? ordered : RecipeRegistry.resolve(s.formula.key()),
-                        player.getEyePosition().add(player.getLookAngle().scale(.6)),
+                        SpellRuntime.handPoint(
+                                player, ordered != null ? ordered.formula().size() : 1),
                         2,
                         .1);
             }
@@ -463,7 +464,8 @@ public final class CastingServer {
             SpellRuntime.particles(
                     player,
                     s.recipe,
-                    player.getEyePosition().add(player.getLookAngle().scale(.6)),
+                    SpellRuntime.handPoint(
+                            player, s.recipe == null ? 1 : s.recipe.formula().size()),
                     SpellRuntime.mining(s.recipe) ? 1 : 3,
                     SpellRuntime.mining(s.recipe) ? .045 : .15);
         if (s.elapsed == s.windup && s.anchor != null) {
@@ -682,7 +684,7 @@ public final class CastingServer {
 
     private static void react(ServerPlayer player, Reactions.Result reaction) {
         var level = player.serverLevel();
-        var hand = player.getEyePosition().add(player.getLookAngle().scale(.6)).add(0, -.3, 0);
+        var hand = SpellRuntime.handPoint(player, 1);
         switch (reaction.kind()) {
             case CANCEL -> {
                 level.sendParticles(

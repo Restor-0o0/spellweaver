@@ -414,6 +414,10 @@ public final class MagicGameTests {
         helper.assertTrue(
                 origin.y < 1.2 && origin.z > .8,
                 "Casts start below eye level and ahead of the caster");
+        Vec3 down = BeamPath.origin(new Vec3(0, 1.62, 0), new Vec3(0, -1, 0), 0, 3);
+        helper.assertTrue(
+                down.y > .85 && (Math.abs(down.x) > .3 || Math.abs(down.z) > .5),
+                "Looking down keeps the cast point at hand height instead of the feet");
         helper.succeed();
     }
 

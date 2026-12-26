@@ -410,7 +410,7 @@ public final class LegendMagic {
                     Vec3 hand =
                             self
                                     ? p.position().add(0, .1, 0)
-                                    : p.getEyePosition().add(dir.scale(.9)).add(0, -.3, 0);
+                                    : SpellRuntime.handPoint(p, s.formula().size());
                     if (self) p.fallDistance = 0;
                     if (age < charge) {
                         RandomSource r = level.random;
@@ -489,7 +489,7 @@ public final class LegendMagic {
                 p,
                 age -> {
                     Vec3 look = p.getLookAngle();
-                    Vec3 hand = p.getEyePosition().add(look.scale(.9)).add(0, -.35, 0);
+                    Vec3 hand = SpellRuntime.handPoint(p, s.formula().size());
                     p.fallDistance = 0;
                     if (age < 10 && age % 2 == 0) {
                         p.setDeltaMovement(
@@ -636,9 +636,7 @@ public final class LegendMagic {
 
     private static void expelliarmus(ServerPlayer p, SpellDefinition s) {
         ServerLevel level = p.serverLevel();
-        Vec3[] bolt = {
-            p.getEyePosition().add(p.getLookAngle().scale(.8)), p.getLookAngle().scale(2.2)
-        };
+        Vec3[] bolt = {SpellRuntime.handPoint(p, s.formula().size()), p.getLookAngle().scale(2.2)};
         announce(p, 24, "magicka.legend.expelliarmus");
         sound(level, bolt[0], SoundEvents.ILLUSIONER_CAST_SPELL, 1f, 1.4f);
         SpellRuntime.sustain(

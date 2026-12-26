@@ -600,7 +600,8 @@ public final class MagicClient {
                         mc.player,
                         recipe,
                         false,
-                        com.restor.magicka.SpellRuntime.origin(mc.player, recipe.origin()));
+                        com.restor.magicka.SpellRuntime.origin(
+                                mc.player, recipe.origin(), recipe.formula().size()));
         var camera = event.getCamera().getPosition();
         var stack = event.getPoseStack();
         stack.pushPose();

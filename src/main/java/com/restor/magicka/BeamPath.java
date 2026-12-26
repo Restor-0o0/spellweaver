@@ -18,17 +18,50 @@ public final class BeamPath {
         return .0035;
     }
 
+    /** Local offset in the caster view frame: x forward, y up, z right. */
     public static Vec3 handOffset(int size) {
-        return new Vec3(.85 + .06 * size, -.6 - .05 * size, .42);
+        return new Vec3(.72 + .05 * size, -.5 - .04 * size, .55);
     }
 
+    /**
+     * View-relative cast point; uses only the horizontal view so looking down never drops it into
+     * the floor.
+     */
     public static Vec3 origin(Vec3 eye, Vec3 forward, int size) {
-        Vec3 dir = forward.lengthSqr() < 1e-6 ? new Vec3(0, 0, 1) : forward.normalize();
-        Vec3 right = dir.cross(new Vec3(0, 1, 0));
+        return origin(eye, forward, 0, size);
+    }
+
+    public static Vec3 origin(Vec3 eye, Vec3 view, float yRot, int size) {
+        Vec3 dir = view.lengthSqr() < 1e-6 ? Vec3.directionFromRotation(0, yRot) : view.normalize();
+        Vec3 flat = new Vec3(dir.x, 0, dir.z);
+        Vec3 forward =
+                flat.lengthSqr() < 1e-4 ? Vec3.directionFromRotation(0, yRot) : flat.normalize();
+        if (forward.lengthSqr() < 1e-6) forward = new Vec3(0, 0, 1);
+        Vec3 right = forward.cross(new Vec3(0, 1, 0));
         right = right.lengthSqr() < 1e-4 ? new Vec3(1, 0, 0) : right.normalize();
-        Vec3 up = right.cross(dir);
         Vec3 hand = handOffset(size);
-        return eye.add(dir.scale(hand.x)).add(up.scale(hand.y)).add(right.scale(hand.z));
+        return eye.add(forward.scale(hand.x)).add(new Vec3(0, hand.y, 0)).add(right.scale(hand.z));
+    }
+
+    /** Shared server/client cast point clamped above the feet and pulled back from solid blocks. */
+    public static Vec3 castOrigin(
+            Level level, Entity context, Vec3 eye, Vec3 view, float yRot, int size, double feetY) {
+        Vec3 origin = origin(eye, view, yRot, size);
+        if (origin.y < feetY + .35) origin = new Vec3(origin.x, feetY + .35, origin.z);
+        var hit =
+                level.clip(
+                        new ClipContext(
+                                eye,
+                                origin,
+                                ClipContext.Block.COLLIDER,
+                                ClipContext.Fluid.NONE,
+                                context));
+        if (hit.getType() != HitResult.Type.MISS) {
+            Vec3 delta = origin.subtract(eye);
+            if (delta.lengthSqr() > 1e-6)
+                origin = hit.getLocation().subtract(delta.normalize().scale(.08));
+        }
+        return origin;
     }
 
     public static Trajectory trace(
