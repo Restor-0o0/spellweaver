@@ -19,7 +19,8 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 import java.util.List;
 
-public abstract class SpecialEnemy extends Monster {
+/** Base specialist enemy with synced cast state, interrupt handling and damage hooks. */
+public abstract class SpecialEnemy extends Monster implements SpellDamageModifier, PhysicalDamageModifier {
     private static final EntityDataAccessor<Integer> ACTION = SynchedEntityData.defineId(SpecialEnemy.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> STATE = SynchedEntityData.defineId(SpecialEnemy.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> EXTRA = SynchedEntityData.defineId(SpecialEnemy.class, EntityDataSerializers.INT);
@@ -80,8 +81,8 @@ public abstract class SpecialEnemy extends Monster {
     }
 
     /** Magic damage arrives through {@link MagicEnemies#hurt}; everything else goes through here. */
-    protected float physicalDamage(DamageSource source, float amount) { return amount; }
-    protected float spellDamage(ServerPlayer caster, SpellDefinition spell, float amount, boolean brittle) { return amount; }
+    @Override public float physicalDamage(DamageSource source, float amount) { return amount; }
+    @Override public float spellDamage(ServerPlayer caster, SpellDefinition spell, float amount, boolean brittle) { return amount; }
 
     @Override public boolean hurt(DamageSource source, float amount) {
         if (!level().isClientSide && !MagicEnemies.bySpell) amount = physicalDamage(source, amount);

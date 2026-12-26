@@ -28,6 +28,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import java.util.*;
 
+/** Equipment profile aggregation, attribute modifiers and gear-triggered player effects. */
 public final class MagicGear {
     public enum Trait {
         SHOCK_WARD, FROST_WARD, LIVING_REGEN, FIRE_FRAIL, STONEHEART, GLASS_HEART, BLOOD_FOCUS,
@@ -149,42 +150,24 @@ public final class MagicGear {
         Profile cached = PROFILES.get(player.getUUID());
         int revision = revision(player);
         if (cached != null && cached.revision == revision) return cached;
-        List<GearItem> items = new ArrayList<>();
-        int[] deltas = new int[MagicStats.COUNT];
-        Set<Trait> traits = EnumSet.noneOf(Trait.class);
-        List<GearRule> rules = new ArrayList<>();
-        Map<SpellFormula, JsonObject> patches = new HashMap<>();
-        double[] bias = {1, 1, 1, 1, 1};
-        Map<Element, Element> swaps = new EnumMap<>(Element.class);
-        Set<Element> infusions = EnumSet.noneOf(Element.class);
+        GearProfileBuilder builder = new GearProfileBuilder();
         for (Slot slot : Slot.values()) {
             ItemStack stack = item(player, slot);
             if (!(stack.getItem() instanceof GearItem gear)) continue;
-            items.add(gear);
-            apply(gear, deltas, traits, rules, patches, bias, swaps, infusions);
-            GearBonus.of(stack).collect(deltas, traits, rules);
+            builder.addItem(gear);
+            gear.contribute(builder);
+            GearBonus.of(stack).contribute(builder);
         }
         for (EquipmentSlot slot : EquipmentSlot.values()) {
             ItemStack stack = player.getItemBySlot(slot);
             if (stack.isEmpty()) continue;
-            if (stack.getItem() instanceof GearItem gear) apply(gear, deltas, traits, rules, patches, bias, swaps, infusions);
-            GearBonus.of(stack).collect(deltas, traits, rules);
+            if (stack.getItem() instanceof GearItem gear) gear.contribute(builder);
+            GearBonus.of(stack).contribute(builder);
         }
-        Profile built = new Profile(revision, List.copyOf(items), deltas, traits, patches, List.copyOf(rules), bias, swaps, infusions);
+        Profile built = new Profile(revision, List.copyOf(builder.items), builder.deltas, builder.traits, builder.patches,
+                List.copyOf(builder.rules), builder.bias, builder.swaps, builder.infusions);
         PROFILES.put(player.getUUID(), built);
         return built;
-    }
-
-    private static void apply(GearItem gear, int[] deltas, Set<Trait> traits, List<GearRule> rules,
-                              Map<SpellFormula, JsonObject> patches, double[] bias,
-                              Map<Element, Element> swaps, Set<Element> infusions) {
-        swaps.putAll(gear.swaps());
-        infusions.addAll(gear.infusions());
-        gear.stats().forEach((stat, delta) -> deltas[stat.ordinal()] += delta);
-        traits.addAll(gear.traits());
-        rules.addAll(gear.rules());
-        gear.patches().forEach((formula, patch) -> merge(patches.computeIfAbsent(formula, key -> new JsonObject()), patch));
-        for (int size = 1; size <= 5; size++) bias[size - 1] *= gear.castBias(size);
     }
 
     public static List<GearItem> equipped(Player player) { return profile(player).items; }
@@ -250,15 +233,7 @@ public final class MagicGear {
         }
     }
 
-    static void merge(JsonObject target, JsonObject patch) {
-        for (Map.Entry<String, JsonElement> field : patch.entrySet()) {
-            JsonElement value = field.getValue();
-            if (value.isJsonNull()) target.remove(field.getKey());
-            else if (value.isJsonObject() && target.has(field.getKey()) && target.get(field.getKey()).isJsonObject())
-                merge(target.getAsJsonObject(field.getKey()), value.getAsJsonObject());
-            else target.add(field.getKey(), value.deepCopy());
-        }
-    }
+    static void merge(JsonObject target, JsonObject patch) { GearProfileBuilder.merge(target, patch); }
 
     public static void cast(ServerPlayer player, SpellDefinition recipe, boolean self) {
         if (recipe == null) return;

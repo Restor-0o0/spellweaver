@@ -62,7 +62,7 @@ public class StoneCrawler extends SpecialEnemy {
         getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(.18);
         playSound(SoundEvents.STONE_PLACE, 1.2f, .6f);
     }
-    @Override protected float spellDamage(ServerPlayer caster, SpellDefinition spell, float amount, boolean brittle) {
+    @Override public float spellDamage(ServerPlayer caster, SpellDefinition spell, float amount, boolean brittle) {
         if (armored()) {
             if (brittle && spell.formula().count(Element.EARTH) > 0) { shatter(); return amount * 1.5f; }
             return amount * ARMORED;
@@ -70,7 +70,7 @@ public class StoneCrawler extends SpecialEnemy {
         int size = Math.max(1, spell.formula().size());
         return amount * (1.2f + .5f * (spell.formula().total(Element.FIRE) + spell.formula().count(Element.ARCANE)) / size);
     }
-    @Override protected float physicalDamage(DamageSource source, float amount) {
+    @Override public float physicalDamage(DamageSource source, float amount) {
         return armored() && !source.is(DamageTypes.GENERIC_KILL) && !source.is(DamageTypes.FELL_OUT_OF_WORLD) ? amount * ARMORED : amount;
     }
     @Override protected void customServerAiStep() {

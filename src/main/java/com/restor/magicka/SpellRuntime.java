@@ -1,6 +1,7 @@
 package com.restor.magicka;
 
 import com.google.gson.JsonObject;
+import com.restor.magicka.spell.ActiveSpell;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -21,15 +22,16 @@ import java.util.*;
 
 /** Server-owned, bounded runtime instances. Vanilla particles carry their visuals to every observer. */
 public final class SpellRuntime {
-    private interface Active { ServerPlayer caster(); boolean tick(); default void dispose() {} default void charge(Vec3 point,double radius) {} }
-    private static final List<Active> ACTIVE = new ArrayList<>(), PENDING = new ArrayList<>();
+    private static final List<ActiveSpell> ACTIVE = new ArrayList<>(), PENDING = new ArrayList<>();
     private static final Map<UUID, ServerPlayer> OWNERS = new HashMap<>();
-    private static final Map<Active,ServerLevel> LEVELS = new IdentityHashMap<>();
-    private static final Map<Active,SpellBalance.Cast> CASTS = new IdentityHashMap<>();
+    private static final Map<ActiveSpell,ServerLevel> LEVELS = new IdentityHashMap<>();
+    private static final Map<ActiveSpell,SpellBalance.Cast> CASTS = new IdentityHashMap<>();
     static List<SpellBalance.Cast> activeCasts(ServerPlayer p,String group){return CASTS.values().stream().filter(c->c.plan!=null && !c.cancelled && c.owner.equals(p.getUUID()) && c.plan.activeGroup().equals(group)).distinct().sorted(Comparator.comparingLong(c->c.serial)).toList();}
-    static void track(ServerPlayer p,net.minecraft.world.entity.Entity entity){if(SpellBalance.context()!=null)add(new Active(){public ServerPlayer caster(){return p;}public boolean tick(){return !entity.isAlive()||entity.isRemoved();}public void dispose(){entity.discard();}});}
-    private static boolean step(Active active){var cast=CASTS.get(active);if(cast!=null && cast.cancelled)return true;boolean[] done={false};SpellBalance.run(cast,()->done[0]=active.tick());return done[0];}
-    private static boolean add(Active value) {
+    static void track(ServerPlayer p, net.minecraft.world.entity.Entity entity) {
+        if (SpellBalance.context() != null) add(new TrackedEntity(p, entity));
+    }
+    private static boolean step(ActiveSpell active){var cast=CASTS.get(active);if(cast!=null && cast.cancelled)return true;boolean[] done={false};SpellBalance.run(cast,()->done[0]=active.tick());return done[0];}
+    private static boolean add(ActiveSpell value) {
         if (ACTIVE.size()+PENDING.size() >= 2048 || java.util.stream.Stream.concat(ACTIVE.stream(),PENDING.stream())
                 .filter(a -> a.caster().getUUID().equals(value.caster().getUUID())).count() >= MagicConfig.MAX_RUNTIME.get()) { value.dispose(); return false; }
         if(SpellBalance.context()!=null)CASTS.put(value,SpellBalance.context());
@@ -375,75 +377,266 @@ public final class SpellRuntime {
         try { EffectGraph.world(p,s,s.effects(),chainFrom,false,true); } finally { chainSkip=Set.of(); }
         p.serverLevel().playSound(null,tip.x,tip.y,tip.z,net.minecraft.sounds.SoundEvents.LIGHTNING_BOLT_IMPACT,net.minecraft.sounds.SoundSource.PLAYERS,.7f,1.5f);
     }
-    static void tesla(ServerPlayer p,SpellDefinition s,UUID construction) {
-        add(new Active(){int age;
-            public ServerPlayer caster(){return p;}
-            public boolean tick(){
-                if(++age>Math.clamp((int)s.number("duration_ticks",600),20,72000))return true;
-                if(age%Math.max(10,(int)s.number("interval_ticks",20))!=0)return false;
-                var level=p.serverLevel();var c=MagicConstructionManager.get(level).structure(construction);
-                if(c==null)return true;
-                var top=c.blocks.stream().filter(b->level.hasChunkAt(b) && level.getBlockEntity(b) instanceof MagicBlocks.MagicBlockEntity d && d.construction.equals(construction)).max(Comparator.comparingInt(BlockPos::getY));
-                if(top.isEmpty())return true;
-                Vec3 from=top.get().getCenter().add(0,.6,0);
-                var victims=near(p,from,s.number("radius",8)).stream().filter(e->e!=p && EffectGraph.canHarm(p,e))
-                        .filter(e->level.clip(new ClipContext(from.add(e.getBoundingBox().getCenter().subtract(from).normalize().scale(1.2)),e.getBoundingBox().getCenter(),ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,p)).getType()==HitResult.Type.MISS)
-                        .sorted(Comparator.comparingDouble(e->e.distanceToSqr(from))).limit(Math.clamp((int)s.number("targets",3),1,64)).toList();
-                EpicMagic.fx(level,ParticleTypes.ELECTRIC_SPARK,from.x,from.y,from.z,6,.25,.25,.25,.05);
-                for(var e:victims){SpellVfx.cue(p,s,SpellVfx.ARC,from,e.getBoundingBox().getCenter(),.14,10);EffectGraph.entity(p,e,s,s.effects(),from,false);}
-                if(!victims.isEmpty())level.playSound(null,from.x,from.y,from.z,net.minecraft.sounds.SoundEvents.LIGHTNING_BOLT_IMPACT,net.minecraft.sounds.SoundSource.PLAYERS,.5f,1.8f);
-                return false;
-            }});
+    static void tesla(ServerPlayer p, SpellDefinition s, UUID construction) {
+        add(new TeslaSpell(p, s, construction));
     }
     private static void fan(ServerPlayer p,SpellDefinition s) {
         int count=Math.clamp((int)s.number("fan",1),1,7);
         Vec3 look=p.getLookAngle(),start=p.getEyePosition().add(look.scale(.7));
         for(int i=0;i<count;i++)projectile(p,s,start,look.yRot((float)Math.toRadians((i-(count-1)/2.0)*12)),false);
     }
-    public static void projectile(ServerPlayer p,SpellDefinition s,Vec3 start,Vec3 direction,boolean self) {
-        add(new Active() {
-            Vec3 position=start,velocity=direction.normalize().scale(speed(s)); int age,bounces=Math.clamp((int)s.number("bounce",0),0,4); boolean charged;
-            final double reach=reach(p,s),fall=gravity(s); final boolean homing=s.delivery().has("homing"); double travelled;
-            public ServerPlayer caster(){return p;}
-            public void charge(Vec3 point,double radius){if(s.delivery().has("volatile") && position.distanceToSqr(point)<radius*radius)charged=true;}
-            public boolean tick(){
-                if(++age>12000 || !p.serverLevel().hasChunkAt(BlockPos.containing(position)) || p.serverLevel().isOutsideBuildHeight(BlockPos.containing(position)))return true;
-                if(homing && age>3){LivingEntity prey=seek(p,position,velocity,12);
-                    if(prey!=null){double speed=velocity.length();velocity=velocity.normalize().scale(.75).add(prey.getBoundingBox().getCenter().subtract(position).normalize().scale(.25)).normalize().scale(speed);}}
-                Vec3 next=position.add(velocity);
-                if(!p.serverLevel().hasChunkAt(BlockPos.containing(next)))return true;
-                var hit=p.serverLevel().clip(new ClipContext(position,next,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,p));
-                Vec3 end=hit.getLocation(); LivingEntity victim=null; double distance=position.distanceToSqr(end);
-                for(LivingEntity e:p.serverLevel().getEntitiesOfClass(LivingEntity.class,new AABB(position,end).inflate(.5),e->e!=p && e.isAlive() && !e.isSpectator())) {
-                    var intercept=e.getBoundingBox().inflate(.3).clip(position,end);
-                    if(intercept.isPresent() && position.distanceToSqr(intercept.get())<=distance){distance=position.distanceToSqr(intercept.get());end=intercept.get();victim=e;}
+    public static void projectile(ServerPlayer p, SpellDefinition s, Vec3 start, Vec3 direction, boolean self) {
+        add(new ProjectileSpell(p, s, start, direction, self));
+    }
+    private record TrackedEntity(ServerPlayer caster, net.minecraft.world.entity.Entity entity) implements ActiveSpell {
+        public boolean tick() { return !entity.isAlive() || entity.isRemoved(); }
+        public void dispose() { entity.discard(); }
+    }
+
+    private static final class TeslaSpell implements ActiveSpell {
+        private final ServerPlayer p;
+        private final SpellDefinition s;
+        private final UUID construction;
+        private int age;
+
+        TeslaSpell(ServerPlayer p, SpellDefinition s, UUID construction) {
+            this.p = p;
+            this.s = s;
+            this.construction = construction;
+        }
+
+        public ServerPlayer caster() { return p; }
+
+        public boolean tick() {
+            if (++age > Math.clamp((int)s.number("duration_ticks",600),20,72000)) return true;
+            if (age % Math.max(10,(int)s.number("interval_ticks",20)) != 0) return false;
+            var level = p.serverLevel();
+            var c = MagicConstructionManager.get(level).structure(construction);
+            if (c == null) return true;
+            var top = c.blocks.stream().filter(b -> level.hasChunkAt(b)
+                    && level.getBlockEntity(b) instanceof MagicBlocks.MagicBlockEntity d && d.construction.equals(construction))
+                    .max(Comparator.comparingInt(BlockPos::getY));
+            if (top.isEmpty()) return true;
+            Vec3 from = top.get().getCenter().add(0,.6,0);
+            var victims = near(p, from, s.number("radius",8)).stream()
+                    .filter(e -> e != p && EffectGraph.canHarm(p,e))
+                    .filter(e -> level.clip(new ClipContext(from.add(e.getBoundingBox().getCenter().subtract(from).normalize().scale(1.2)),
+                            e.getBoundingBox().getCenter(),ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,p)).getType() == HitResult.Type.MISS)
+                    .sorted(Comparator.comparingDouble(e -> e.distanceToSqr(from)))
+                    .limit(Math.clamp((int)s.number("targets",3),1,64)).toList();
+            EpicMagic.fx(level,ParticleTypes.ELECTRIC_SPARK,from.x,from.y,from.z,6,.25,.25,.25,.05);
+            for (var e : victims) {
+                SpellVfx.cue(p,s,SpellVfx.ARC,from,e.getBoundingBox().getCenter(),.14,10);
+                EffectGraph.entity(p,e,s,s.effects(),from,false);
+            }
+            if (!victims.isEmpty()) level.playSound(null,from.x,from.y,from.z,net.minecraft.sounds.SoundEvents.LIGHTNING_BOLT_IMPACT,net.minecraft.sounds.SoundSource.PLAYERS,.5f,1.8f);
+            return false;
+        }
+    }
+
+    private static final class ProjectileSpell implements ActiveSpell {
+        private final ServerPlayer p;
+        private final SpellDefinition s;
+        private final boolean self;
+        private final double reach, fall;
+        private final boolean homing;
+        private Vec3 position, velocity;
+        private int age, bounces;
+        private boolean charged;
+        private double travelled;
+
+        ProjectileSpell(ServerPlayer p, SpellDefinition s, Vec3 start, Vec3 direction, boolean self) {
+            this.p = p;
+            this.s = s;
+            this.self = self;
+            this.position = start;
+            this.velocity = direction.normalize().scale(speed(s));
+            this.bounces = Math.clamp((int)s.number("bounce",0),0,4);
+            this.reach = reach(p,s);
+            this.fall = gravity(s);
+            this.homing = s.delivery().has("homing");
+        }
+
+        public ServerPlayer caster() { return p; }
+
+        public void charge(Vec3 point, double radius) {
+            if (s.delivery().has("volatile") && position.distanceToSqr(point) < radius * radius) charged = true;
+        }
+
+        public boolean tick() {
+            if (++age > 12000 || !p.serverLevel().hasChunkAt(BlockPos.containing(position))
+                    || p.serverLevel().isOutsideBuildHeight(BlockPos.containing(position))) return true;
+            if (homing && age > 3) {
+                LivingEntity prey = seek(p,position,velocity,12);
+                if (prey != null) {
+                    double speed = velocity.length();
+                    velocity = velocity.normalize().scale(.75).add(prey.getBoundingBox().getCenter().subtract(position).normalize().scale(.25)).normalize().scale(speed);
                 }
-                if(age%2==1)SpellVfx.cue(p,s,SpellVfx.visual(s,SpellVfx.ORB),position,end.add(velocity),s.formula().earth()>0?.35+s.formula().earth()*.17:.22+s.formula().size()*.07,2);
-                particles(p,s,end,5,.12);
-                boolean volatileBurst=s.delivery().has("volatile") && (age>=80 || charged);
-                travelled+=position.distanceTo(end);
-                if(victim==null && bounces>0 && hit.getType()==HitResult.Type.BLOCK && travelled<reach && !volatileBurst){
-                    bounces--;velocity=reflect(velocity,hit.getDirection()).scale(.85);position=end.add(velocity.normalize().scale(.05));
-                    particles(p,s,end,8,.2);return false;
+            }
+            Vec3 next = position.add(velocity);
+            if (!p.serverLevel().hasChunkAt(BlockPos.containing(next))) return true;
+            var hit = p.serverLevel().clip(new ClipContext(position,next,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,p));
+            Vec3 end = hit.getLocation();
+            LivingEntity victim = null;
+            double distance = position.distanceToSqr(end);
+            for (LivingEntity e : p.serverLevel().getEntitiesOfClass(LivingEntity.class,new AABB(position,end).inflate(.5),
+                    e -> e != p && e.isAlive() && !e.isSpectator())) {
+                var intercept = e.getBoundingBox().inflate(.3).clip(position,end);
+                if (intercept.isPresent() && position.distanceToSqr(intercept.get()) <= distance) {
+                    distance = position.distanceToSqr(intercept.get());
+                    end = intercept.get();
+                    victim = e;
                 }
-                if(victim!=null || hit.getType()!=HitResult.Type.MISS || volatileBurst || travelled>=reach) {
-                    Vec3 impactPoint=end;
-                    Runnable explode=()->{
-                        impact(p,s,impactPoint,s.shape()==SpellShape.BURST_PROJECTILE || s.delivery().has("meteor") || s.delivery().has("shards") || volatileBurst?s.number("burst_radius",2):.8,self,true);
-                        if(s.delivery().has("hot_zone"))zone(p,s,impactPoint,80,2,self,false);
-                        int shards=Math.min(6,(int)s.number("shards",0));
-                        // Shards use independent short rays; they cannot recursively split.
-                        for(int i=0;i<shards;i++){double a=2*Math.PI*i/shards; Vec3 q=impactPoint.add(Math.cos(a)*1.7,.4,Math.sin(a)*1.7); impact(p,s,q,.6,self,false);}
-                    };
-                    int wait=(int)s.number("delay_ticks",0);if(wait>0)delay(p,wait,explode);else explode.run();return true;
-                }
-                position=next;velocity=velocity.add(0,-fall,0);
-                for(Active a:ACTIVE)if(a instanceof Zone z && z.slow && z.point.distanceToSqr(position)<z.radius*z.radius)velocity=velocity.scale(.8);
+            }
+            if (age % 2 == 1) SpellVfx.cue(p,s,SpellVfx.visual(s,SpellVfx.ORB),position,end.add(velocity),
+                    s.formula().earth() > 0 ? .35 + s.formula().earth() * .17 : .22 + s.formula().size() * .07,2);
+            particles(p,s,end,5,.12);
+            boolean volatileBurst = s.delivery().has("volatile") && (age >= 80 || charged);
+            travelled += position.distanceTo(end);
+            if (victim == null && bounces > 0 && hit.getType() == HitResult.Type.BLOCK && travelled < reach && !volatileBurst) {
+                bounces--;
+                velocity = reflect(velocity,hit.getDirection()).scale(.85);
+                position = end.add(velocity.normalize().scale(.05));
+                particles(p,s,end,8,.2);
                 return false;
             }
-        });
+            if (victim != null || hit.getType() != HitResult.Type.MISS || volatileBurst || travelled >= reach) {
+                Vec3 impactPoint = end;
+                Runnable explode = () -> {
+                    impact(p,s,impactPoint,s.shape() == SpellShape.BURST_PROJECTILE || s.delivery().has("meteor")
+                            || s.delivery().has("shards") || volatileBurst ? s.number("burst_radius",2) : .8,self,true);
+                    if (s.delivery().has("hot_zone")) zone(p,s,impactPoint,80,2,self,false);
+                    int shards = Math.min(6,(int)s.number("shards",0));
+                    for (int i = 0; i < shards; i++) {
+                        double a = 2 * Math.PI * i / shards;
+                        Vec3 q = impactPoint.add(Math.cos(a) * 1.7,.4,Math.sin(a) * 1.7);
+                        impact(p,s,q,.6,self,false);
+                    }
+                };
+                int wait = (int)s.number("delay_ticks",0);
+                if (wait > 0) delay(p,wait,explode); else explode.run();
+                return true;
+            }
+            position = next;
+            velocity = velocity.add(0,-fall,0);
+            for (ActiveSpell a : ACTIVE) if (a instanceof Zone z && z.slow && z.point.distanceToSqr(position) < z.radius * z.radius) velocity = velocity.scale(.8);
+            return false;
+        }
     }
-    private static final class Zone implements Active {
+
+    private static final class SustainedSpell implements ActiveSpell {
+        private final ServerPlayer p;
+        private final java.util.function.IntPredicate step;
+        private int age;
+
+        SustainedSpell(ServerPlayer p, java.util.function.IntPredicate step) { this.p = p; this.step = step; }
+        public ServerPlayer caster() { return p; }
+        public boolean tick() { return step.test(age++); }
+    }
+
+    private static final class InterruptibleRepeatSpell implements ActiveSpell {
+        private final ServerPlayer p;
+        private final int ticks;
+        private final long start;
+        private final java.util.function.IntConsumer step;
+        private int age;
+
+        InterruptibleRepeatSpell(ServerPlayer p, int ticks, long start, java.util.function.IntConsumer step) {
+            this.p = p;
+            this.ticks = ticks;
+            this.start = start;
+            this.step = step;
+        }
+
+        public ServerPlayer caster() { return p; }
+        public boolean tick() {
+            if (INTERRUPTS.getOrDefault(p.getUUID(),-1L) >= start) return true;
+            step.accept(age);
+            return ++age >= ticks;
+        }
+    }
+
+    private static final class RepeatingSpell implements ActiveSpell {
+        private final ServerPlayer p;
+        private final int ticks;
+        private final java.util.function.IntConsumer step;
+        private int age;
+
+        RepeatingSpell(ServerPlayer p, int ticks, java.util.function.IntConsumer step) {
+            this.p = p;
+            this.ticks = ticks;
+            this.step = step;
+        }
+
+        public ServerPlayer caster() { return p; }
+        public boolean tick() { step.accept(age); return ++age >= ticks; }
+    }
+
+    private static final class TimedSpell implements ActiveSpell {
+        private final ServerPlayer p;
+        private final int ticks;
+        private final java.util.function.IntConsumer step;
+        private final Runnable end;
+        private int age;
+        private boolean done;
+
+        TimedSpell(ServerPlayer p, int ticks, java.util.function.IntConsumer step, Runnable end) {
+            this.p = p;
+            this.ticks = ticks;
+            this.step = step;
+            this.end = end;
+        }
+
+        public ServerPlayer caster() { return p; }
+        public boolean tick() { step.accept(age); return ++age >= ticks; }
+        public void dispose() { if (!done) { done = true; end.run(); } }
+    }
+
+    private static final class DelayedSpell implements ActiveSpell {
+        private final ServerPlayer p;
+        private final Runnable action;
+        private int remaining;
+
+        DelayedSpell(ServerPlayer p, int ticks, Runnable action) {
+            this.p = p;
+            this.action = action;
+            this.remaining = Math.clamp(ticks,1,1200);
+        }
+
+        public ServerPlayer caster() { return p; }
+        public boolean tick() {
+            if (--remaining <= 0) { action.run(); return true; }
+            return false;
+        }
+    }
+
+    private static final class DashSpell implements ActiveSpell {
+        private final ServerPlayer p;
+        private final SpellDefinition s;
+        private int age;
+
+        DashSpell(ServerPlayer p, SpellDefinition s) { this.p = p; this.s = s; }
+        public ServerPlayer caster() { return p; }
+        public boolean tick() {
+            if (++age > 10) return true;
+            particles(p,s,p.position(),4,.2);
+            if (age % 3 == 0) zone(p,s,p.position(),40,1,false,false);
+            return false;
+        }
+    }
+
+    private static final class SummonFieldSpell implements ActiveSpell {
+        private final ServerPlayer p;
+        private final MagicSummon stand;
+        private final Zone field;
+
+        SummonFieldSpell(ServerPlayer p, MagicSummon stand, Zone field) { this.p = p; this.stand = stand; this.field = field; }
+        public ServerPlayer caster() { return p; }
+        public boolean tick() { return !stand.isAlive() || field.tick(); }
+        public void dispose() { stand.discard(); }
+    }
+
+    private static final class Zone implements ActiveSpell {
         final ServerPlayer p;final SpellDefinition s;Vec3 point;final double radius;final boolean self,mine,wet,slow,reflect;final int visual;int remaining,age;
         Zone(ServerPlayer p,SpellDefinition s,Vec3 point,int ticks,double radius,boolean self,boolean mine,boolean wet){this.p=p;this.s=s;this.point=point;this.remaining=Math.clamp(ticks,1,72000);this.radius=Math.clamp(radius,.5,32);this.self=self;this.mine=mine;this.wet=wet;slow=s!=null && s.delivery().has("slow_projectiles");reflect=s!=null && s.delivery().has("reflect_projectiles");visual=SpellVfx.visual(s,mine?SpellVfx.MINE:SpellVfx.ZONE);}
         public ServerPlayer caster(){return p;}
@@ -506,11 +699,11 @@ public final class SpellRuntime {
         return java.util.stream.Stream.concat(ACTIVE.stream(),PENDING.stream()).anyMatch(a->a instanceof Zone z && z.p.level()==e.level() && (z.wet || z.s!=null && z.s.delivery().has("conductive")) && z.point.distanceToSqr(e.position())<z.radius*z.radius);
     }
     public static void wetZone(ServerPlayer p,Vec3 point,double radius,int ticks){
-        for(Active a:java.util.stream.Stream.concat(ACTIVE.stream(),PENDING.stream()).toList())if(a instanceof Zone z && z.wet && z.p==p && z.point.distanceToSqr(point)<1){z.remaining=Math.max(z.remaining,ticks);return;}
+        for(ActiveSpell a:java.util.stream.Stream.concat(ACTIVE.stream(),PENDING.stream()).toList())if(a instanceof Zone z && z.wet && z.p==p && z.point.distanceToSqr(point)<1){z.remaining=Math.max(z.remaining,ticks);return;}
         add(new Zone(p,null,point,ticks,radius,false,false,true));
     }
     public static void freezeWetZones(ServerPlayer p,Vec3 point,double radius){
-        for(Active a:java.util.stream.Stream.concat(ACTIVE.stream(),PENDING.stream()).toList())if(a instanceof Zone z && z.wet && z.p.level()==p.level() && z.point.distanceToSqr(point)<Math.pow(radius+z.radius,2)){z.remaining=0;freezeSurface(p,z.point,z.radius);}
+        for(ActiveSpell a:java.util.stream.Stream.concat(ACTIVE.stream(),PENDING.stream()).toList())if(a instanceof Zone z && z.wet && z.p.level()==p.level() && z.point.distanceToSqr(point)<Math.pow(radius+z.radius,2)){z.remaining=0;freezeSurface(p,z.point,z.radius);}
     }
     static void freezeSurface(ServerPlayer p,Vec3 point,double radius){
         if(!MagicConfig.CONSTRUCTION.get())return;
@@ -541,13 +734,17 @@ public final class SpellRuntime {
             if(s.delivery().has("plasma"))MagicStatuses.apply(victim,MagicStatuses.Status.BURNING,60,1);
         }
     }
-    static void sustain(ServerPlayer p,java.util.function.IntPredicate step){add(new Active(){int age;public ServerPlayer caster(){return p;}public boolean tick(){return step.test(age++);}});}
+    static void sustain(ServerPlayer p, java.util.function.IntPredicate step) { add(new SustainedSpell(p, step)); }
     private static final Map<UUID,Long> INTERRUPTS=new HashMap<>();
     static void interrupt(ServerPlayer p){INTERRUPTS.put(p.getUUID(),p.serverLevel().getGameTime());}
-    static void repeatBeam(ServerPlayer p,int ticks,java.util.function.IntConsumer step){long start=p.serverLevel().getGameTime();add(new Active(){int age;public ServerPlayer caster(){return p;}public boolean tick(){if(INTERRUPTS.getOrDefault(p.getUUID(),-1L)>=start)return true;step.accept(age);return ++age>=ticks;}});}
-    static void repeat(ServerPlayer p,int ticks,java.util.function.IntConsumer step){add(new Active(){int age;public ServerPlayer caster(){return p;}public boolean tick(){step.accept(age);return ++age>=ticks;}});}
-    static void timed(ServerPlayer p,int ticks,java.util.function.IntConsumer step,Runnable end){add(new Active(){int age;boolean done;public ServerPlayer caster(){return p;}public boolean tick(){step.accept(age);return ++age>=ticks;}public void dispose(){if(!done){done=true;end.run();}}});}
-    public static void delay(ServerPlayer p,int ticks,Runnable action){add(new Active(){int remaining=Math.clamp(ticks,1,1200);public ServerPlayer caster(){return p;}public boolean tick(){if(--remaining<=0){action.run();return true;}return false;}});}
+    static void repeatBeam(ServerPlayer p, int ticks, java.util.function.IntConsumer step) {
+        add(new InterruptibleRepeatSpell(p, ticks, p.serverLevel().getGameTime(), step));
+    }
+    static void repeat(ServerPlayer p, int ticks, java.util.function.IntConsumer step) { add(new RepeatingSpell(p, ticks, step)); }
+    static void timed(ServerPlayer p, int ticks, java.util.function.IntConsumer step, Runnable end) {
+        add(new TimedSpell(p, ticks, step, end));
+    }
+    public static void delay(ServerPlayer p, int ticks, Runnable action) { add(new DelayedSpell(p, ticks, action)); }
     private static void meteor(ServerPlayer p,SpellDefinition s,Vec3 point,boolean self){
         SpellVfx.cue(p,s,SpellVfx.TELEGRAPH,point,point,s.number("radius",3),(int)s.number("delay_ticks",12)+12);
         particles(p,s,point,24,1.3);delay(p,(int)s.number("delay_ticks",12),()->projectile(p,s,point.add(0,10,0),new Vec3(0,-1,0),self));
@@ -556,7 +753,7 @@ public final class SpellRuntime {
         EffectGraph.entity(p,p,s,s.selfEffects(),p.position(),true);
         Vec3 velocity=p.getLookAngle().scale(Math.clamp(s.number("dash_speed",1.1),.2,2));
         p.setDeltaMovement(velocity.add(0,.3,0));p.hurtMarked=true;
-        add(new Active(){int age;public ServerPlayer caster(){return p;}public boolean tick(){if(++age>10)return true;particles(p,s,p.position(),4,.2);if(age%3==0)zone(p,s,p.position(),40,1,false,false);return false;}});
+        add(new DashSpell(p, s));
     }
     private static void summon(ServerPlayer p,SpellDefinition s,Vec3 point,boolean self){
         String kind=SpellDefinition.string(s.delivery(),"object_kind","anchor");
@@ -576,12 +773,12 @@ public final class SpellRuntime {
         stand.setCustomName(s.displayName());stand.setCustomNameVisible(true);
         if(!p.serverLevel().addFreshEntity(stand))return;
         Zone field=new Zone(p,s,point,(int)s.number("duration_ticks",200),s.number("radius",3),self,false,false);
-        add(new Active(){public ServerPlayer caster(){return p;}public boolean tick(){return !stand.isAlive() || field.tick();}public void dispose(){stand.discard();}});
+        add(new SummonFieldSpell(p, stand, field));
     }
     @SubscribeEvent public void tick(LevelTickEvent.Post event){
         if(!(event.getLevel() instanceof ServerLevel level))return;
         ACTIVE.addAll(PENDING);PENDING.clear();
-        for(var it=ACTIVE.iterator();it.hasNext();){Active a=it.next();if(LEVELS.get(a)!=level)continue;
+        for(var it=ACTIVE.iterator();it.hasNext();){ActiveSpell a=it.next();if(LEVELS.get(a)!=level)continue;
             if(a.caster().level()!=level || !a.caster().isAlive() || a.caster().isRemoved() || step(a)){a.dispose();it.remove();LEVELS.remove(a);CASTS.remove(a);}}
         OWNERS.entrySet().removeIf(e->e.getValue().isRemoved());
     }
@@ -589,5 +786,5 @@ public final class SpellRuntime {
         var id=event.getEntity().getUUID();OWNERS.remove(id);
         for(var list:List.of(ACTIVE,PENDING))list.removeIf(a->{if(!a.caster().getUUID().equals(id))return false;a.dispose();LEVELS.remove(a);CASTS.remove(a);return true;});
     }
-    @SubscribeEvent public void stop(ServerStoppedEvent event){ACTIVE.forEach(Active::dispose);PENDING.forEach(Active::dispose);ACTIVE.clear();PENDING.clear();OWNERS.clear();LEVELS.clear();CASTS.clear();}
+    @SubscribeEvent public void stop(ServerStoppedEvent event){ACTIVE.forEach(ActiveSpell::dispose);PENDING.forEach(ActiveSpell::dispose);ACTIVE.clear();PENDING.clear();OWNERS.clear();LEVELS.clear();CASTS.clear();}
 }

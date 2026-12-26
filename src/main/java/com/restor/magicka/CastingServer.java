@@ -14,6 +14,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
+/** Handles cast input, build-up sessions and commits spells to the runtime. */
 public final class CastingServer {
     public enum Intent { PRIMARY, SELF, AREA, WEAPON }
     private static final Map<UUID, Session> SESSIONS = new HashMap<>();

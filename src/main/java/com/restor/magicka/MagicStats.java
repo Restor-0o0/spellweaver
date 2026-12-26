@@ -9,6 +9,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import java.util.*;
 
+/** Player stat storage, spell scaling and stat sync. */
 public final class MagicStats {
     public enum Stat {
         FIRE(0,2000), WATER(0,2000), COLD(0,2000), LIGHTNING(0,2000), EARTH(0,2000), LIFE(0,2000), ARCANE(0,2000), DEATH(0,2000),

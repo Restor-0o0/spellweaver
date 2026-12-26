@@ -24,6 +24,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
 @EventBusSubscriber(modid = Magicka.ID, value = Dist.CLIENT)
+/** Client-side input, HUD, tooltips and spell visual hooks. */
 public final class MagicClient {
     static {MagicNetwork.visualReceiver=SpellVisuals::receive;MagicNetwork.settingsReceiver=result->{if(Minecraft.getInstance().screen instanceof SpellSettingsScreen screen)screen.accept(result);};}
     public static com.restor.magicka.SpellDefinition spell(com.restor.magicka.SpellFormula formula) { return com.restor.magicka.SpellScrolls.clientResolve(Minecraft.getInstance().player, formula); }

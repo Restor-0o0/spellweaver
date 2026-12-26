@@ -31,6 +31,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import java.util.*;
 import java.util.function.Supplier;
 
+/** Enemy registration, spell damage routing, encounters and flood tracking. */
 public final class MagicEnemies {
     public static final DeferredRegister<EntityType<?>> TYPES = DeferredRegister.create(Registries.ENTITY_TYPE, Magicka.ID);
     public static final List<DeferredItem<Item>> EGGS = new ArrayList<>();
@@ -84,7 +85,7 @@ public final class MagicEnemies {
     /** Every player-spell hit on a living target funnels through here so specialists can react to shape, element and angle. */
     public static void hurt(LivingEntity target, DamageSource source, float damage, ServerPlayer caster, SpellDefinition spell, boolean brittle) {
         if (spell != null) {
-            if (target instanceof SpecialEnemy special) damage = special.spellDamage(caster, spell, damage, brittle);
+            if (target instanceof SpellDamageModifier special) damage = special.spellDamage(caster, spell, damage, brittle);
             if (!(target instanceof ServerPlayer)) {
                 float shield = 1;
                 for (Countermage mage : target.level().getEntitiesOfClass(Countermage.class, target.getBoundingBox().inflate(Countermage.WATCH), LivingEntity::isAlive)) {

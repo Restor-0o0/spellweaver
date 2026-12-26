@@ -15,6 +15,7 @@ import net.minecraft.world.item.ShieldItem;
 import net.minecraft.world.level.Level;
 import java.util.*;
 
+/** Detects equipment, rolls first-found affixes and renders gear stat tooltips. */
 public final class EquipmentStats {
     private static volatile List<Item> pool;
 

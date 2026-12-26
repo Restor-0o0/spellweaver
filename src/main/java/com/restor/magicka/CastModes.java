@@ -29,6 +29,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /** Area and weapon casts of any formula; Shield raises a dome in area casts and a ward on self casts. */
+/** Area, dome, imbue and ward cast modes. */
 public final class CastModes {
     public static final int IMBUE_TICKS = 600, WARD_TICKS = 400;
     public static final float WARD_PER_ELEMENT = .5f, WARD_CAP = .9f, BARE_WARD = .3f;

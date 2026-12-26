@@ -11,7 +11,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import java.util.*;
 
-public class GearItem extends Item {
+/** Static magic equipment item that contributes profile modifiers when equipped or held. */
+public class GearItem extends Item implements GearContributor {
     public enum Kind { FOCUS, ROBE, RING, TRINKET, TOOL }
     public enum Grade { COMMON, UNCOMMON, RARE, LEGENDARY, WEIRD }
     public record Attr(Holder<Attribute> attribute, AttributeModifier.Operation operation, double amount) {}
@@ -73,6 +74,11 @@ public class GearItem extends Item {
     public Map<Element, Element> swaps() { return swaps; }
     public Set<Element> infusions() { return infusions; }
     public double castBias(int size) { return castBias == null || size < 1 || size > 5 ? 1 : castBias[size - 1]; }
+
+    @Override public void contribute(GearProfileBuilder profile) {
+        profile.stats(stats).traits(traits).rules(rules).patches(patches).swaps(swaps).infusions(infusions);
+        for (int size = 1; size <= 5; size++) profile.bias(size - 1, castBias(size));
+    }
 
     @Override public Component getName(ItemStack stack) {
         Component name = Component.translatable("gear.magicka." + id);

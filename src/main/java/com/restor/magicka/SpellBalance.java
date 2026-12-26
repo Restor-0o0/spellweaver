@@ -11,6 +11,7 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import java.util.*;
 
+/** Server-side mana, strain and cooldown accounting for spell casts. */
 public final class SpellBalance {
     private static final String TAG="magicka_balance";
     private static final Map<UUID,State> STATES=new HashMap<>();
@@ -66,7 +67,7 @@ public final class SpellBalance {
         if(BalanceConfig.strain() && s.strain+plan.strainRate()/20>BalanceConfig.STRAIN_MAX.get()+1e-7){reject(p,"balance.magicka.too_much_strain");return false;}
         consume(s,plan.manaRate()/20,plan.strainRate()/20,now);save(p,s);return true;
     }
-    static boolean convertHealthToMana(ServerPlayer p) {
+    public static boolean convertHealthToMana(ServerPlayer p) {
         if (bypass(p)) return false;
         if (!BalanceConfig.mana()) { reject(p,"balance.magicka.mana_disabled"); return false; }
         if (!BalanceConfig.HEALTH_TO_MANA.get()) { reject(p,"balance.magicka.health_to_mana_disabled"); return false; }

@@ -7,7 +7,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import java.util.*;
 
-public class CharmItem extends Item {
+/** Socketable charm item that contributes stats, traits and rules to its host item. */
+public class CharmItem extends Item implements GearContributor {
     private static final Map<String, CharmItem> BY_ID = new HashMap<>();
 
     public final String id;
@@ -29,6 +30,10 @@ public class CharmItem extends Item {
     public Map<MagicStats.Stat, Integer> stats() { return stats; }
     public Set<MagicGear.Trait> traits() { return traits; }
     public List<GearRule> rules() { return rules; }
+
+    @Override public void contribute(GearProfileBuilder profile) {
+        profile.stats(stats).traits(traits).rules(rules);
+    }
 
     public static int sockets(ItemStack stack) {
         if (stack.getItem() instanceof GearItem gear) return switch (gear.grade) {

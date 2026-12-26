@@ -6,6 +6,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 
 /** Compact corner HUD; the crosshair, vanilla health and hotbar retain their own space. */
+/** In-game casting HUD and status overlays. */
 public final class MagicHud {
     private record Rune(Element element,int composite,int sourceEnd){}
     private static void socket(GuiGraphics g,Element element,int x,int y,boolean lit){

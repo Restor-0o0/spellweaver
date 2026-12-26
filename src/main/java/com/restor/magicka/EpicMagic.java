@@ -91,7 +91,7 @@ public final class EpicMagic {
         Vec3 v = new Vec3(look.x,0,look.z);
         return v.lengthSqr() < 1e-4 ? new Vec3(1,0,0) : v.normalize();
     }
-    static void fx(ServerLevel level, ParticleOptions type, double x, double y, double z, int count, double dx, double dy, double dz, double speed) {
+    public static void fx(ServerLevel level, ParticleOptions type, double x, double y, double z, int count, double dx, double dy, double dz, double speed) {
         for (ServerPlayer viewer : level.players()) if (viewer.distanceToSqr(x,y,z) < 128*128) level.sendParticles(viewer,type,true,x,y,z,count,dx,dy,dz,speed);
     }
     private static void sound(ServerLevel level, Vec3 at, SoundEvent sound, float volume, float pitch) {

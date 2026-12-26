@@ -8,6 +8,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import java.util.*;
 
+/** Rolls gear budgets and themes for loot and crafted equipment. */
 public final class GearLoot {
     public enum Style { UNIVERSAL, DUAL, FOCUSED }
     private static final Element[] BASES = Element.BASE.toArray(new Element[0]);

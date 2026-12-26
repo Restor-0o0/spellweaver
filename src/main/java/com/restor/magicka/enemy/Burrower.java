@@ -85,13 +85,13 @@ public class Burrower extends SpecialEnemy {
     @Override public EntityDimensions getDefaultDimensions(Pose pose) { return burrowed() ? super.getDefaultDimensions(pose).scale(1, .25f) : super.getDefaultDimensions(pose); }
     @Override public boolean isPickable() { return surfaced() && super.isPickable(); }
     @Override public boolean isPushable() { return surfaced(); }
-    @Override protected float spellDamage(ServerPlayer caster, SpellDefinition spell, float amount, boolean brittle) {
+    @Override public float spellDamage(ServerPlayer caster, SpellDefinition spell, float amount, boolean brittle) {
         if (surfaced()) return amount;
         if (!SEISMIC.contains(spell.shape())) return 0;
         forceOut();
         return amount * .5f;
     }
-    @Override protected float physicalDamage(DamageSource source, float amount) {
+    @Override public float physicalDamage(DamageSource source, float amount) {
         if (surfaced() || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return amount;
         if (source.is(DamageTypeTags.IS_EXPLOSION)) { forceOut(); return amount * .5f; }
         return 0;

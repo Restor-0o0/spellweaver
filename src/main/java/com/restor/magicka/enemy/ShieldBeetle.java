@@ -71,11 +71,11 @@ public class ShieldBeetle extends SpecialEnemy {
         dust(position().add(Vec3.directionFromRotation(0, yBodyRot).scale(.9)).add(0, .7, 0), 0xC9A646, 6, .3);
         return amount * FRONT;
     }
-    @Override protected float spellDamage(ServerPlayer caster, SpellDefinition spell, float amount, boolean brittle) {
+    @Override public float spellDamage(ServerPlayer caster, SpellDefinition spell, float amount, boolean brittle) {
         if (rear(caster.position())) return amount * REAR;
         return guarding() && BLOCKED.contains(spell.shape()) && front(caster.position()) ? block(amount) : amount;
     }
-    @Override protected float physicalDamage(DamageSource source, float amount) {
+    @Override public float physicalDamage(DamageSource source, float amount) {
         Vec3 from = source.getSourcePosition();
         if (from == null || source.is(DamageTypes.FALL) || source.is(DamageTypes.GENERIC_KILL)) return amount;
         if (rear(from)) return amount * REAR;

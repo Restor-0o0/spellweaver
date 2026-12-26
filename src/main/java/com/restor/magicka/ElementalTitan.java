@@ -29,9 +29,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** A waist-deep elemental giant that stands in place while its ultimate is channelled and sinks back when the channel breaks. */
-public class ElementalTitan extends PathfinderMob implements ElementalBody {
-    private static final EntityDataAccessor<Integer> ELEMENT = SynchedEntityData.defineId(ElementalTitan.class, EntityDataSerializers.INT);
-    private static final EntityDataAccessor<Integer> ACTION = SynchedEntityData.defineId(ElementalTitan.class, EntityDataSerializers.INT);
+public class ElementalTitan extends ElementalMob {
     private static final EntityDataAccessor<Integer> OWNER = SynchedEntityData.defineId(ElementalTitan.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> SINKING = SynchedEntityData.defineId(ElementalTitan.class, EntityDataSerializers.BOOLEAN);
     public static final float SCALE = 2.4f;
@@ -42,7 +40,7 @@ public class ElementalTitan extends PathfinderMob implements ElementalBody {
     private EpicMagic.Channel channel;
     private List<JsonObject> slam = List.of();
     private LivingEntity target;
-    private int cooldown = 10, windup, attacks, sinkAge, actionStart, sinkStart, shown, previous;
+    private int cooldown = 10, windup, attacks, sinkAge, sinkStart;
     private boolean specialWindup;
 
     public ElementalTitan(EntityType<? extends ElementalTitan> type, Level level) { super(type, level); noPhysics = true; setNoGravity(true); }
@@ -54,7 +52,7 @@ public class ElementalTitan extends PathfinderMob implements ElementalBody {
         if (titan == null) return;
         titan.owner = p; titan.spell = s; titan.channel = c;
         titan.slam = SpellDefinition.graph(s.delivery(), "slam");
-        titan.entityData.set(ELEMENT, Elementals.element(s).ordinal());
+        titan.setElement(Elementals.element(s));
         titan.entityData.set(OWNER, p.getId());
         titan.configureRole();
         titan.moveTo(c.focus.x, c.focus.y, c.focus.z, p.getYRot(), 0);
@@ -70,10 +68,9 @@ public class ElementalTitan extends PathfinderMob implements ElementalBody {
         level.playSound(null, c.focus.x, c.focus.y, c.focus.z, Elementals.shot(titan.element()), SoundSource.PLAYERS, 2f, .5f);
     }
 
-    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) { super.defineSynchedData(builder); builder.define(ELEMENT, 0).define(ACTION, 0).define(OWNER, -1).define(SINKING, false); }
+    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) { super.defineSynchedData(builder); builder.define(OWNER, -1).define(SINKING, false); }
     @Override public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
-        if (ACTION.equals(key)) { previous = shown; shown = entityData.get(ACTION); actionStart = tickCount; }
         if (SINKING.equals(key) && sinking()) sinkStart = tickCount;
     }
     @Override public void readAdditionalSaveData(CompoundTag tag) {}
@@ -85,11 +82,8 @@ public class ElementalTitan extends PathfinderMob implements ElementalBody {
     @Override public boolean hurt(DamageSource source, float amount) { return sinking() || !isAlive() ? false : super.hurt(source,amount); }
     @Override public boolean fireImmune() { return true; }
     @Override public boolean isAttackable() { return true; }
+    @Override public String modelId() { return Elementals.id(element(), "titan"); }
     @Override protected Component getTypeName() { return Component.translatable("entity.magicka." + modelId()); }
-    @Override public Element element() { return Element.values()[Math.floorMod(entityData.get(ELEMENT), Element.values().length)]; }
-    @Override public int action() { return entityData.get(ACTION); }
-    @Override public int previousAction() { return previous; }
-    @Override public float actionTime(float partial) { return tickCount - actionStart + partial; }
     public boolean sinking() { return entityData.get(SINKING); }
     public ServerPlayer owner() { return owner; }
     public boolean ownedBy(Entity entity) { return entity != null && entityData.get(OWNER) == entity.getId(); }
@@ -98,7 +92,6 @@ public class ElementalTitan extends PathfinderMob implements ElementalBody {
         float t = Mth.clamp((tickCount + partial) / RISE, 0, 1);
         return 1 - (1 - t) * (1 - t);
     }
-    private void act(int action) { entityData.set(ACTION, action); }
     private void configureRole() {
         double health = switch (element().primary()) {
             case EARTH -> 360;

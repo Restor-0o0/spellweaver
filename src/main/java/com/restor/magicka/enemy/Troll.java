@@ -48,7 +48,7 @@ public class Troll extends SpecialEnemy {
     }
     public boolean scorched() { return scorched > 0 || MagicStatuses.has(this, MagicStatuses.Status.BURNING); }
     public void scorch() { scorched = SCORCH_TICKS; setState(1); }
-    @Override protected float spellDamage(ServerPlayer caster, SpellDefinition spell, float amount, boolean brittle) {
+    @Override public float spellDamage(ServerPlayer caster, SpellDefinition spell, float amount, boolean brittle) {
         if (spell.formula().total(Element.FIRE) == 0) return amount;
         scorch();
         return amount * FIRE_BONUS;

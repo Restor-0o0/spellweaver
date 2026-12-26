@@ -47,7 +47,7 @@ public class ArmoredKnight extends SpecialEnemy {
         Vec3 to = flat(from.subtract(position()));
         return to.lengthSqr() > 1e-4 && to.normalize().dot(Vec3.directionFromRotation(0, yBodyRot)) > .5;
     }
-    @Override protected float spellDamage(ServerPlayer caster, SpellDefinition spell, float amount, boolean brittle) {
+    @Override public float spellDamage(ServerPlayer caster, SpellDefinition spell, float amount, boolean brittle) {
         if (spell.formula().count(Element.LIGHTNING) > 0) {
             MagicStatuses.apply(this, MagicStatuses.Status.STUNNED, STUN_TICKS, 1);
             interrupt();
@@ -59,7 +59,7 @@ public class ArmoredKnight extends SpecialEnemy {
         if (level() instanceof ServerLevel level) level.sendParticles(ParticleTypes.ENCHANTED_HIT, getX(), getY() + 1.2, getZ(), 10, .4, .6, .4, .1);
         return amount * WARDED;
     }
-    @Override protected float physicalDamage(DamageSource source, float amount) {
+    @Override public float physicalDamage(DamageSource source, float amount) {
         Vec3 from = source.getSourcePosition();
         if (from == null || disabled() || source.is(DamageTypes.FALL) || source.is(DamageTypes.GENERIC_KILL) || !front(from)) return amount;
         playSound(SoundEvents.SHIELD_BLOCK, 1f, .8f);

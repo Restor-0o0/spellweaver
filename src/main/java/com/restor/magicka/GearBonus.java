@@ -12,7 +12,8 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import java.util.*;
 
-public record GearBonus(Map<String, Integer> stats, List<String> traits, List<String> rules, List<String> charms) {
+/** Persistent affix, trait, rule and charm data attached to an item stack. */
+public record GearBonus(Map<String, Integer> stats, List<String> traits, List<String> rules, List<String> charms) implements GearContributor {
     public static final GearBonus EMPTY = new GearBonus(Map.of(), List.of(), List.of(), List.of());
     public static final Codec<GearBonus> CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("stats", Map.of()).forGetter(GearBonus::stats),
@@ -57,15 +58,9 @@ public record GearBonus(Map<String, Integer> stats, List<String> traits, List<St
         return result;
     }
 
-    public void collect(int[] deltas, Set<MagicGear.Trait> traitsOut, List<GearRule> rulesOut) {
-        statMap().forEach((stat, delta) -> deltas[stat.ordinal()] += delta);
-        traitsOut.addAll(traitSet());
-        rulesOut.addAll(ruleList());
-        for (CharmItem charm : charmList()) {
-            charm.stats().forEach((stat, delta) -> deltas[stat.ordinal()] += delta);
-            traitsOut.addAll(charm.traits());
-            rulesOut.addAll(charm.rules());
-        }
+    @Override public void contribute(GearProfileBuilder profile) {
+        profile.stats(statMap()).traits(traitSet()).rules(ruleList());
+        for (CharmItem charm : charmList()) charm.contribute(profile);
     }
 
     public GearBonus withCharm(String id) {
