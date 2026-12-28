@@ -2800,5 +2800,8 @@
   "spell.magicka.mana_bread.desc": "Mana Bread. Creates 2 Mana Bread loaves that restore 5 hunger like bread.",
   "spell.magicka.mana_bread.self": "On you: conjures 2 Mana Bread loaves into your inventory.",
   "spell.magicka.mana_bread.brief": "Creates 2 Mana Bread loaves that restore hunger like bread.",
-  "spell.magicka.mana_bread.self_brief": "Conjures 2 Mana Bread loaves into your inventory."
+  "spell.magicka.mana_bread.self_brief": "Conjures 2 Mana Bread loaves into your inventory.",
+  "command.magicka.spells.ok": "Spell table OK: %s spells match code",
+  "command.magicka.spells.failed": "Spell table mismatch: %s problem(s)",
+  "command.magicka.spells.none": "No spells match %s"
 }
