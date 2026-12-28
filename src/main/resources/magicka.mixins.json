@@ -12,6 +12,7 @@
     "LootTableMixin",
     "MobMixin",
     "ServerLevelMixin",
+    "ServerPlayerDimensionMixin",
     "ServerPlayerMixin"
   ],
   "client": [
