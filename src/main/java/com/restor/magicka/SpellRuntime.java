@@ -194,8 +194,16 @@ public final class SpellRuntime {
                         p.blockPosition(),
                         net.minecraft.sounds.SoundEvents.EVOKER_CAST_SPELL,
                         net.minecraft.sounds.SoundSource.PLAYERS,
-                        .6f,
+                        .22f,
                         1.1f);
+        p.serverLevel()
+                .playSound(
+                        null,
+                        p.blockPosition(),
+                        SpellVfx.tone(s.formula()),
+                        net.minecraft.sounds.SoundSource.PLAYERS,
+                        .32f,
+                        1.0f);
         if (s.formula().size() >= 5) {
             p.serverLevel()
                     .playSound(
@@ -203,7 +211,7 @@ public final class SpellRuntime {
                             p.blockPosition(),
                             net.minecraft.sounds.SoundEvents.ENDER_DRAGON_GROWL,
                             net.minecraft.sounds.SoundSource.PLAYERS,
-                            .7f,
+                            .15f,
                             1.3f);
             p.serverLevel()
                     .playSound(
@@ -211,7 +219,7 @@ public final class SpellRuntime {
                             p.blockPosition(),
                             net.minecraft.sounds.SoundEvents.LIGHTNING_BOLT_THUNDER,
                             net.minecraft.sounds.SoundSource.PLAYERS,
-                            .8f,
+                            .16f,
                             .7f);
         }
         p.swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
@@ -650,10 +658,8 @@ public final class SpellRuntime {
         }
         if (burst > 0) particles(p, s, end, 2, Math.min(1.5, burst * .4));
         else if (BeamPath.curved(s.formula()) && length > .2) particles(p, s, end, 2, .3);
-        if (periodic) {
-            EffectGraph.world(p, s, s.effects(), end, false, true);
-            BeamTerrain.react(p, s, end);
-        }
+        if (periodic) EffectGraph.world(p, s, s.effects(), end, false, true);
+        BeamTerrain.stream(p, s, end, periodic);
     }
 
     static void finishBeam(ServerPlayer p, SpellDefinition s) {
@@ -845,7 +851,7 @@ public final class SpellRuntime {
                             tip.z,
                             net.minecraft.sounds.SoundEvents.LIGHTNING_BOLT_IMPACT,
                             net.minecraft.sounds.SoundSource.PLAYERS,
-                            .7f,
+                            .32f,
                             1.5f);
         }
         return true;
@@ -899,7 +905,7 @@ public final class SpellRuntime {
                         tip.z,
                         net.minecraft.sounds.SoundEvents.LIGHTNING_BOLT_IMPACT,
                         net.minecraft.sounds.SoundSource.PLAYERS,
-                        .7f,
+                        .32f,
                         1.5f);
     }
 
@@ -1018,7 +1024,7 @@ public final class SpellRuntime {
                         from.z,
                         net.minecraft.sounds.SoundEvents.LIGHTNING_BOLT_IMPACT,
                         net.minecraft.sounds.SoundSource.PLAYERS,
-                        .5f,
+                        .28f,
                         1.8f);
             return false;
         }
@@ -1540,7 +1546,7 @@ public final class SpellRuntime {
                     BlockPos.containing(point),
                     net.minecraft.sounds.SoundEvents.ROOTED_DIRT_BREAK,
                     net.minecraft.sounds.SoundSource.PLAYERS,
-                    .8f,
+                    .4f,
                     .6f);
     }
 
@@ -1602,7 +1608,7 @@ public final class SpellRuntime {
                         shot.blockPosition(),
                         net.minecraft.sounds.SoundEvents.SHIELD_BLOCK,
                         net.minecraft.sounds.SoundSource.PLAYERS,
-                        .8f,
+                        .35f,
                         1.4f);
     }
 

@@ -125,14 +125,14 @@ public final class CastModes {
                 p.blockPosition(),
                 SoundEvents.BEACON_ACTIVATE,
                 SoundSource.PLAYERS,
-                1f,
+                .5f,
                 1.6f);
         level.playSound(
                 null,
                 p.blockPosition(),
                 SoundEvents.AMETHYST_BLOCK_RESONATE,
                 SoundSource.PLAYERS,
-                1f,
+                .4f,
                 .8f);
         SpellRuntime.sustain(
                 p,
@@ -219,7 +219,7 @@ public final class CastModes {
                 shot.blockPosition(),
                 SoundEvents.SHIELD_BLOCK,
                 SoundSource.PLAYERS,
-                .8f,
+                .4f,
                 1.4f);
     }
 
@@ -276,7 +276,7 @@ public final class CastModes {
                     hit.z,
                     SoundEvents.SHIELD_BLOCK,
                     SoundSource.PLAYERS,
-                    1f,
+                    .5f,
                     1.35f);
             EpicMagic.fx(
                     level, ParticleTypes.ENCHANTED_HIT, hit.x, hit.y, hit.z, 12, .15, .15, .15, .2);
@@ -309,7 +309,7 @@ public final class CastModes {
                         p.blockPosition(),
                         SoundEvents.ENCHANTMENT_TABLE_USE,
                         SoundSource.PLAYERS,
-                        1f,
+                        .4f,
                         1.3f);
         p.displayClientMessage(Component.translatable("hud.magicka.imbued", hits), true);
     }
@@ -349,7 +349,7 @@ public final class CastModes {
                         p.blockPosition(),
                         SoundEvents.ARMOR_EQUIP_DIAMOND.value(),
                         SoundSource.PLAYERS,
-                        1f,
+                        .4f,
                         1.5f);
         Component list = Component.empty();
         boolean first = true;
