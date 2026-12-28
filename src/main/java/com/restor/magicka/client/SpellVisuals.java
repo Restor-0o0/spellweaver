@@ -118,6 +118,9 @@ public final class SpellVisuals {
             if((mask&statusBit(MagicStatuses.Status.REGENERATING))!=0){
                 if(random.nextInt(4)==0)mc.level.addParticle(ParticleTypes.HAPPY_VILLAGER,x,y,z,0,.01,0);
             }
+            if((mask&statusBit(MagicStatuses.Status.MANA_REGENERATING))!=0){
+                if(random.nextInt(4)==0)mc.level.addParticle(ParticleTypes.END_ROD,x,y+.2,z,0,.02,0);
+            }
         }
     }
     private static void mist(Minecraft mc,Cue cue){var random=mc.level.getRandom();var c=cue.packet.from();double radius=Math.clamp(cue.packet.radius(),.5,12);for(int i=0;i<12;i++){Vec3 q=inside(random,c,radius*.95);mc.level.addParticle(ParticleTypes.CLOUD,q.x,q.y+.12+random.nextDouble()*1.25,q.z,(random.nextDouble()-.5)*.018,.008+random.nextDouble()*.012,(random.nextDouble()-.5)*.018);}}
