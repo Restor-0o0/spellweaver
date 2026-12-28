@@ -20,7 +20,7 @@ import java.util.*;
 
 /** Every spell keeps a fixed page in catalog order, blank pages follow up to the number of possible formulas; narrow screens show one page and slide the book. */
 public final class GrimoireScreen extends Screen {
-    private static final String[] TAGS={"damage","heal","control","construction","destruction","summon","utility","defense","mining"};
+    private static final String[] TAGS={"damage","heal","control","construction","destruction","summon","utility","defense","mining","mana"};
     private static final int PANEL=88,TOP=4,MAX_HEIGHT=560,MIN_HALF=150,LEAF=11,STAGGER=2,OPEN_IN=7,OPEN_TURN=14,SEGMENTS=10,MUTED_INK=0xFF816B50,RUNE_INK=0x40302B37,FACT_INK=0x5A4A3A,CELL=18,CELL_W=20;
     private static final float RATIO=1.42f;
     private static final int FORMULAS=formulas();
@@ -166,7 +166,9 @@ public final class GrimoireScreen extends Screen {
     }
     private int guidePages(){return layout("book.magicka.guide").size();}
     private int magicPages(){return layout("book.magicka.magic").size();}
-    private int front(){return (guidePages()+magicPages()+1)/2*2;}
+    private int mageStart(){return guidePages()+magicPages();}
+    private int magePages(){return 2;}
+    private int front(){return (mageStart()+magePages()+1)/2*2;}
     private boolean creative(){return minecraft.player!=null && minecraft.player.isCreative();}
     private int statsPage(){return front()+(Math.max(FORMULAS,catalog.size()+COMPOSITES)+1)/2*2;}
     private boolean onStats(){return creative() && page/2==statsPage()/2;}
@@ -248,7 +250,13 @@ public final class GrimoireScreen extends Screen {
         turn(before,was);rebuild(false);
     }
     private boolean inGuide(){return page<guidePages();}
-    private boolean inMagic(){return page>=guidePages() && page<front();}
+    private boolean inMagic(){return page>=guidePages() && page<mageStart();}
+    private boolean inMage(){return page>=mageStart() && page<front();}
+    private void openMage(){
+        View before=current();int was=page;
+        if(inMage())page=Math.max(front(),spellPage);else{remember(page);page=mageStart();}
+        turn(before,was);rebuild(false);
+    }
     private void remember(int p){if(p>=front() && p<statsPage())spellPage=p;else if(spellPage<front())spellPage=front();}
     private void openGuide(boolean magicPage){
         View before=current();int was=page;
@@ -295,7 +303,8 @@ public final class GrimoireScreen extends Screen {
         mark(1,"?",Component.translatable("book.magicka.guide_tip"),b->openGuide(false),inGuide());
         mark(2,"✦",Component.translatable("book.magicka.magic_button"),b->openGuide(true),inMagic());
         mark(3,"✎",Component.translatable("book.magicka.shape"),b->minecraft.setScreen(new ShapeEditorScreen(this)),false);
-        if(creative())mark(4,"⚙",Component.translatable("book.magicka.stats"),b->openStats(),onStats());
+        mark(4,"★",Component.translatable("book.magicka.mage_tip"),b->openMage(),inMage());
+        if(creative())mark(5,"⚙",Component.translatable("book.magicka.stats"),b->openStats(),onStats());
         int hudButtonY=hudY();
         var hudButton=addRenderableWidget(new RuneButton(panelX+4,hudButtonY,PANEL-8,14,Component.literal("HUD"),b->MagicClient.openHudLayout(),false));
         hudButton.setTooltip(Tooltip.create(Component.translatable("book.magicka.hud_layout_hint",MagicClient.hudLayoutKey())));
@@ -481,7 +490,8 @@ public final class GrimoireScreen extends Screen {
         int px=pageX(side),pw=pageWidth(),top=pageTop(),bottom=pageBottom();
         if(p>=pages(v)){runes(g,px,top,bottom,p*13+7);return;}
         if(p<front()){
-            if(p<guidePages()+magicPages())guidePage(g,p<guidePages()?layout("book.magicka.guide").get(p):layout("book.magicka.magic").get(p-guidePages()),px,top,pw);
+            if(p<mageStart())guidePage(g,p<guidePages()?layout("book.magicka.guide").get(p):layout("book.magicka.magic").get(p-guidePages()),px,top,pw);
+            else magePage(g,side,p-mageStart());
             return;
         }
         int index=p-front();
@@ -495,6 +505,54 @@ public final class GrimoireScreen extends Screen {
         String number=Integer.toString(p-front()+1);
         MagicUi.small(g,Component.literal(number),side==0?px+8:px+pw-8-(int)(font.width(number)*.75),y+bookHeight-17,MUTED_INK);
         if(dimmed(p))g.fill(paperLeft(side),y+5,paperRight(side),y+bookHeight-6,0x90EADBB8);
+    }
+    private void magePage(GuiGraphics g,int side,int index){
+        int px=pageX(side),pw=pageWidth(),top=pageTop(),bottom=pageBottom();
+        if(index==0)mageOverview(g,px,top,pw,bottom);else mageAttributes(g,px,top,pw,bottom);
+    }
+    private void mageOverview(GuiGraphics g,int px,int top,int pw,int bottom){
+        int y=top+(int)UiText.block(g,Component.translatable("book.magicka.mage_page_title"),px,top,pw,22,1,true,false,MagicUi.INK)+5;
+        if(!MagicConfig.MAGE_LEVELS.get()){UiText.line(g,Component.translatable("book.magicka.mage_page_disabled"),px,y,pw,11,1,false,MagicUi.INK);return;}
+        int xp=MageLevel.clientXp(),level=MageLevel.level(xp),max=MagicConfig.MAX_MAGE_LEVEL.get();
+        UiText.line(g,Component.translatable("book.magicka.mage_page_level",level,max),px,y,pw,11,1,true,0xFF8A3B12);y+=15;
+        Component progress=level>=max?Component.translatable("book.magicka.mage_page_xp_max",xp):Component.translatable("book.magicka.mage_page_xp",xp,MageLevel.xpFor(level+1));
+        UiText.line(g,progress,px,y,pw,9,.75f,false,MagicUi.INK);y+=12;
+        int barW=pw-4,barH=8,bx=px+2;
+        g.fill(bx,y,bx+barW,y+barH,0x2A8A6A3A);
+        g.fill(bx,y,bx+barW,y+1,0xFF8A6A3A);g.fill(bx,y+barH-1,bx+barW,y+barH,0xFF8A6A3A);
+        g.fill(bx,y,bx+1,y+barH,0xFF8A6A3A);g.fill(bx+barW-1,y,bx+barW,y+barH,0xFF8A6A3A);
+        double from=level<=0?0:MageLevel.xpFor(level),to=level>=max?Math.max(1,xp):MageLevel.xpFor(level+1);
+        float fill=level>=max?1:(float)Math.max(0,Math.min(1,(xp-from)/Math.max(1,to-from)));
+        if(fill>0)g.fill(bx+1,y+1,bx+1+Math.max(1,Math.round((barW-2)*fill)),y+barH-1,0xFF6C63D9);
+        y+=15;
+        UiText.line(g,Component.translatable("book.magicka.mage_page_formula",mageCapacity(level)),px,y,pw,9,.75f,false,MagicUi.INK);y+=11;
+        Component next=mageNext(level);
+        if(next!=null){UiText.line(g,next,px,y,pw,9,.75f,false,MagicUi.INK);y+=11;}
+        UiText.line(g,Component.translatable("book.magicka.mage_page_bonus",level*MagicConfig.LEVEL_CAST_SPEED.get(),level*MagicConfig.LEVEL_DAMAGE.get()),px,y,pw,9,.75f,false,MagicUi.INK);y+=11;
+        var locked=RecipeRegistry.clientRecipes().stream().filter(SpellScrolls::locked).toList();
+        long read=locked.stream().filter(s->SpellScrolls.clientKnown(s.id())).count();
+        UiText.line(g,Component.translatable("book.magicka.scrolls",read,locked.size()),px,y,pw,9,.75f,false,MagicUi.INK);y+=16;
+        UiText.block(g,Component.translatable("book.magicka.mage_page_hint"),px,y,pw,Math.max(0,bottom-y),.75f,false,false,MUTED_INK);
+    }
+    private int mageCapacity(int level){
+        if(!MagicConfig.FORMULA_BY_LEVEL.get() || minecraft.player!=null && minecraft.player.isCreative())return Formula.MAX;
+        return level>=MagicConfig.FIVE_ELEMENTS.get()?5:level>=MagicConfig.FOUR_ELEMENTS.get()?4:3;
+    }
+    private Component mageNext(int level){
+        if(!MagicConfig.FORMULA_BY_LEVEL.get() || minecraft.player!=null && minecraft.player.isCreative())return null;
+        int four=MagicConfig.FOUR_ELEMENTS.get(),five=MagicConfig.FIVE_ELEMENTS.get();
+        if(level<four)return Component.translatable("book.magicka.mage_page_next",4,four);
+        if(level<five)return Component.translatable("book.magicka.mage_page_next",5,five);
+        return null;
+    }
+    private void mageAttributes(GuiGraphics g,int px,int top,int pw,int bottom){
+        int y=top+(int)UiText.block(g,Component.translatable("book.magicka.stats"),px,top,pw,22,1,true,false,MagicUi.INK)+5;
+        var all=MagicStats.Stat.values();int per=(all.length+1)/2,rowH=Math.min(22,Math.max(10,(bottom-y-4)/per)),colW=pw/2;
+        for(int i=0;i<all.length;i++){
+            var stat=all[i];int col=i/per,row=i%per,x=px+col*colW,ry=y+row*rowH,value=MagicNetwork.clientStats[stat.ordinal()];
+            UiText.line(g,Component.translatable("book.magicka.stat."+stat.key()),x+1,ry,colW-46,rowH-2,.75f,false,MagicUi.INK);
+            UiText.line(g,Component.literal(value+"%"),x+colW-42,ry,40,rowH-2,.75f,true,value==MagicStats.DEFAULT?MUTED_INK:0xFF8A3B12);
+        }
     }
     private void guidePage(GuiGraphics g,List<Line> lines,int px,int top,int pw){
         for(int i=0;i<lines.size();i++){
