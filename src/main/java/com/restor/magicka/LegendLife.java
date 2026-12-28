@@ -55,7 +55,7 @@ final class LegendLife {
 
     static void lifeDrain(ServerPlayer p, SpellDefinition s, boolean self) {
         ServerLevel level = p.getLevel();
-        sound(level,p.position(),SoundEvents.WARDEN_HEARTBEAT,1.5f,.8f);
+        sound(level,p.position(),SoundEvents.WARDEN_HEARTBEAT,.55f,.8f);
         SpellRuntime.repeatBeam(p,60,age -> {
             if (self) {
                 if (age % 20 != 0) return;
@@ -64,7 +64,7 @@ final class LegendLife {
                     EffectGraph.entity(p,e,s,s.effects(),heart,false);
                     line(level,e.getBoundingBox().getCenter(),heart,.3,dust(0x9B0E1A,1f));
                 }
-                sound(level,heart,SoundEvents.WARDEN_HEARTBEAT,1f,1.2f);
+                sound(level,heart,SoundEvents.WARDEN_HEARTBEAT,.35f,1.2f);
                 return;
             }
             Vec3 look = p.getLookAngle(), hand = p.getEyePosition().add(look.scale(.7)).add(0,-.3,0);
@@ -78,7 +78,7 @@ final class LegendLife {
                 EffectGraph.stream(p,victim,s,s.effects(),hand,.1,periodic);
                 if (periodic) {
                     EpicMagic.fx(level,ParticleTypes.DAMAGE_INDICATOR,end.x,end.y,end.z,3,.2,.2,.2,.1);
-                    sound(level,hand,SoundEvents.WARDEN_HEARTBEAT,1f,1.4f);
+                    sound(level,hand,SoundEvents.WARDEN_HEARTBEAT,.35f,1.4f);
                 }
             }
         });

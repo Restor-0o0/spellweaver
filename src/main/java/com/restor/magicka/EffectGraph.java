@@ -43,6 +43,7 @@ public final class EffectGraph {
         if (!target.isAlive() || target.isSpectator()) return;
         boolean frozen = MagicStatuses.has(target,MagicStatuses.Status.FROZEN) || MagicStatuses.has(target,MagicStatuses.Status.BRITTLE);
         float damage = executeEntity(caster,target,spell,graph,origin,self,frozen);
+        manaRegen(target,spell);
         if (damage > 0 && canHarm(caster,target)) {
             if (target instanceof Player && (target != caster || !self)) damage *= MagicConfig.PLAYER_DAMAGE.get().floatValue();
             if (target == caster && !self) damage *= MagicConfig.selfHarmScale();
@@ -51,6 +52,11 @@ public final class EffectGraph {
             Conduction.puddle(caster,target,spell,graph,origin);
         }
     }
+    private static void manaRegen(LivingEntity target, SpellDefinition spell) {
+        int life = spell.formula().life();
+        if (life > 0 && target instanceof ServerPlayer player && target.isAlive())
+            MagicStatuses.apply(player, MagicStatuses.Status.MANA_REGENERATING, 140 + 40 * Math.min(3, life), Math.min(5, life));
+    }
     private static final Set<String> STREAM_DAMAGE = Set.of("deal_damage","drain_life","heal");
     public static void stream(ServerPlayer caster, LivingEntity target, SpellDefinition spell, List<JsonObject> graph, Vec3 origin, double fraction, boolean periodic) {
         if (!target.isAlive() || target.isSpectator()) return;
@@ -58,6 +64,7 @@ public final class EffectGraph {
         if (streamed.isEmpty()) return;
         boolean frozen = MagicStatuses.has(target,MagicStatuses.Status.FROZEN) || MagicStatuses.has(target,MagicStatuses.Status.BRITTLE);
         float damage = executeEntity(caster,target,spell,streamed,origin,false,frozen);
+        if (periodic) manaRegen(target,spell);
         if (damage > 0 && canHarm(caster,target)) {
             if (target instanceof Player) damage *= MagicConfig.PLAYER_DAMAGE.get().floatValue();
             if (target == caster) damage *= MagicConfig.selfHarmScale();
@@ -118,7 +125,7 @@ public final class EffectGraph {
                 case "apply_status" -> {
                     String status = text(node,"status","");
                     if (status.equals("withering") && target.isInvertedHealAndHarm()) break;
-                    if (Set.of("regenerating","stone_shell","slow_falling","haste").contains(status) || canHarm(caster,target)) { MagicStatuses.apply(target,status,ticks,strength); MagicGear.status(caster,target,status); }
+                    if (Set.of("regenerating","mana_regenerating","stone_shell","slow_falling","haste").contains(status) || canHarm(caster,target)) { MagicStatuses.apply(target,status,ticks,strength); MagicGear.status(caster,target,status); }
                 }
                 case "apply_effect" -> SupportMagic.effect(caster,target,text(node,"effect",""),ticks,strength);
                 case "thermal_shock" -> {
