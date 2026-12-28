@@ -173,7 +173,7 @@ public final class LegendMagic {
         int rays = 5, charge = 6; double range = 64;
         announce(p,24,"magicka.legend.zoltraak");
         for (int i = 0; i < rays; i++) SpellVfx.attached(p,s.formula(),rayOffset(i,rays),new Vec3(1,0,0),.45,charge+rays*3+4);
-        sound(level,p.getEyePosition(),SoundEvents.BEACON_POWER_SELECT,.8f,1.8f);
+        sound(level,p.getEyePosition(),SoundEvents.BEACON_POWER_SELECT,.35f,1.8f);
         SpellRuntime.repeatBeam(p,charge+rays*3,age -> {
             if (age < charge || (age-charge) % 3 != 0) return;
             Vec3 eye = p.getEyePosition(), look = p.getLookAngle(), from = rayOrigin(p,(age-charge)/3,rays);
@@ -184,8 +184,8 @@ public final class LegendMagic {
             SpellVfx.cue(p,s,SpellVfx.BEAM,from,to,.08,6);
             BeamClash.beam(p,from,to,s.formula());
             for (LivingEntity e : segment(p,from,to,.35)) if (foe(p,e)) { e.damageCooldownTime = 0; EffectGraph.entity(p,e,s,s.effects(),from,false); }
-            sound(level,from,SoundEvents.AMETHYST_BLOCK_RESONATE,.9f,1.9f);
-            sound(level,from,SoundEvents.ILLUSIONER_CAST_SPELL,.6f,1.6f);
+            sound(level,from,SoundEvents.AMETHYST_BLOCK_RESONATE,.28f,1.9f);
+            sound(level,from,SoundEvents.ILLUSIONER_CAST_SPELL,.2f,1.6f);
         });
     }
     private static final Map<UUID,Long> WARDS = new HashMap<>();
@@ -233,14 +233,14 @@ public final class LegendMagic {
                     EpicMagic.fx(level,ParticleTypes.ELECTRIC_SPARK,hand.x+off.x,hand.y+off.y,hand.z+off.z,0,-off.x,-off.y,-off.z,.12);
                 }
                 EpicMagic.fx(level,dust(0x7FE8FF,.4f+age*.05f),hand.x,hand.y,hand.z,2,.08,.08,.08,0);
-                if (age % 4 == 0) sound(level,hand,SoundEvents.AMETHYST_BLOCK_CHIME,1f,.5f+age*.05f);
+                if (age % 4 == 0) sound(level,hand,SoundEvents.AMETHYST_BLOCK_CHIME,.25f,.5f+age*.05f);
                 return;
             }
             int t = age-charge;
             if (t == 0) {
                 announce(p,32,"magicka.legend.kamehameha");
-                sound(level,hand,SoundEvents.WARDEN_SONIC_BOOM,2f,1.3f);
-                sound(level,hand,SoundEvents.BEACON_ACTIVATE,1.5f,1.6f);
+                sound(level,hand,SoundEvents.WARDEN_SONIC_BOOM,.5f,1.3f);
+                sound(level,hand,SoundEvents.BEACON_ACTIVATE,.35f,1.6f);
                 if (self) { p.setDeltaMovement(0,1.7,0); p.syncVelocity = true; MagicStatuses.apply(p,MagicStatuses.Status.SLOW_FALLING,100,1); }
             }
             Vec3 to = reach(p,hand,dir,self ? 14 : 64);
@@ -252,7 +252,7 @@ public final class LegendMagic {
                 if (periodic && e.isAlive()) { e.damageCooldownTime = 0; e.push(dir.x*.6,.15,dir.z*.6); e.syncVelocity = true; }
             }
             if (periodic) EpicMagic.fx(level,ParticleTypes.EXPLOSION,to.x,to.y,to.z,1,.3,.3,.3,0);
-            if (t % 6 == 0) sound(level,hand,SoundEvents.FIRECHARGE_USE,1f,.6f);
+            if (t % 6 == 0) sound(level,hand,SoundEvents.FIRECHARGE_USE,.28f,.6f);
         });
     }
 
