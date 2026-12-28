@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(KeyboardHandler.class)
 public abstract class KeyboardHandlerMixin {
-    @Inject(method = "keyPress", at = @At("HEAD"))
+    @Inject(method = "keyPress", at = @At("TAIL"))
     private void magicka$key(long window, int key, int scancode, int action, int modifiers, CallbackInfo ci) {
         NeoForge.EVENT_BUS.post(new InputEvent.Key(key, scancode, action));
     }
