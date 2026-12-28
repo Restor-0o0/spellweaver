@@ -3,7 +3,7 @@ package com.restor.magicka.client;
 import net.minecraft.client.gui.GuiGraphics;
 
 final class SpellTypeIcons {
-    private static final int[] COLORS={0xFFB49B,0xA4F5B3,0xB9DFFF,0xE7D1AF,0xFFBF78,0x9DDC80,0xF2CF83,0xFFE18B,0xF2CAA0};
+    private static final int[] COLORS={0xFFB49B,0xA4F5B3,0xB9DFFF,0xE7D1AF,0xFFBF78,0x9DDC80,0xF2CF83,0xFFE18B,0xF2CAA0,0x66CCFF};
     private static final String[][] GLYPHS={
         {"..........sss",".........ssss","........ssss.",".......ssss..","......ssss...","..m..ssss....","...mssss.....","....msm......","...wwmmm.....","..ww...m.....",".ww..........","ww..........."},
         {"....ggggg....","....ghhhg....","....ghhhg....","....ghhhg....","ggggghhhggggg","ghhhhhhhhhhhg","ghhhhhhhhhhhg","ggggghhhggggg","....ghhhg....","....ghhhg....","....ghhhg....","....ggggg...."},
@@ -13,7 +13,8 @@ final class SpellTypeIcons {
         {"ggggg...ggggg","gegeg...gegeg","ggggg...ggggg",".ggg.....ggg.","gtttgg.gtttgg","gtttg..gtttg.",".ttt....ttt..",".ppp....ppp..",".p.p....p.p..",".p.p....p.p..",".eee....eee.."},
         {"....mmm....","...m...m...","...mmmmm...","..mmmmmmm..",".m.yyyyy.m.",".m.yyoyy.m.",".m.yoooy.m.",".m.yyyyy.m.","..mmmmmmm..",".mmmmmmmmm.","..mmmmmmm.."},
         {".mmmmmmmmm...",".mtttttttm...",".mtsshsttm...",".mtsyssttm...",".mtsyssttm...",".mtsyssttm...",".mttsstttm...","..mtttttm....","...mtttm.....","....mtm......",".....m......."},
-        {"..sssssss..",".ssmmwmmss.",".s...w...s.",".....w.....",".....w.....",".....w.....",".....w.....",".....w.....",".....w.....",".....w.....",".....w....."}
+        {"..sssssss..",".ssmmwmmss.",".s...w...s.",".....w.....",".....w.....",".....w.....",".....w.....",".....w.....",".....w.....",".....w.....",".....w....."},
+        {"....sssss....","...sxxxxxs...","..sxxhhxxxs..",".sxxhhhhxxxs.",".sxhhhhhhhxs.",".sxhhhhhhhxs.",".sxxhhhhxxxs.","..sxxhhxxxs..","...sxxxxxs...","....sssss...."}
     };
     static void draw(GuiGraphics g,int type,int x,int y,int width,int height){
         String[] glyph=GLYPHS[type];

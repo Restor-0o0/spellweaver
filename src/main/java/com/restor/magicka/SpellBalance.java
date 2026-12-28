@@ -65,6 +65,13 @@ public final class SpellBalance {
         if(BalanceConfig.strain() && s.strain+plan.strainRate()/20>BalanceConfig.STRAIN_MAX.get()+1e-7){reject(p,"balance.magicka.too_much_strain");return false;}
         consume(s,plan.manaRate()/20,plan.strainRate()/20,now);save(p,s);return true;
     }
+    public static void restoreMana(ServerPlayer p,double amount) {
+        if (amount <= 0 || !BalanceConfig.mana() || bypass(p)) return;
+        var s = state(p); long now = now(p); s.advance(now, CastingServer.snapshot(p).channeling());
+        double max = BalanceConfig.MANA_MAX.get();
+        if (s.mana >= max - 1e-7) return;
+        s.mana = Math.min(max, s.mana + amount); save(p, s); sync(p);
+    }
     static boolean convertHealthToMana(ServerPlayer p) {
         if (bypass(p)) return false;
         if (!BalanceConfig.mana()) { reject(p,"balance.magicka.mana_disabled"); return false; }

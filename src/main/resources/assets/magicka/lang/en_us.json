@@ -2803,5 +2803,17 @@
   "spell.magicka.mana_bread.self_brief": "Conjures 2 Mana Bread loaves into your inventory.",
   "command.magicka.spells.ok": "Spell table OK: %s spells match code",
   "command.magicka.spells.failed": "Spell table mismatch: %s problem(s)",
-  "command.magicka.spells.none": "No spells match %s"
+  "command.magicka.spells.none": "No spells match %s",
+  "book.magicka.tag.mana": "Mana",
+  "effect.magicka.status_mana_regenerating": "Mana Regeneration",
+  "book.magicka.mage_tip": "Mage",
+  "book.magicka.mage_page_title": "Mage Path",
+  "book.magicka.mage_page_disabled": "Mage levels are disabled",
+  "book.magicka.mage_page_level": "Level %s of %s",
+  "book.magicka.mage_page_xp": "Experience: %s / %s",
+  "book.magicka.mage_page_xp_max": "Experience: %s (max)",
+  "book.magicka.mage_page_formula": "Formula length: up to %s elements",
+  "book.magicka.mage_page_next": "Unlocks: %s elements at level %s",
+  "book.magicka.mage_page_bonus": "Bonuses: +%s%% cast speed, +%s%% spell damage",
+  "book.magicka.mage_page_hint": "Mage experience comes from casting spells, defeating hostile mobs with magic and reading scrolls. Life magic also restores mana over time."
 }
