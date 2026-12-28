@@ -10,11 +10,11 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.Potion;
 import net.minecraft.world.item.alchemy.Potions;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import com.restor.magicka.compat.event.SubscribeEvent;
+import com.restor.magicka.compat.event.MobEffectEvent;
+import com.restor.magicka.compat.event.PlayerTickEvent;
+import com.restor.magicka.compat.registry.DeferredHolder;
+import com.restor.magicka.compat.registry.DeferredRegister;
 import java.util.*;
 
 public final class MagicPotions {
@@ -88,7 +88,7 @@ public final class MagicPotions {
         if (event.getEntity() instanceof ServerPlayer player && DIRTY.remove(player.getUUID())) MagicStats.invalidate(player);
     }
 
-    @SubscribeEvent public void brewing(net.neoforged.neoforge.event.brewing.RegisterBrewingRecipesEvent event) {
+    @SubscribeEvent public void brewing(com.restor.magicka.compat.event.RegisterBrewingRecipesEvent event) {
         var reagents = Map.<String, net.minecraft.world.item.Item>of("fire_ward", Items.MAGMA_BLOCK, "cold_ward", Items.PACKED_ICE, "lightning_ward", net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.withDefaultNamespace("lightning_rod")),
                 "arcane_ward", Items.AMETHYST_SHARD, "death_ward", Items.BONE_BLOCK, "swift_casting", Items.GLOW_INK_SAC, "spell_focus", Items.LAPIS_LAZULI);
         reagents.forEach((name, reagent) -> {

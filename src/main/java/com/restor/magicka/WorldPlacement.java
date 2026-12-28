@@ -9,9 +9,9 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.common.util.BlockSnapshot;
-import net.neoforged.neoforge.event.level.BlockEvent;
+import com.restor.magicka.compat.NeoForge;
+import com.restor.magicka.compat.BlockSnapshot;
+import com.restor.magicka.compat.event.BlockEvent;
 
 public final class WorldPlacement {
     static boolean allowed(ServerPlayer player, BlockPos pos) {
@@ -78,7 +78,7 @@ public final class WorldPlacement {
         if (!MagicConfig.TERRAIN_DAMAGE.get() || !allowed(player, pos)) return false;
         var world = (net.minecraft.server.level.ServerLevel)player.level();
         if (!(world.getBlockState(pos).getBlock() instanceof MagicBlocks.TemporaryBlock)) return false;
-        if (NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.level.block.BreakBlockEvent(world, pos, world.getBlockState(pos), player)).isCanceled()) return false;
+        if (NeoForge.EVENT_BUS.post(new com.restor.magicka.compat.event.BlockEvent.BreakEvent(world, pos, world.getBlockState(pos), player)).isCanceled()) return false;
         return world.removeBlock(pos, false);
     }
 }

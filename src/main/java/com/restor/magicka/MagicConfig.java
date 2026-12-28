@@ -1,6 +1,6 @@
 package com.restor.magicka;
 
-import net.neoforged.neoforge.common.ModConfigSpec;
+import com.restor.magicka.compat.config.ModConfigSpec;
 
 public final class MagicConfig {
     public static final double PLAYER_KNOCKBACK = 1.6;
@@ -54,7 +54,7 @@ public final class MagicConfig {
     public static final ModConfigSpec.IntValue LEVEL_CAST_SPEED = B.comment("Cast speed per mage level, in percent").defineInRange("castSpeedPerLevel", 1, 0, 10);
     public static final ModConfigSpec.IntValue LEVEL_DAMAGE = B.comment("Spell damage per mage level, in percent").defineInRange("damagePerLevel", 1, 0, 10);
     public static final ModConfigSpec SPEC = B.build();
-    public enum SelfHarm implements net.neoforged.neoforge.common.TranslatableEnum {
+    public enum SelfHarm implements com.restor.magicka.compat.TranslatableEnum {
         FULL, SCALED, OFF;
         @Override public net.minecraft.network.chat.Component getTranslatedName() { return net.minecraft.network.chat.Component.translatable("magicka.configuration.selfHarm."+name().toLowerCase(java.util.Locale.ROOT)); }
     }

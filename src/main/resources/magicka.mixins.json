@@ -1,0 +1,28 @@
+{
+  "required": true,
+  "package": "com.restor.magicka.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "AnvilMenuMixin",
+    "EntityDataMixin",
+    "EntityTickMixin",
+    "GrindstoneMenuMixin",
+    "ItemCombinerMenuAccessor",
+    "LivingEntityMixin",
+    "LootTableMixin",
+    "MobMixin",
+    "ServerLevelMixin",
+    "ServerPlayerMixin"
+  ],
+  "client": [
+    "ItemInHandRendererMixin",
+    "KeyboardHandlerMixin",
+    "LocalPlayerMixin",
+    "MinecraftMixin",
+    "MouseHandlerMixin",
+    "PlayerRendererMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

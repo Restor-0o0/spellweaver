@@ -9,7 +9,7 @@ import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.neoforged.neoforge.common.ModConfigSpec;
+import com.restor.magicka.compat.config.ModConfigSpec;
 import java.util.LinkedHashMap;
 import java.util.Map;
 

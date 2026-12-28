@@ -4,9 +4,9 @@ import com.google.gson.*;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.restor.magicka.compat.event.SubscribeEvent;
+import com.restor.magicka.compat.event.PlayerEvent;
+import com.restor.magicka.compat.network.PacketDistributor;
 import java.util.*;
 
 public final class MagicStats {
@@ -26,18 +26,18 @@ public final class MagicStats {
 
     public static int[] defaults(){int[] v=new int[COUNT];Arrays.fill(v,DEFAULT);return v;}
     public static int[] get(Player player){
-        int[] values=defaults();CompoundTag tag=player.getPersistentData().getCompoundOrEmpty(TAG);
+        int[] values=defaults();CompoundTag tag=com.restor.magicka.compat.PersistentData.of(player).getCompoundOrEmpty(TAG);
         for(Stat s:Stat.values())if(tag.contains(s.key()))values[s.ordinal()]=s.clamp(tag.getIntOr(s.key(), 0));
         return values;
     }
     public static void set(ServerPlayer player,int index,int value){
         if(index<0 || index>=COUNT)return;
-        Stat stat=Stat.values()[index];var data=player.getPersistentData();CompoundTag tag=data.getCompoundOrEmpty(TAG);
+        Stat stat=Stat.values()[index];var data=com.restor.magicka.compat.PersistentData.of(player);CompoundTag tag=data.getCompoundOrEmpty(TAG);
         tag.putInt(stat.key(),stat.clamp(value));
         data.put(TAG,tag);CACHE.remove(player.getUUID());sync(player);
     }
     public static double power(Player player,Stat stat){return MagicGear.total(player)[stat.ordinal()]/100.0;}
-    public static void reset(ServerPlayer player){player.getPersistentData().remove(TAG);CACHE.remove(player.getUUID());sync(player);}
+    public static void reset(ServerPlayer player){com.restor.magicka.compat.PersistentData.of(player).remove(TAG);CACHE.remove(player.getUUID());sync(player);}
     public static void invalidate(ServerPlayer player){CACHE.remove(player.getUUID());sync(player);}
     static void clearCache(){CACHE.clear();}
     public static void sync(ServerPlayer player){PacketDistributor.sendToPlayer(player,new MagicNetwork.Stats(get(player),MagicGear.deltas(player)));}
@@ -153,8 +153,8 @@ public final class MagicStats {
     @SubscribeEvent public void respawn(PlayerEvent.PlayerRespawnEvent event){if(event.getEntity() instanceof ServerPlayer p)sync(p);}
     @SubscribeEvent public void logout(PlayerEvent.PlayerLoggedOutEvent event){CACHE.remove(event.getEntity().getUUID());}
     @SubscribeEvent public void clone(PlayerEvent.Clone event){
-        var tag=event.getOriginal().getPersistentData().getCompoundOrEmpty(TAG);
-        if(!tag.isEmpty())event.getEntity().getPersistentData().put(TAG,tag.copy());
+        var tag=com.restor.magicka.compat.PersistentData.of(event.getOriginal()).getCompoundOrEmpty(TAG);
+        if(!tag.isEmpty())com.restor.magicka.compat.PersistentData.of(event.getEntity()).put(TAG,tag.copy());
         CACHE.remove(event.getEntity().getUUID());
     }
     public MagicStats() {}

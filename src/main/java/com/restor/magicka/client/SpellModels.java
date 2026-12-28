@@ -27,6 +27,7 @@ import java.util.*;
 
 /** Per-spell scenery built from vanilla block models and textures, so every named zone reads at a glance. */
 final class SpellModels {
+    private static final net.minecraft.client.renderer.block.BlockModelResolver MODEL_RESOLVER = new net.minecraft.client.renderer.block.BlockModelResolver(net.minecraft.client.Minecraft.getInstance().getModelManager());
     static boolean handles(int kind){return kind>=SpellVfx.GEYSER && kind<=SpellVfx.EMBERFALL;}
     static boolean merges(int kind){return handles(kind) && kind!=SpellVfx.LANCE && kind!=SpellVfx.CHAINS;}
 
@@ -397,8 +398,8 @@ final class SpellModels {
     private static void piece(Minecraft mc,PoseStack pose,SubmitNodeCollector collector,BlockState state,double x,double y,double z,double sx,double sy,double sz,int light){
         pose.pushPose();pose.translate(x,y,z);pose.scale((float)sx,(float)sy,(float)sz);pose.translate(-.5,0,-.5);
         var renderState=new BlockModelRenderState();
-        mc.getBlockModelResolver().update(renderState,state,BlockDisplayContext.create());
-        renderState.submitMultiLayer(pose,collector,light,OverlayTexture.NO_OVERLAY,0);
+        MODEL_RESOLVER.update(renderState,state,BlockDisplayContext.create());
+        renderState.submit(pose,collector,light,OverlayTexture.NO_OVERLAY,0);
         pose.popPose();
     }
     private SpellModels(){}
