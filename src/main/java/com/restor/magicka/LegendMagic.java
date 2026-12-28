@@ -306,7 +306,7 @@ public final class LegendMagic {
                     new Vec3(1, 0, 0),
                     .45,
                     charge + rays * 3 + 4);
-        sound(level, p.getEyePosition(), SoundEvents.BEACON_POWER_SELECT, .8f, 1.8f);
+        sound(level, p.getEyePosition(), SoundEvents.BEACON_POWER_SELECT, .35f, 1.8f);
         SpellRuntime.repeatBeam(
                 p,
                 charge + rays * 3,
@@ -330,8 +330,8 @@ public final class LegendMagic {
                             e.invulnerableTime = 0;
                             EffectGraph.entity(p, e, s, s.effects(), from, false);
                         }
-                    sound(level, from, SoundEvents.AMETHYST_BLOCK_RESONATE, .9f, 1.9f);
-                    sound(level, from, SoundEvents.ILLUSIONER_CAST_SPELL, .6f, 1.6f);
+                    sound(level, from, SoundEvents.AMETHYST_BLOCK_RESONATE, .28f, 1.9f);
+                    sound(level, from, SoundEvents.ILLUSIONER_CAST_SPELL, .2f, 1.6f);
                 });
     }
 
@@ -443,19 +443,14 @@ public final class LegendMagic {
                                 .08,
                                 0);
                         if (age % 4 == 0)
-                            sound(
-                                    level,
-                                    hand,
-                                    SoundEvents.AMETHYST_BLOCK_CHIME,
-                                    1f,
-                                    .5f + age * .05f);
+                            sound(level, hand, SoundEvents.AMETHYST_BLOCK_CHIME, .25f, .5f + age * .05f);
                         return;
                     }
                     int t = age - charge;
                     if (t == 0) {
                         announce(p, 32, "magicka.legend.kamehameha");
-                        sound(level, hand, SoundEvents.WARDEN_SONIC_BOOM, 2f, 1.3f);
-                        sound(level, hand, SoundEvents.BEACON_ACTIVATE, 1.5f, 1.6f);
+                        sound(level, hand, SoundEvents.WARDEN_SONIC_BOOM, .5f, 1.3f);
+                        sound(level, hand, SoundEvents.BEACON_ACTIVATE, .35f, 1.6f);
                         if (self) {
                             p.setDeltaMovement(0, 1.7, 0);
                             p.hurtMarked = true;
@@ -477,7 +472,7 @@ public final class LegendMagic {
                     if (periodic)
                         EpicMagic.fx(
                                 level, ParticleTypes.EXPLOSION, to.x, to.y, to.z, 1, .3, .3, .3, 0);
-                    if (t % 6 == 0) sound(level, hand, SoundEvents.FIRECHARGE_USE, 1f, .6f);
+                    if (t % 6 == 0) sound(level, hand, SoundEvents.FIRECHARGE_USE, .28f, .6f);
                 });
     }
 

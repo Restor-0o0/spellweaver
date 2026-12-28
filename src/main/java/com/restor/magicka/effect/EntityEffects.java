@@ -161,7 +161,7 @@ public final class EntityEffects {
 
     private static final class ApplyStatus implements Effect {
         private static final Set<String> SUPPORTIVE =
-                Set.of("regenerating", "stone_shell", "slow_falling", "haste");
+                Set.of("regenerating", "mana_regenerating", "stone_shell", "slow_falling", "haste");
 
         public String type() {
             return "apply_status";

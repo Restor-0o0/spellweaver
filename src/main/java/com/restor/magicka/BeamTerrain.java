@@ -72,7 +72,10 @@ public final class BeamTerrain {
         if (trail) trail(p, level, f, point);
         if (f.death() > 0)
             apply(level, p, point, 1, 6, (pos, state) -> decay(level, p, pos, state));
-        if (f.life() > 0 && complete) life(level, p, point);
+        if (f.life() > 0) {
+            if (complete) life(level, p, point);
+            else apply(level, p, point, 1, 2, (pos, state) -> grow(level, p, pos, state));
+        }
         if (f.water() > 0) {
             apply(level, p, point, 1, 12, (pos, state) -> quench(level, p, pos, state));
             if (complete) hydrate(level, p, point);
@@ -99,6 +102,8 @@ public final class BeamTerrain {
             if (!level.hasChunkAt(BlockPos.containing(sample))) continue;
             if (f.death() > 0)
                 apply(level, p, sample, 1, 2, (pos, state) -> decay(level, p, pos, state));
+            if (f.life() > 0)
+                apply(level, p, sample, 1, 1, (pos, state) -> grow(level, p, pos, state));
             if (f.water() > 0)
                 apply(level, p, sample, 1, 2, (pos, state) -> quench(level, p, pos, state));
             if (f.cold() > 0 || f.ice() > 0)

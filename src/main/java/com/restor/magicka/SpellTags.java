@@ -43,6 +43,7 @@ public final class SpellTags {
                 || has(spell, "summon_undead")
                 || has(spell, "raise_dead")) tags.add("summon");
         if (has(spell, "mine_blocks")) tags.add("mining");
+        if (spell.formula().life() > 0) tags.add("mana");
         if (source.contains("DEF")
                 || spell.selfEffects().stream()
                         .anyMatch(

@@ -255,6 +255,18 @@ public final class SpellBalance {
         return true;
     }
 
+    public static void restoreMana(ServerPlayer p, double amount) {
+        if (amount <= 0 || !BalanceConfig.mana() || bypass(p)) return;
+        var s = state(p);
+        long now = now(p);
+        s.advance(now, CastingServer.snapshot(p).channeling());
+        double max = BalanceConfig.MANA_MAX.get();
+        if (s.mana >= max - 1e-7) return;
+        s.mana = Math.min(max, s.mana + amount);
+        save(p, s);
+        sync(p);
+    }
+
     public static boolean convertHealthToMana(ServerPlayer p) {
         if (bypass(p)) return false;
         if (!BalanceConfig.mana()) {

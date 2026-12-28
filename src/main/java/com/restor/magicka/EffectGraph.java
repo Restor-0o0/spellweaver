@@ -90,6 +90,7 @@ public final class EffectGraph {
                 MagicStatuses.has(target, MagicStatuses.Status.FROZEN)
                         || MagicStatuses.has(target, MagicStatuses.Status.BRITTLE);
         float damage = executeEntity(caster, target, spell, graph, origin, self, frozen);
+        manaRegen(target, spell);
         if (damage > 0 && canHarm(caster, target)) {
             if (target instanceof Player && (target != caster || !self))
                 damage *= MagicConfig.PLAYER_DAMAGE.get().floatValue();
@@ -106,6 +107,16 @@ public final class EffectGraph {
             if (!target.isAlive()) DeathFx.play(target, spell.formula());
             Conduction.puddle(caster, target, spell, graph, origin);
         }
+    }
+
+    private static void manaRegen(LivingEntity target, SpellDefinition spell) {
+        int life = spell.formula().life();
+        if (life > 0 && target instanceof ServerPlayer player && target.isAlive())
+            MagicStatuses.apply(
+                    player,
+                    MagicStatuses.Status.MANA_REGENERATING,
+                    140 + 40 * Math.min(3, life),
+                    Math.min(5, life));
     }
 
     private static final Set<String> STREAM_DAMAGE = Set.of("deal_damage", "drain_life", "heal");
@@ -125,6 +136,7 @@ public final class EffectGraph {
                 MagicStatuses.has(target, MagicStatuses.Status.FROZEN)
                         || MagicStatuses.has(target, MagicStatuses.Status.BRITTLE);
         float damage = executeEntity(caster, target, spell, streamed, origin, false, frozen);
+        if (periodic) manaRegen(target, spell);
         if (damage > 0 && canHarm(caster, target)) {
             if (target instanceof Player) damage *= MagicConfig.PLAYER_DAMAGE.get().floatValue();
             if (target == caster) damage *= MagicConfig.selfHarmScale();
