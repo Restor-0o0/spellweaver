@@ -1,6 +1,6 @@
 package com.restor.magicka;
 
-import net.minecraftforge.event.TickEvent;
+import com.restor.magicka.compat.event.TickEvent;
 import net.minecraft.util.Mth;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -18,11 +18,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.event.entity.EntityJoinLevelEvent;
-import net.minecraftforge.event.entity.living.*;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.event.server.ServerStoppedEvent;
+import com.restor.magicka.compat.event.SubscribeEvent;
+import com.restor.magicka.compat.event.EntityJoinLevelEvent;
+import com.restor.magicka.compat.event.*;
+import com.restor.magicka.compat.event.PlayerEvent;
+import com.restor.magicka.compat.event.ServerStoppedEvent;
 import java.util.*;
 
 /** Temporary undead servants: bound to one caster, never saved, never dropping loot. */

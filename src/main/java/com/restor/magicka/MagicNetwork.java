@@ -5,16 +5,17 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
-import net.minecraftforge.network.NetworkDirection;
-import net.minecraftforge.network.NetworkEvent;
-import net.minecraftforge.network.NetworkRegistry;
-import net.minecraftforge.network.PacketDistributor;
-import net.minecraftforge.network.simple.SimpleChannel;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
+import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
-import java.util.function.Supplier;
 
 public final class MagicNetwork {
     public record SettingsUpdate(int request,String json) implements Packet {
@@ -121,6 +122,44 @@ public final class MagicNetwork {
     }
     /** Contains no client classes, so the payload handler is safe on dedicated servers. */
     public static State clientState = new State(false, 0, 0, 0, 0, 0, false, false);
+    public interface Packet {}
+    public record Codec<T>(BiConsumer<FriendlyByteBuf,T> writer, Function<FriendlyByteBuf,T> reader) {
+        public static <T> Codec<T> of(BiConsumer<FriendlyByteBuf,T> writer, Function<FriendlyByteBuf,T> reader) { return new Codec<>(writer,reader); }
+    }
+    private static final ResourceLocation CHANNEL = new ResourceLocation(Magicka.ID, "main");
+    private static final Map<Class<?>, Entry<?>> BY_CLASS = new HashMap<>();
+    private static final Map<Integer, Entry<?>> BY_ID = new HashMap<>();
+    private static int nextId;
+    private record Entry<T>(int id, Codec<T> codec, Consumer<T> client, BiConsumer<T, ServerPlayer> server) {}
+    private static <T extends Packet> void toClient(Class<T> type, Codec<T> codec, Consumer<T> handler) {
+        Entry<T> entry = new Entry<>(nextId++, codec, handler, null);
+        BY_CLASS.put(type, entry);
+        BY_ID.put(entry.id, entry);
+    }
+    private static <T extends Packet> void toServer(Class<T> type, Codec<T> codec, BiConsumer<T, ServerPlayer> handler) {
+        Entry<T> entry = new Entry<>(nextId++, codec, null, handler);
+        BY_CLASS.put(type, entry);
+        BY_ID.put(entry.id, entry);
+    }
+    private static FriendlyByteBuf encode(Packet packet) {
+        Entry<?> entry = BY_CLASS.get(packet.getClass());
+        if (entry == null) throw new IllegalArgumentException("Unknown packet " + packet.getClass());
+        return encode(entry, packet);
+    }
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static FriendlyByteBuf encode(Entry entry, Packet packet) {
+        FriendlyByteBuf buf = PacketByteBufs.create();
+        buf.writeVarInt(entry.id);
+        entry.codec.writer().accept(buf, packet);
+        return buf;
+    }
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static <T> T decode(FriendlyByteBuf buf) {
+        int id = buf.readVarInt();
+        Entry entry = BY_ID.get(id);
+        if (entry == null) throw new IllegalArgumentException("Unknown packet id " + id);
+        return (T) entry.codec.reader().apply(buf);
+    }
     public static void register() {
         toServer(SettingsUpdate.class,SettingsUpdate.CODEC,(packet,player)->SettingsData.apply(player,packet));
         toClient(SettingsResult.class,SettingsResult.CODEC,packet->settingsReceiver.accept(packet));
@@ -151,36 +190,55 @@ public final class MagicNetwork {
             if(catalogBuffer.size()>RecipeRegistry.CATALOG_SIZE+256)throw new IllegalArgumentException("Catalog too large");
             if(packet.last){RecipeRegistry.acceptClient(catalogBuffer);catalogBuffer.clear();}
         });
+        ServerPlayNetworking.registerGlobalReceiver(CHANNEL, (server, player, handler, buf, responseSender) -> {
+            int id = buf.readVarInt();
+            Entry<?> entry = BY_ID.get(id);
+            if (entry == null || entry.server == null) return;
+            Object packet = entry.codec.reader().apply(buf);
+            server.execute(() -> {
+                @SuppressWarnings("unchecked")
+                Entry<Object> typed = (Entry<Object>) entry;
+                typed.server.accept(packet, player);
+            });
+        });
+    }
+    public static final class ClientReceivers {
+        public static void register() {
+            ClientPlayNetworking.registerGlobalReceiver(CHANNEL, (client, handler, buf, responseSender) -> {
+                int id = buf.readVarInt();
+                Entry<?> entry = BY_ID.get(id);
+                if (entry == null || entry.client == null) return;
+                Object packet = entry.codec.reader().apply(buf);
+                client.execute(() -> {
+                    @SuppressWarnings("unchecked")
+                    Entry<Object> typed = (Entry<Object>) entry;
+                    typed.client.accept(packet);
+                });
+            });
+        }
     }
     private static void acceptConfig(Config packet) {
-        if (net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer() != null) return;
-        var config = net.minecraftforge.fml.config.ConfigTracker.INSTANCE.fileMap().get(packet.file);
-        if (config != null) config.acceptSyncedConfig(packet.data);
+        if (Magicka.server() != null) return;
+        SettingsData.receiveSyncedConfig(packet.file, packet.data);
     }
     public static void sendConfig(net.minecraft.server.MinecraftServer server, String file) {
-        var config = net.minecraftforge.fml.config.ConfigTracker.INSTANCE.fileMap().get(file);
-        if (config == null) return;
-        try {
-            byte[] data = java.nio.file.Files.readAllBytes(config.getFullPath());
-            CHANNEL.send(PacketDistributor.ALL.noArg(), new Config(file, data));
-        } catch (java.io.IOException ignored) {}
+        if (server == null) return;
+        var spec = file.equals("spellweaver-server.toml") ? MagicConfig.SPEC
+                : file.equals("spellweaver-balance.toml") ? BalanceConfig.SPEC : null;
+        if (spec == null) return;
+        byte[] data = spec.serialize().getBytes(StandardCharsets.UTF_8);
+        for (ServerPlayer player : server.getPlayerList().getPlayers())
+            sendToPlayer(player, new Config(file, data));
     }
-    public interface Packet {}
-    public record Codec<T>(BiConsumer<FriendlyByteBuf,T> writer, Function<FriendlyByteBuf,T> reader) {
-        public static <T> Codec<T> of(BiConsumer<FriendlyByteBuf,T> writer, Function<FriendlyByteBuf,T> reader) { return new Codec<>(writer,reader); }
+    public static void sendToPlayer(ServerPlayer player, Packet packet) {
+        ServerPlayNetworking.send(player, CHANNEL, encode(packet));
     }
-    private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(new ResourceLocation(Magicka.ID,"main"),()->"14","14"::equals,"14"::equals);
-    private static int nextId;
-    private static <T extends Packet> void toClient(Class<T> type, Codec<T> codec, Consumer<T> handler) {
-        CHANNEL.messageBuilder(type,nextId++,NetworkDirection.PLAY_TO_CLIENT).encoder((T v,FriendlyByteBuf b)->codec.writer().accept(b,v)).decoder(codec.reader())
-                .consumerMainThread((T v,Supplier<NetworkEvent.Context> c)->handler.accept(v)).add();
+    public static void sendToPlayersTrackingEntityAndSelf(Entity entity, Packet packet) {
+        for (ServerPlayer player : PlayerLookup.tracking(entity)) sendToPlayer(player, packet);
+        if (entity instanceof ServerPlayer self) sendToPlayer(self, packet);
     }
-    private static <T extends Packet> void toServer(Class<T> type, Codec<T> codec, BiConsumer<T,ServerPlayer> handler) {
-        CHANNEL.messageBuilder(type,nextId++,NetworkDirection.PLAY_TO_SERVER).encoder((T v,FriendlyByteBuf b)->codec.writer().accept(b,v)).decoder(codec.reader())
-                .consumerMainThread((T v,Supplier<NetworkEvent.Context> c)->{ServerPlayer player=c.get().getSender();if(player!=null)handler.accept(v,player);}).add();
+    public static void sendToServer(Packet packet) {
+        ClientPlayNetworking.send(CHANNEL, encode(packet));
     }
-    public static void sendToPlayer(ServerPlayer player, Packet packet) { CHANNEL.send(PacketDistributor.PLAYER.with(()->player),packet); }
-    public static void sendToPlayersTrackingEntityAndSelf(Entity entity, Packet packet) { CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(()->entity),packet); }
-    public static void sendToServer(Packet packet) { CHANNEL.sendToServer(packet); }
     private MagicNetwork() {}
 }

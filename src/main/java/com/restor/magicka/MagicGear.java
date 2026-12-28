@@ -1,7 +1,7 @@
 package com.restor.magicka;
 
 import net.minecraft.util.Mth;
-import net.minecraftforge.event.TickEvent;
+import com.restor.magicka.compat.event.TickEvent;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.minecraft.core.Holder;
@@ -21,13 +21,13 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.event.AnvilUpdateEvent;
-import net.minecraftforge.event.GrindstoneEvent;
-import net.minecraftforge.event.entity.living.LivingEquipmentChangeEvent;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.event.TickEvent;
+import com.restor.magicka.compat.event.SubscribeEvent;
+import com.restor.magicka.compat.event.AnvilUpdateEvent;
+import com.restor.magicka.compat.event.GrindstoneEvent;
+import com.restor.magicka.compat.event.LivingEquipmentChangeEvent;
+import com.restor.magicka.compat.event.LivingHurtEvent;
+import com.restor.magicka.compat.event.PlayerEvent;
+import com.restor.magicka.compat.event.TickEvent;
 import java.util.*;
 
 public final class MagicGear {
@@ -74,7 +74,7 @@ public final class MagicGear {
         public Loadout(Player owner) {
             super(MENU_SIZE);
             this.owner = owner;
-            CompoundTag tag = owner.getPersistentData().getCompound(TAG);
+            CompoundTag tag = com.restor.magicka.compat.PersistentData.of(owner).getCompound(TAG);
             for (Slot slot : Slot.values()) if (tag.contains(slot.key()))
                 setItem(slot.ordinal(), parse(owner, tag.getCompound(slot.key())));
             for (int i = 0; i < BELT; i++) if (tag.contains(beltKey(i)))
@@ -102,7 +102,7 @@ public final class MagicGear {
             ItemStack stack = loadout.getItem(SLOTS + i);
             if (!stack.isEmpty()) tag.put(beltKey(i), encode(player, stack));
         }
-        player.getPersistentData().put(TAG, tag);
+        com.restor.magicka.compat.PersistentData.of(player).put(TAG, tag);
         if (player instanceof ServerPlayer server) {
             invalidate(server);
             PotionBelt.sync(server);
@@ -120,19 +120,19 @@ public final class MagicGear {
     }
 
     public static ItemStack belt(Player player, int index) {
-        CompoundTag tag = player.getPersistentData().getCompound(TAG);
+        CompoundTag tag = com.restor.magicka.compat.PersistentData.of(player).getCompound(TAG);
         return index >= 0 && index < BELT && tag.contains(beltKey(index)) ? parse(player, tag.getCompound(beltKey(index))) : ItemStack.EMPTY;
     }
 
     public static void setBelt(ServerPlayer player, int index, ItemStack stack) {
-        CompoundTag tag = player.getPersistentData().getCompound(TAG);
+        CompoundTag tag = com.restor.magicka.compat.PersistentData.of(player).getCompound(TAG);
         if (stack.isEmpty()) tag.remove(beltKey(index)); else tag.put(beltKey(index), encode(player, stack));
-        player.getPersistentData().put(TAG, tag);
+        com.restor.magicka.compat.PersistentData.of(player).put(TAG, tag);
         PotionBelt.sync(player);
     }
 
     public static ItemStack item(Player player, Slot slot) {
-        CompoundTag tag = player.getPersistentData().getCompound(TAG);
+        CompoundTag tag = com.restor.magicka.compat.PersistentData.of(player).getCompound(TAG);
         return tag.contains(slot.key())
                 ? ItemStack.of(tag.getCompound(slot.key()))
                 : ItemStack.EMPTY;
@@ -400,7 +400,7 @@ public final class MagicGear {
         return null;
     }
 
-    @SubscribeEvent public void kill(net.minecraftforge.event.entity.living.LivingDeathEvent event) {
+    @SubscribeEvent public void kill(com.restor.magicka.compat.event.LivingDeathEvent event) {
         if (!(event.getSource().getEntity() instanceof ServerPlayer player) || event.getEntity() == player || !has(player, Trait.QUICKENING)) return;
         if (QUICKENED.add(player.getUUID())) MagicStats.invalidate(player);
     }
@@ -439,8 +439,8 @@ public final class MagicGear {
         event.setXp(0);
     }
     @SubscribeEvent public void clone(PlayerEvent.Clone event) {
-        CompoundTag tag = event.getOriginal().getPersistentData().getCompound(TAG);
-        if (!tag.isEmpty()) event.getEntity().getPersistentData().put(TAG, tag.copy());
+        CompoundTag tag = com.restor.magicka.compat.PersistentData.of(event.getOriginal()).getCompound(TAG);
+        if (!tag.isEmpty()) com.restor.magicka.compat.PersistentData.of(event.getEntity()).put(TAG, tag.copy());
         PROFILES.remove(event.getEntity().getUUID());
         REVISIONS.merge(event.getEntity().getUUID(), 1, Integer::sum);
     }

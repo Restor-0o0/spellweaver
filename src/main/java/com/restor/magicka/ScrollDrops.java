@@ -11,9 +11,9 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.common.Tags;
-import net.minecraftforge.event.entity.living.LivingDropsEvent;
+import com.restor.magicka.compat.event.SubscribeEvent;
+import com.restor.magicka.compat.Tags;
+import com.restor.magicka.compat.event.LivingDropsEvent;
 import java.util.*;
 
 public final class ScrollDrops {

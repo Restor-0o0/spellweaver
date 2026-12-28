@@ -8,10 +8,10 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
+import com.restor.magicka.compat.event.SubscribeEvent;
+import net.fabricmc.fabric.api.entity.FakePlayer;
+import com.restor.magicka.compat.event.LivingDeathEvent;
+import com.restor.magicka.compat.event.PlayerEvent;
 
 public final class MageLevel {
     private static final String TAG = "magicka_mage_xp";
@@ -25,7 +25,7 @@ public final class MageLevel {
         return level;
     }
 
-    public static int xp(Player player) { return player.getPersistentData().getInt(TAG); }
+    public static int xp(Player player) { return com.restor.magicka.compat.PersistentData.of(player).getInt(TAG); }
     public static int level(Player player) { return MagicConfig.MAGE_LEVELS.get() ? level(xp(player)) : 0; }
     public static int clientXp() { return clientXp; }
     public static void acceptClient(int xp) { clientXp = xp; }
@@ -59,7 +59,7 @@ public final class MageLevel {
 
     public static void set(ServerPlayer player, int xp) {
         int before = level(player);
-        player.getPersistentData().putInt(TAG, Math.max(0, xp));
+        com.restor.magicka.compat.PersistentData.of(player).putInt(TAG, Math.max(0, xp));
         if (level(player) != before) MagicStats.invalidate(player);
         sync(player);
     }
@@ -102,17 +102,17 @@ public final class MageLevel {
 
     @SubscribeEvent public void login(PlayerEvent.PlayerLoggedInEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer p)) return;
-        var data = p.getPersistentData();
+        var data = com.restor.magicka.compat.PersistentData.of(p);
         if (!data.contains(TAG)) { data.putInt(TAG, veteran(p) ? xpFor(MagicConfig.FIVE_ELEMENTS.get()) : 0); MagicStats.invalidate(p); }
         sync(p);
     }
 
     private static boolean veteran(Player player) {
-        var data = player.getPersistentData();
+        var data = com.restor.magicka.compat.PersistentData.of(player);
         return data.contains("magicka_scrolls") || data.contains("magicka_stats") || data.contains("magicka_gear");
     }
     @SubscribeEvent public void clone(PlayerEvent.Clone event) {
-        if (event.getOriginal().getPersistentData().contains(TAG)) event.getEntity().getPersistentData().putInt(TAG, xp(event.getOriginal()));
+        if (com.restor.magicka.compat.PersistentData.of(event.getOriginal()).contains(TAG)) com.restor.magicka.compat.PersistentData.of(event.getEntity()).putInt(TAG, xp(event.getOriginal()));
     }
 
     public MageLevel() {}

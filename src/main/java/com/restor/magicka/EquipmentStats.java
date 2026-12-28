@@ -18,7 +18,7 @@ import net.minecraft.world.item.ShieldItem;
 import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.TridentItem;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.common.Tags;
+import com.restor.magicka.compat.Tags;
 import java.util.*;
 
 public final class EquipmentStats {

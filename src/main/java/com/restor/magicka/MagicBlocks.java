@@ -15,8 +15,8 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.PushReaction;
-import net.minecraftforge.registries.RegistryObject;
-import net.minecraftforge.registries.DeferredRegister;
+import com.restor.magicka.compat.registry.RegistryObject;
+import com.restor.magicka.compat.registry.DeferredRegister;
 import java.util.UUID;
 
 public final class MagicBlocks {
@@ -80,7 +80,7 @@ public final class MagicBlocks {
             if (random.nextInt(3) == 0) level.addParticle(net.minecraft.core.particles.ParticleTypes.WAX_OFF, pos.getX() + .5, pos.getY() + .5, pos.getZ() + .5, 0, 0, 0);
         }
         @Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state) { return new MagicBlockEntity(pos, state); }
-        @Override public boolean isLadder(BlockState state,net.minecraft.world.level.LevelReader level,BlockPos pos,net.minecraft.world.entity.LivingEntity entity){return state.is(ROOT.get());}
+        public boolean isLadder(BlockState state,net.minecraft.world.level.LevelReader level,BlockPos pos,net.minecraft.world.entity.LivingEntity entity){return state.is(ROOT.get());}
         @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
             if (level.isClientSide || type != DATA.get()) return null;
             return (world, pos, block, data) -> ((MagicBlockEntity) data).tick((ServerLevel) world);
@@ -88,9 +88,9 @@ public final class MagicBlocks {
     }
 
     /** Players climb root blocks like vines by pushing into them; runs on both sides because player movement is client-driven. */
-    public static void climbRoots(net.minecraftforge.event.TickEvent.PlayerTickEvent event) {
+    public static void climbRoots(com.restor.magicka.compat.event.TickEvent.PlayerTickEvent event) {
         var player=event.player;
-        if (event.phase != net.minecraftforge.event.TickEvent.Phase.START || !player.horizontalCollision || player.isSpectator() || player.getAbilities().flying || !touchesRoot(player)) return;
+        if (event.phase != com.restor.magicka.compat.event.TickEvent.Phase.START || !player.horizontalCollision || player.isSpectator() || player.getAbilities().flying || !touchesRoot(player)) return;
         var motion=player.getDeltaMovement();
         player.setDeltaMovement(motion.x,player.isShiftKeyDown() ? Math.max(motion.y,-.15) : Math.max(motion.y,.2),motion.z);
         player.resetFallDistance();

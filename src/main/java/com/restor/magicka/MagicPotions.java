@@ -12,11 +12,11 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionUtils;
 import net.minecraft.world.item.alchemy.Potion;
 import net.minecraft.world.item.alchemy.Potions;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.event.entity.living.MobEffectEvent;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.registries.RegistryObject;
-import net.minecraftforge.registries.DeferredRegister;
+import com.restor.magicka.compat.event.SubscribeEvent;
+import com.restor.magicka.compat.event.MobEffectEvent;
+import com.restor.magicka.compat.event.TickEvent;
+import com.restor.magicka.compat.registry.RegistryObject;
+import com.restor.magicka.compat.registry.DeferredRegister;
 import java.util.*;
 
 public final class MagicPotions {
@@ -88,22 +88,12 @@ public final class MagicPotions {
     @SubscribeEvent public void expired(MobEffectEvent.Expired event) {
         if (event.getEffectInstance() != null) changed(event.getEntity(), event.getEffectInstance().getEffect());
     }
-    private record Mix(Potion from, Item reagent, RegistryObject<Potion> to) implements net.minecraftforge.common.brewing.IBrewingRecipe {
-        @Override public boolean isInput(ItemStack input) { return PotionUtils.getPotion(input) == from; }
-        @Override public boolean isIngredient(ItemStack ingredient) { return ingredient.is(reagent); }
-        @Override public ItemStack getOutput(ItemStack input, ItemStack ingredient) {
-            return isInput(input) && isIngredient(ingredient) ? stack(input.getItem(), to.get()) : ItemStack.EMPTY;
-        }
-    }
-
-    public static void setup(net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent event) { event.enqueueWork(MagicPotions::brewing); }
-
-    private static void brewing() {
+    public static void brewing() {
         var reagents = Map.of("fire_ward", Items.MAGMA_BLOCK, "cold_ward", Items.PACKED_ICE, "lightning_ward", Items.LIGHTNING_ROD,
                 "arcane_ward", Items.AMETHYST_SHARD, "death_ward", Items.BONE_BLOCK, "swift_casting", Items.GLOW_INK_SAC, "spell_focus", Items.LAPIS_LAZULI);
         reagents.forEach((name, reagent) -> {
-            net.minecraftforge.common.brewing.BrewingRecipeRegistry.addRecipe(new Mix(Potions.AWKWARD, reagent, ALL.get(name)));
-            net.minecraftforge.common.brewing.BrewingRecipeRegistry.addRecipe(new Mix(ALL.get(name).get(), Items.REDSTONE, ALL.get("long_" + name)));
+            net.fabricmc.fabric.api.registry.FabricBrewingRecipeRegistry.registerPotionRecipe(Potions.AWKWARD, net.minecraft.world.item.crafting.Ingredient.of(reagent), ALL.get(name).get());
+            net.fabricmc.fabric.api.registry.FabricBrewingRecipeRegistry.registerPotionRecipe(ALL.get(name).get(), net.minecraft.world.item.crafting.Ingredient.of(Items.REDSTONE), ALL.get("long_" + name).get());
         });
     }
 

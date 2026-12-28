@@ -3,12 +3,11 @@ package com.restor.magicka;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.event.server.ServerStoppedEvent;
-import net.minecraftforge.event.TickEvent.PlayerTickEvent;
-import net.minecraftforge.network.PacketDistributor;
+import com.restor.magicka.compat.event.SubscribeEvent;
+import net.fabricmc.fabric.api.entity.FakePlayer;
+import com.restor.magicka.compat.event.PlayerEvent;
+import com.restor.magicka.compat.event.ServerStoppedEvent;
+import com.restor.magicka.compat.event.TickEvent.PlayerTickEvent;
 import java.util.*;
 
 public final class SpellBalance {
@@ -39,8 +38,8 @@ public final class SpellBalance {
     }
     static long now(ServerPlayer p){return p.serverLevel().getServer().overworld().getGameTime();}
     static boolean bypass(ServerPlayer p){return BalanceConfig.MODE.get()==BalanceConfig.Mode.OFF || BalanceConfig.CREATIVE.get()&&p.isCreative() || BalanceConfig.FAKE.get()&&p instanceof FakePlayer;}
-    private static State state(ServerPlayer p){return STATES.computeIfAbsent(p.getUUID(),id->State.load(p.getPersistentData().getCompound(TAG),now(p)));}
-    private static void save(ServerPlayer p,State s){p.getPersistentData().put(TAG,s.save());}
+    private static State state(ServerPlayer p){return STATES.computeIfAbsent(p.getUUID(),id->State.load(com.restor.magicka.compat.PersistentData.of(p).getCompound(TAG),now(p)));}
+    private static void save(ServerPlayer p,State s){com.restor.magicka.compat.PersistentData.of(p).put(TAG,s.save());}
     static BalanceRules.Plan plan(ServerPlayer p,SpellDefinition recipe){return BalanceRules.plan(recipe,MagicGear.total(p)[MagicStats.Stat.CAST_SPEED.ordinal()]);}
     static int waitTicks(State s,BalanceRules.Plan plan,long now){if(BalanceConfig.COOLDOWN_SCALE.get()==0)return 0;long ready=BalanceConfig.recovery()?s.recovery:0;if(plan!=null&&BalanceConfig.groups())ready=Math.max(ready,s.groups.getOrDefault(plan.group(),0L));if(plan!=null&&BalanceConfig.elements())for(int i=0;i<s.elements.length;i++)if(plan.elements()[i]>0)ready=Math.max(ready,s.elements[i]);return (int)net.minecraft.util.Mth.clamp(ready-now,0,1000000);}
     static void reject(ServerPlayer p,String key,Object...args){State s=state(p);long now=now(p);if(now-s.notice>=10){s.notice=now;p.displayClientMessage(Component.translatable(key,args),true);}sync(p);}
@@ -97,8 +96,8 @@ public final class SpellBalance {
         int wait=waitTicks(s,plan,now);
         MagicNetwork.sendToPlayer(p,new MagicNetwork.Balance(true,wait,BalanceConfig.mana()?(float)s.mana:-1,BalanceConfig.mana()?BalanceConfig.MANA_MAX.get().floatValue():0,BalanceConfig.strain()?(float)s.strain:-1,BalanceConfig.strain()?BalanceConfig.STRAIN_MAX.get().floatValue():0));
     }
-    @SubscribeEvent public void tick(PlayerTickEvent e){if(e.phase==net.minecraftforge.event.TickEvent.Phase.END && e.player instanceof ServerPlayer p && !(p instanceof FakePlayer)){var s=state(p);s.advance(now(p),CastingServer.snapshot(p).channeling());if(p.tickCount%5==0)sync(p);if(p.tickCount%20==0)save(p,s);}}
-    @SubscribeEvent public void clone(PlayerEvent.Clone e){if(e.getOriginal() instanceof ServerPlayer old && e.getEntity() instanceof ServerPlayer p){var s=STATES.getOrDefault(old.getUUID(),State.load(old.getPersistentData().getCompound(TAG),now(p)));if(e.isWasDeath()&&BalanceConfig.DEATH_REFILL.get())s.mana=BalanceConfig.MANA_MAX.get();STATES.put(p.getUUID(),s);save(p,s);}}
+    @SubscribeEvent public void tick(PlayerTickEvent e){if(e.phase==com.restor.magicka.compat.event.TickEvent.Phase.END && e.player instanceof ServerPlayer p && !(p instanceof FakePlayer)){var s=state(p);s.advance(now(p),CastingServer.snapshot(p).channeling());if(p.tickCount%5==0)sync(p);if(p.tickCount%20==0)save(p,s);}}
+    @SubscribeEvent public void clone(PlayerEvent.Clone e){if(e.getOriginal() instanceof ServerPlayer old && e.getEntity() instanceof ServerPlayer p){var s=STATES.getOrDefault(old.getUUID(),State.load(com.restor.magicka.compat.PersistentData.of(old).getCompound(TAG),now(p)));if(e.isWasDeath()&&BalanceConfig.DEATH_REFILL.get())s.mana=BalanceConfig.MANA_MAX.get();STATES.put(p.getUUID(),s);save(p,s);}}
     @SubscribeEvent public void logout(PlayerEvent.PlayerLoggedOutEvent e){SettingsData.forget(e.getEntity().getUUID());if(e.getEntity() instanceof ServerPlayer p){var s=STATES.remove(p.getUUID());if(s!=null)save(p,s);}}
     @SubscribeEvent public void stop(ServerStoppedEvent e){STATES.clear();context=null;serial=0;SettingsData.reset();}
 }

@@ -1,11 +1,11 @@
 package com.restor.magicka;
 
-import net.minecraftforge.event.TickEvent;
+import com.restor.magicka.compat.event.TickEvent;
 import net.minecraft.util.Mth;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.effect.*;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import com.restor.magicka.compat.event.SubscribeEvent;
 import java.util.Locale;
 
 public final class MagicStatuses {
@@ -18,7 +18,7 @@ public final class MagicStatuses {
         Status(int color, boolean harmful) { this.color = color; this.harmful = harmful; }
     }
     private static CompoundTag data(LivingEntity entity) {
-        CompoundTag root = entity.getPersistentData();
+        CompoundTag root = com.restor.magicka.compat.PersistentData.of(entity);
         if (!root.contains("magicka:statuses")) root.put("magicka:statuses",new CompoundTag());
         return root.getCompound("magicka:statuses");
     }
@@ -82,11 +82,11 @@ public final class MagicStatuses {
                 entity.addEffect(new MobEffectInstance(icon.getValue().get(),(int)left,Math.max(0,tag.getInt(icon.getKey().name()+"_strength")-1),false,false,true));
         }
     }
-    @SubscribeEvent public void tick(net.minecraftforge.event.entity.living.LivingEvent.LivingTickEvent event) {
+    @SubscribeEvent public void tick(com.restor.magicka.compat.event.LivingEvent.LivingTickEvent event) {
         LivingEntity entity = event.getEntity();
         if (!entity.isAlive() || entity.level().isClientSide) return;
         if (entity.tickCount % 10 == 0 && (entity.isInWaterOrRain() || com.restor.magicka.enemy.MagicEnemies.flooded(entity.level(),entity.position()))) apply(entity,Status.WET,SOAK_TICKS,1);
-        if (!entity.getPersistentData().contains("magicka:statuses")) return;
+        if (!com.restor.magicka.compat.PersistentData.of(entity).contains("magicka:statuses")) return;
         if (entity.isInLava() && data(entity).contains(Status.WET.name())) remove(entity,Status.WET);
         var tag = data(entity); long now = entity.level().getGameTime();
         for (Status status : Status.values()) {

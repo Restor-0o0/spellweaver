@@ -6,15 +6,14 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.*;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraftforge.common.ForgeConfigSpec;
-import net.minecraftforge.network.PacketDistributor;
+import com.restor.magicka.compat.config.ModConfigSpec;
 import java.util.*;
 
 public final class SpellSettingsScreen extends Screen {
     private static final net.minecraft.resources.ResourceLocation MOD_ICON=new net.minecraft.resources.ResourceLocation(Magicka.ID,"textures/gui/mod_logo.png");
     private static final int TEXT=0xFFE8E3D9,DIM=0xFF9B99A6,EDGE=0xFF353746,ACCENT=0xFFD4B77A;
     private final Screen parent;
-    private final Map<String,ForgeConfigSpec.ConfigValue<?>> values=ConfigCommand.values();
+    private final Map<String,ModConfigSpec.ConfigValue<?>> values=ConfigCommand.values();
     private final Map<String,Object> original=new LinkedHashMap<>(),draft=new LinkedHashMap<>();
     private final Map<String,String> raw=new HashMap<>();
     private final Set<String> invalid=new HashSet<>();
@@ -36,7 +35,7 @@ public final class SpellSettingsScreen extends Screen {
     private boolean editable(){return loaded()&&minecraft!=null&&minecraft.player!=null&&(minecraft.hasSingleplayerServer()||minecraft.player.hasPermissions(2));}
     private int changed(){return (int)draft.entrySet().stream().filter(e->!Objects.equals(e.getValue(),original.get(e.getKey()))).count();}
     private Component name(String key){return Component.translatable(SettingsData.translation(key));}
-    private Component description(String key){return Component.translatableWithFallback(SettingsData.translation(key)+".tooltip",SettingsData.spec(values.get(key)).getComment());}
+    private Component description(String key){return Component.translatableWithFallback(SettingsData.translation(key)+".tooltip",values.get(key).getSpec().getComment());}
     private List<String> matching(){String q=query.strip().toLowerCase(Locale.ROOT);return values.keySet().stream().filter(key->q.isEmpty()?SettingsData.category(key)==category:name(key).getString().toLowerCase(Locale.ROOT).contains(q)||key.toLowerCase(Locale.ROOT).contains(q)||Component.translatable(SettingsData.category(key).key()).getString().toLowerCase(Locale.ROOT).contains(q)).toList();}
     private Element icon(SettingsData.Category c){return switch(c){case BALANCE->Element.ARCANE;case COOLDOWNS->Element.LIGHTNING;case MANA->Element.WATER;case STRAIN->Element.FIRE;case LIMITS->Element.SHIELD;case CASTING->Element.DEATH;case WORLD->Element.EARTH;case PROGRESSION->Element.LIFE;case SCROLLS->Element.STEAM;};}
     @Override protected void init(){

@@ -11,9 +11,9 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.registries.RegistryObject;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
+import com.restor.magicka.compat.registry.RegistryObject;
+import com.restor.magicka.compat.registry.DeferredRegister;
+import com.restor.magicka.compat.event.BuildCreativeModeTabContentsEvent;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.UnaryOperator;
@@ -229,7 +229,7 @@ public final class MagicItems {
             .stat(DURATION, 20).stat(CAST_SPEED, 5));
 
     public static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, Magicka.ID);
-    public static final RegistryObject<CreativeModeTab> TAB = TABS.register("magicka", () -> CreativeModeTab.builder()
+    public static final RegistryObject<CreativeModeTab> TAB = TABS.register("magicka", () -> CreativeModeTab.builder(CreativeModeTab.Row.TOP, 0)
             .title(Component.translatable("itemGroup.magicka"))
             .icon(() -> new ItemStack(SPELLBOOK.get()))
             .displayItems((parameters, output) -> {
@@ -244,9 +244,13 @@ public final class MagicItems {
             })
             .build());
 
-    public static void creative(BuildCreativeModeTabContentsEvent event) {
-        if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) event.accept(SPELLBOOK);
-        if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) com.restor.magicka.enemy.MagicEnemies.EGGS.forEach(event::accept);
+    public static void creative() {
+        var tools = net.minecraft.resources.ResourceKey.create(Registries.CREATIVE_MODE_TAB, new net.minecraft.resources.ResourceLocation("minecraft", "tools_and_utilities"));
+        var eggs = net.minecraft.resources.ResourceKey.create(Registries.CREATIVE_MODE_TAB, new net.minecraft.resources.ResourceLocation("minecraft", "spawn_eggs"));
+        net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents.modifyEntriesEvent(tools)
+                .register(entries -> entries.accept(SPELLBOOK.get()));
+        net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents.modifyEntriesEvent(eggs)
+                .register(entries -> com.restor.magicka.enemy.MagicEnemies.EGGS.forEach(egg -> entries.accept(egg.get())));
     }
     public static List<RegistryObject<GearItem>> gear() { return List.copyOf(GEAR); }
     public static List<RegistryObject<CharmItem>> charms() { return List.copyOf(CHARMS); }

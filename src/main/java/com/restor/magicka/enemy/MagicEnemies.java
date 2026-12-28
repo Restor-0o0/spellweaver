@@ -1,6 +1,6 @@
 package com.restor.magicka.enemy;
 
-import net.minecraftforge.event.TickEvent;
+import com.restor.magicka.compat.event.TickEvent;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.restor.magicka.*;
 import net.minecraft.commands.Commands;
@@ -19,14 +19,13 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.common.ForgeSpawnEggItem;
-import net.minecraftforge.event.RegisterCommandsEvent;
-import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
-import net.minecraftforge.event.entity.SpawnPlacementRegisterEvent;
-import net.minecraftforge.event.server.ServerStoppedEvent;
-import net.minecraftforge.registries.RegistryObject;
-import net.minecraftforge.registries.DeferredRegister;
+import com.restor.magicka.compat.event.SubscribeEvent;
+import com.restor.magicka.compat.DeferredSpawnEggItem;
+import com.restor.magicka.compat.event.RegisterCommandsEvent;
+import com.restor.magicka.compat.event.EntityAttributeCreationEvent;
+import com.restor.magicka.compat.event.ServerStoppedEvent;
+import com.restor.magicka.compat.registry.RegistryObject;
+import com.restor.magicka.compat.registry.DeferredRegister;
 import java.util.*;
 import java.util.function.Supplier;
 
@@ -62,20 +61,20 @@ public final class MagicEnemies {
 
     private static <T extends SpecialEnemy> RegistryObject<EntityType<T>> mob(String id, EntityType.EntityFactory<T> factory, float width, float height, int base, int spots, Supplier<AttributeSupplier.Builder> attributes) {
         var holder = TYPES.register(id, () -> EntityType.Builder.of(factory, MobCategory.MONSTER).sized(width, height).clientTrackingRange(10).build(id));
-        EGGS.add(MagicItems.ITEMS.register(id + "_spawn_egg", () -> new ForgeSpawnEggItem(holder, base, spots, new Item.Properties())));
+        EGGS.add(MagicItems.ITEMS.register(id + "_spawn_egg", () -> new DeferredSpawnEggItem(holder, base, spots, new Item.Properties())));
         ATTRIBUTES.put(holder, attributes);
         return holder;
     }
     public static void attributes(EntityAttributeCreationEvent event) {
         ATTRIBUTES.forEach((type, builder) -> event.put(type.get(), builder.get().build()));
     }
-    public static void placements(SpawnPlacementRegisterEvent event) {
-        for (var type : ATTRIBUTES.keySet()) register(event, type.get());
+    public static void placements() {
+        for (var type : ATTRIBUTES.keySet()) register(type.get());
     }
-    private static <T extends Monster> void register(SpawnPlacementRegisterEvent event, EntityType<T> type) {
-        event.register(type, SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+    private static <T extends Monster> void register(EntityType<T> type) {
+        SpawnPlacements.register(type, SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 (t, level, reason, pos, random) -> (reason != MobSpawnType.NATURAL && reason != MobSpawnType.CHUNK_GENERATION || pos.getY() < 48 && MagicConfig.SPECIAL_SPAWNS.get())
-                        && Monster.checkMonsterSpawnRules(t, level, reason, pos, random), SpawnPlacementRegisterEvent.Operation.REPLACE);
+                        && Monster.checkMonsterSpawnRules(t, level, reason, pos, random));
     }
 
     public static boolean bySpell;

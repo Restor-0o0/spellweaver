@@ -23,9 +23,9 @@ import net.minecraft.world.phys.HitResult;
 import java.util.*;
 
 public final class MiningMagic {
-    public static final TagKey<Block> MINEABLE = TagKey.create(Registries.BLOCK,ResourceLocation.fromNamespaceAndPath(Magicka.ID,"mineable"));
-    public static final TagKey<Block> ORES = TagKey.create(Registries.BLOCK,ResourceLocation.fromNamespaceAndPath(Magicka.ID,"ores"));
-    public static final TagKey<Item> SMELTABLE_DROPS = TagKey.create(Registries.ITEM,ResourceLocation.fromNamespaceAndPath(Magicka.ID,"smeltable_mining_drops"));
+    public static final TagKey<Block> MINEABLE = TagKey.create(Registries.BLOCK,new ResourceLocation(Magicka.ID,"mineable"));
+    public static final TagKey<Block> ORES = TagKey.create(Registries.BLOCK,new ResourceLocation(Magicka.ID,"ores"));
+    public static final TagKey<Item> SMELTABLE_DROPS = TagKey.create(Registries.ITEM,new ResourceLocation(Magicka.ID,"smeltable_mining_drops"));
 
     public static void mine(ServerPlayer player, Vec3 point, String mode, int budget, int depth, double radius, int tier, boolean smelt, boolean bulkOnly) {
         mine(player,point,mode,budget,depth,radius,tier,smelt,bulkOnly,false);

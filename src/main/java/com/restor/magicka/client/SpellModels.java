@@ -341,7 +341,7 @@ final class SpellModels {
     private static void surface(Minecraft mc,PoseStack pose,MultiBufferSource buffers,Vec3 c,double radius,int kind,SpellFormula f){
         if(radius<.3)return;
         var atlas=net.minecraft.world.inventory.InventoryMenu.BLOCK_ATLAS;
-        var sprite=mc.getModelManager().getAtlas(atlas).getSprite(net.minecraft.resources.ResourceLocation.withDefaultNamespace(kind==0?"block/water_still":kind==1?"block/mud":"block/ice"));
+        var sprite=mc.getModelManager().getAtlas(atlas).getSprite(new net.minecraft.resources.ResourceLocation("minecraft", kind==0?"block/water_still":kind==1?"block/mud":"block/ice"));
         int color=kind!=0?0xFFFFFF:f.total(Element.LIFE)>0?0x3FB8A0:f.total(Element.LIGHTNING)>0?0x5A7FE8:0x3F76E4;
         float red=((color>>16)&255)/255f,green=((color>>8)&255)/255f,blue=(color&255)/255f,alpha=kind==1?1f:.78f;
         var out=buffers.getBuffer(RenderType.entityTranslucent(atlas));

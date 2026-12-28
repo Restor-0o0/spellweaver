@@ -25,7 +25,7 @@ public final class GrimoireScreen extends Screen {
     private static final float RATIO=1.42f;
     private static final int FORMULAS=formulas();
     private static final int COMPOSITES=Element.values().length-Element.BASE.size();
-    private static final Style RUNES=Style.EMPTY.withFont(ResourceLocation.withDefaultNamespace("alt"));
+    private static final Style RUNES=Style.EMPTY.withFont(new ResourceLocation("minecraft", "alt"));
     private static final ResourceLocation EMBLEM=new ResourceLocation(Magicka.ID,"textures/gui/cover_emblem.png");
     private static final ResourceLocation ELEMENTS=new ResourceLocation(Magicka.ID,"textures/gui/elements.png");
     private record StatRow(MagicStats.Stat stat,int x,int y,int width){}
