@@ -2803,5 +2803,17 @@
   "spell.magicka.mana_bread.self_brief": "Создаёт 2 буханки хлеба из маны в инвентаре.",
   "command.magicka.spells.ok": "Таблица заклинаний OK: %s заклинаний совпадают с кодом",
   "command.magicka.spells.failed": "Расхождений с таблицей заклинаний: %s",
-  "command.magicka.spells.none": "Нет заклинаний по запросу %s"
+  "command.magicka.spells.none": "Нет заклинаний по запросу %s",
+  "book.magicka.tag.mana": "Мана",
+  "effect.magicka.status_mana_regenerating": "Восстановление маны",
+  "book.magicka.mage_tip": "Маг",
+  "book.magicka.mage_page_title": "Путь мага",
+  "book.magicka.mage_page_disabled": "Уровень мага отключён",
+  "book.magicka.mage_page_level": "Уровень %s из %s",
+  "book.magicka.mage_page_xp": "Опыт: %s / %s",
+  "book.magicka.mage_page_xp_max": "Опыт: %s (максимум)",
+  "book.magicka.mage_page_formula": "Длина формулы: до %s стихий",
+  "book.magicka.mage_page_next": "Откроется: %s стихий на уровне %s",
+  "book.magicka.mage_page_bonus": "Бонусы: +%s%% скорость каста, +%s%% урон заклинаний",
+  "book.magicka.mage_page_hint": "Опыт мага дают касты, победы над монстрами магией и чтение свитков. Магия Жизни также постепенно восстанавливает ману."
 }

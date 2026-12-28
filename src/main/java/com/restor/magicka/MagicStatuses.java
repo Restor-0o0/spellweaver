@@ -13,7 +13,8 @@ public final class MagicStatuses {
     public enum Status {
         WET(0x468CFF,true), BURNING(0xFF6A1E,true), CHILLED(0xAAE1FF,true), FROZEN(0x78C8FF,true), SHOCKED(0xFFE13C,true), STUNNED(0xFFF08C,true),
         BRITTLE(0xC8EBFF,true), ROOTED(0x966432,true), REGENERATING(0x50DC5A,false), ARCANE_UNSTABLE(0xD25AFF,true), STONE_SHELL(0x9696A0,false),
-        LEVITATING(0xE6C8FF,false), SLOW_FALLING(0xF0F0F0,false), HASTE(0x78E6FF,false), OBSCURED(0x5A506E,true), WITHERING(0x3C3232,true);
+        LEVITATING(0xE6C8FF,false), SLOW_FALLING(0xF0F0F0,false), HASTE(0x78E6FF,false), OBSCURED(0x5A506E,true), WITHERING(0x3C3232,true),
+        MANA_REGENERATING(0x4FC3F7,false);
         public final int color; public final boolean harmful;
         Status(int color, boolean harmful) { this.color = color; this.harmful = harmful; }
     }
@@ -122,6 +123,8 @@ public final class MagicStatuses {
         }
         if (now % 40 == 0) {
             if (has(entity,Status.REGENERATING)) entity.heal(Math.max(1,tag.getIntOr("REGENERATING_strength", 0)));
+            if (has(entity,Status.MANA_REGENERATING) && entity instanceof net.minecraft.server.level.ServerPlayer player)
+                SpellBalance.restoreMana(player,5.0*Math.max(1,tag.getIntOr("MANA_REGENERATING_strength", 0)));
             if (has(entity,Status.ARCANE_UNSTABLE)) entity.hurt(entity.damageSources().magic(),.5F*tag.getIntOr("ARCANE_UNSTABLE_strength", 0));
         }
         if (now % 20 == 0 && has(entity,Status.WITHERING) && !entity.isInvertedHealAndHarm()) {
