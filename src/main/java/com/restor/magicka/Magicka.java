@@ -128,7 +128,7 @@ public final class Magicka implements ModInitializer {
         ServerTickEvents.END_SERVER_TICK.register(
                 server -> NeoForge.EVENT_BUS.post(new ServerTickEvent(server)));
         ServerTickEvents.END_LEVEL_TICK.register(
-                level -> NeoForge.EVENT_BUS.post(new LevelTickEvent(level)));
+                level -> NeoForge.EVENT_BUS.post(new LevelTickEvent.Post(level)));
 
         net.fabricmc.fabric.api.entity.event.v1.effect.ServerMobEffectEvents.AFTER_ADD.register(
                 (instance, entity, context) ->

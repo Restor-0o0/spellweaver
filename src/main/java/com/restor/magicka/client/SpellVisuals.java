@@ -252,7 +252,7 @@ public final class SpellVisuals {
         }
         for(Cue cue:CUES)if(SpellModels.handles(cue.packet.kind()) && cue.packet.from().distanceToSqr(camera)<128*128)
             SpellModels.models(mc,stack,collector,cue.packet,cue.age+partial,cue.expireAt,partial);
-        collector.submitCustomGeometry(stack,net.minecraft.client.renderer.rendertype.RenderTypes.lightning(),(pose,consumer)->strokes(pose,consumer,camera,partial));
+        collector.submitCustomGeometry(stack,BeamRenderType.beam(),(pose,consumer)->strokes(pose,consumer,camera,partial));
     }
     static void submitItem(PoseStack stack,SubmitNodeCollector collector,Minecraft mc,ItemStack item,Vec3 at,float scale,float spin,float tilt){
         stack.pushPose();stack.translate(at.x,at.y,at.z);stack.scale(scale,scale,scale);stack.rotate(Axis.YP.rotationDegrees(spin));stack.rotate(Axis.XP.rotationDegrees(tilt));
