@@ -337,5 +337,5 @@ public final class MagicClient implements ClientModInitializer {
                 new EntityRenderersEvent.RegisterRenderers());
     }
 
-    private MagicClient() {}
+    public MagicClient() {}
 }
