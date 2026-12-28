@@ -17,7 +17,6 @@ import net.minecraft.world.item.ShieldItem;
 import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.TridentItem;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.common.Tags;
 import java.util.*;
 
 public final class EquipmentStats {
@@ -81,19 +80,14 @@ public final class EquipmentStats {
     }
 
     private static EquipmentSlot armorSlot(ItemStack stack) {
-        if (stack.is(Tags.Items.ARMORS_HELMETS)) return EquipmentSlot.HEAD;
-        if (stack.is(Tags.Items.ARMORS_CHESTPLATES)) return EquipmentSlot.CHEST;
-        if (stack.is(Tags.Items.ARMORS_LEGGINGS)) return EquipmentSlot.LEGS;
-        if (stack.is(Tags.Items.ARMORS_BOOTS)) return EquipmentSlot.FEET;
         return stack.getItem() instanceof ArmorItem armor ? armor.getSlot() : null;
     }
 
     private static boolean weapon(ItemStack stack) {
-        return stack.is(Tags.Items.TOOLS_SWORDS) || stack.is(Tags.Items.TOOLS_AXES) || stack.is(Tags.Items.TOOLS_TRIDENTS)
-                || stack.is(Tags.Items.TOOLS_BOWS) || stack.is(Tags.Items.TOOLS_CROSSBOWS)
-                || stack.getItem() instanceof SwordItem || stack.getItem() instanceof AxeItem
-                || stack.getItem() instanceof TridentItem || stack.getItem() instanceof BowItem
-                || stack.getItem() instanceof CrossbowItem;
+        Item item = stack.getItem();
+        return item instanceof SwordItem || item instanceof AxeItem
+                || item instanceof TridentItem || item instanceof BowItem
+                || item instanceof CrossbowItem;
     }
 
     private EquipmentStats() {}

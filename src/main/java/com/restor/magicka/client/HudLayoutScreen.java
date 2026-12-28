@@ -41,7 +41,7 @@ public final class HudLayoutScreen extends Screen {
         int newHeight=panelHeight();helpY=net.minecraft.util.Mth.clamp(helpY-(int)Math.round((newHeight-oldHeight)*helpScale()/2),0,Math.max(0,height-(int)Math.ceil(newHeight*helpScale())));
     }
     @Override protected void init(){MagicHudLayout.editorSelection(selected);helpX=Math.max(0,(int)Math.round((width-HELP_WIDTH*helpScale())/2));helpY=Math.max(0,(int)Math.round((height-panelHeight()*helpScale())/2));}
-    private int uiHeight(){var mc=Minecraft.getInstance();return Math.max(((net.minecraftforge.client.gui.overlay.ForgeGui)mc.gui).leftHeight,((net.minecraftforge.client.gui.overlay.ForgeGui)mc.gui).rightHeight);}
+    private int uiHeight(){var mc=Minecraft.getInstance();return com.restor.magicka.compat.client.HudMetrics.bottomInset();}
     @Override public void render(com.mojang.blaze3d.vertex.PoseStack pose,int mouseX,int mouseY,float partialTick){GuiGraphics g=new GuiGraphics(pose);
         int w=g.guiWidth(),h=g.guiHeight();vanillaHeight=uiHeight();
         g.fill(0,0,w,h,0xA9080B12);

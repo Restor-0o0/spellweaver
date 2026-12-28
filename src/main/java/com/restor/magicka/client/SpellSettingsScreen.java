@@ -7,15 +7,14 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.*;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraftforge.common.ForgeConfigSpec;
-import net.minecraftforge.network.PacketDistributor;
+import com.restor.magicka.compat.config.ModConfigSpec;
 import java.util.*;
 
 public final class SpellSettingsScreen extends Screen {
     private static final net.minecraft.resources.ResourceLocation MOD_ICON=new net.minecraft.resources.ResourceLocation(Magicka.ID,"textures/gui/mod_logo.png");
     private static final int TEXT=0xFFE8E3D9,DIM=0xFF9B99A6,EDGE=0xFF353746,ACCENT=0xFFD4B77A;
     private final Screen parent;
-    private final Map<String,ForgeConfigSpec.ConfigValue<?>> values=ConfigCommand.values();
+    private final Map<String,ModConfigSpec.ConfigValue<?>> values=ConfigCommand.values();
     private final Map<String,Object> original=new LinkedHashMap<>(),draft=new LinkedHashMap<>();
     private final Map<String,String> raw=new HashMap<>();
     private final Set<String> invalid=new HashSet<>();

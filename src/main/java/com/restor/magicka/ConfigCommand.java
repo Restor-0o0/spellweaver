@@ -9,7 +9,7 @@ import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraftforge.common.ForgeConfigSpec;
+import com.restor.magicka.compat.config.ModConfigSpec;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -22,7 +22,7 @@ public final class ConfigCommand {
                         .then(Commands.argument("value", StringArgumentType.greedyString())
                                 .suggests((c, b) -> {
                                     var value = values().get(StringArgumentType.getString(c, "key"));
-                                    if (value instanceof ForgeConfigSpec.BooleanValue) { b.suggest("true"); b.suggest("false"); }
+                                    if (value instanceof ModConfigSpec.BooleanValue) { b.suggest("true"); b.suggest("false"); }
                                     else if(value!=null && value.getDefault() instanceof Enum<?> e)for(Object option:e.getDeclaringClass().getEnumConstants())b.suggest(((Enum<?>)option).name());
                                     else if (value != null) b.suggest(String.valueOf(value.getDefault()));
                                     b.suggest("default");
@@ -31,10 +31,10 @@ public final class ConfigCommand {
                                 .executes(c -> set(c.getSource(), StringArgumentType.getString(c, "key"), StringArgumentType.getString(c, "value")))));
     }
 
-    public static Map<String, ForgeConfigSpec.ConfigValue<?>> values() {
-        Map<String, ForgeConfigSpec.ConfigValue<?>> out = new LinkedHashMap<>();
-        MagicConfig.SPEC.getValues().valueMap().forEach((k, v) -> { if (v instanceof ForgeConfigSpec.ConfigValue<?> value) out.put(k, value); });
-        BalanceConfig.SPEC.getValues().valueMap().forEach((k,v)->{if(v instanceof ForgeConfigSpec.ConfigValue<?> value)out.put("balance."+k,value);});
+    public static Map<String, ModConfigSpec.ConfigValue<?>> values() {
+        Map<String, ModConfigSpec.ConfigValue<?>> out = new LinkedHashMap<>();
+        MagicConfig.SPEC.getValues().valueMap().forEach((k, v) -> out.put(k, v));
+        BalanceConfig.SPEC.getValues().valueMap().forEach((k,v)->out.put("balance."+k,v));
         return out;
     }
 
@@ -45,7 +45,7 @@ public final class ConfigCommand {
         return values().size();
     }
 
-    private static MutableComponent line(String key, ForgeConfigSpec.ConfigValue<?> value) {
+    private static MutableComponent line(String key, ModConfigSpec.ConfigValue<?> value) {
         boolean changed = !value.get().equals(value.getDefault());
         return Component.literal(key).withStyle(s -> s.withColor(ChatFormatting.AQUA).withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, "/spellweaver config " + key + " ")))
                 .append(Component.literal(" = ").withStyle(ChatFormatting.GRAY))
@@ -61,8 +61,8 @@ public final class ConfigCommand {
         return 1;
     }
 
-    private static String allowed(ForgeConfigSpec.ConfigValue<?> value) {
-        if (value instanceof ForgeConfigSpec.BooleanValue) return "true / false";
+    private static String allowed(ModConfigSpec.ConfigValue<?> value) {
+        if (value instanceof ModConfigSpec.BooleanValue) return "true / false";
         if(value.getDefault() instanceof Enum<?> e)return java.util.Arrays.toString(e.getDeclaringClass().getEnumConstants());
         if(value.getDefault() instanceof java.util.List<?>)return "[\"key=value\", \"key=value\"]";
         var range = SettingsData.spec(value).getRange();
@@ -71,7 +71,7 @@ public final class ConfigCommand {
 
     @SuppressWarnings("unchecked")
     private static int set(CommandSourceStack source, String key, String text) {
-        var value = (ForgeConfigSpec.ConfigValue<Object>) values().get(key);
+        var value = (ModConfigSpec.ConfigValue<Object>) values().get(key);
         if (value == null) { source.sendFailure(Component.translatable("command.magicka.config.unknown", key)); return 0; }
         Object parsed = text.equalsIgnoreCase("default") ? value.getDefault() : parse(value.getDefault(), text);
         if (!SettingsData.valid(key,parsed)) {

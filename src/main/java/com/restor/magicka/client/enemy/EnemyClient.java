@@ -1,18 +1,14 @@
 package com.restor.magicka.client.enemy;
 
-import net.minecraftforge.fml.common.Mod;
-import com.restor.magicka.Magicka;
 import com.restor.magicka.enemy.MagicEnemies;
 import com.restor.magicka.enemy.SpecialEnemy;
 import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraft.world.entity.EntityType;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.client.event.EntityRenderersEvent;
-import net.minecraftforge.registries.RegistryObject;
+import com.restor.magicka.compat.event.SubscribeEvent;
+import com.restor.magicka.compat.event.EntityRenderersEvent;
+import com.restor.magicka.compat.registry.RegistryObject;
 import java.util.Map;
 
-@Mod.EventBusSubscriber(modid = Magicka.ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
 public final class EnemyClient {
     private static final Map<String, Float> SHADOWS = Map.ofEntries(
             Map.entry("cave_skitter", .45f), Map.entry("shield_beetle", .8f), Map.entry("stone_crawler", .9f), Map.entry("mushroom_nurse", .45f),

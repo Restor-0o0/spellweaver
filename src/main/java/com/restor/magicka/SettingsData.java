@@ -1,16 +1,29 @@
 package com.restor.magicka;
 
 import com.google.gson.*;
+import com.restor.magicka.compat.config.ModConfigSpec;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.common.ForgeConfigSpec;
-import net.minecraftforge.network.PacketDistributor;
 import java.util.*;
 
 public final class SettingsData {
-    private static final Map<String,net.minecraftforge.fml.config.ModConfig> CONFIGS=new HashMap<>();
-    public static void loaded(net.minecraftforge.fml.event.config.ModConfigEvent.Loading event){var config=event.getConfig();if(config.getSpec()==MagicConfig.SPEC||config.getSpec()==BalanceConfig.SPEC){CONFIGS.put(config.getFileName(),config);if(config.getConfigData() instanceof com.electronwill.nightconfig.core.file.FileConfig file)com.electronwill.nightconfig.core.file.FileWatcher.defaultInstance().removeWatch(file.getNioPath());}}
-    static java.nio.file.Path configPath(String name){var config=CONFIGS.get(name);if(config==null)throw new IllegalStateException("Config not loaded: "+name);return config.getFullPath().toAbsolutePath().normalize();}
-    public static ForgeConfigSpec.ValueSpec spec(ForgeConfigSpec.ConfigValue<?> value){ForgeConfigSpec.ValueSpec general=MagicConfig.SPEC.getSpec().get(value.getPath());return general!=null?general:BalanceConfig.SPEC.getSpec().get(value.getPath());}
+    public static void loaded() {}
+    static void sendConfigs(ServerPlayer player) {
+        for (var spec : java.util.List.of(MagicConfig.SPEC, BalanceConfig.SPEC)) {
+            String file = spec == MagicConfig.SPEC ? "spellweaver-server.toml" : "spellweaver-balance.toml";
+            MagicNetwork.sendToPlayer(player, new MagicNetwork.Config(file,
+                    spec.serialize().getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        }
+    }
+    public static void receiveSyncedConfig(String fileName, byte[] data) {
+        var spec = fileName.equals("spellweaver-server.toml") ? MagicConfig.SPEC
+                : fileName.equals("spellweaver-balance.toml") ? BalanceConfig.SPEC : null;
+        if (spec != null) spec.apply(new String(data, java.nio.charset.StandardCharsets.UTF_8));
+    }
+    static java.nio.file.Path configPath(String name) {
+        return net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve(name);
+    }
+    public static ModConfigSpec.Entry spec(ModConfigSpec.ConfigValue<?> value) { return value.getSpec(); }
     public enum Category { BALANCE, COOLDOWNS, MANA, STRAIN, LIMITS, CASTING, WORLD, PROGRESSION, SCROLLS;
         public String key(){return "settings.magicka.category."+name().toLowerCase(Locale.ROOT);}
     }
@@ -30,7 +43,7 @@ public final class SettingsData {
         return Category.CASTING;
     }
     public static String translation(String key){return "magicka.configuration."+key;}
-    public static Object value(String key,ForgeConfigSpec.ConfigValue<?> value){return (key.startsWith("balance.")?BalanceConfig.SPEC:MagicConfig.SPEC).isLoaded()?value.get():value.getDefault();}
+    public static Object value(String key, ModConfigSpec.ConfigValue<?> value){return (key.startsWith("balance.")?BalanceConfig.SPEC:MagicConfig.SPEC).isLoaded()?value.get():value.getDefault();}
     public static String text(Object value){return value instanceof Enum<?> e?e.name():String.valueOf(value);}
     public static String command(String key,Object value){if(!ConfigCommand.values().containsKey(key))throw new IllegalArgumentException(key);return "/spellweaver config "+key+" "+(value instanceof List<?>?new GsonBuilder().disableHtmlEscaping().create().toJson(value):text(value));}
     public static Object parse(String key,String text){var value=ConfigCommand.values().get(key);if(value==null)return null;Object parsed=ConfigCommand.parse(value.getDefault(),text);return valid(key,parsed)?parsed:null;}
@@ -70,21 +83,20 @@ public final class SettingsData {
                 Object parsed=parse(key,text);if(parsed==null){reply(player,packet.request(),false,"invalid",key);return;}changes.put(key,parsed);
             }
         }catch(RuntimeException e){reply(player,packet.request(),false,"invalid","");return;}
-        Map<String,Object> previous=new LinkedHashMap<>();Set<ForgeConfigSpec.ConfigValue<?>> files=new LinkedHashSet<>();boolean general=false,balance=false;
+        Map<String,Object> previous=new LinkedHashMap<>();Set<ModConfigSpec.ConfigValue<?>> files=new LinkedHashSet<>();boolean general=false,balance=false;
         try{
             for(var entry:changes.entrySet()){
-                var value=(ForgeConfigSpec.ConfigValue<Object>)values.get(entry.getKey());previous.put(entry.getKey(),value.get());value.set(entry.getValue());
+                var value=(ModConfigSpec.ConfigValue<Object>)values.get(entry.getKey());previous.put(entry.getKey(),value.get());value.set(entry.getValue());
                 if(entry.getKey().startsWith("balance.")){if(!balance)files.add(value);balance=true;}else{if(!general)files.add(value);general=true;}
             }
-            files.forEach(ForgeConfigSpec.ConfigValue::save);sync();changed(player.getLevel().getServer(),changes.keySet());reply(player,packet.request(),true,"saved",Integer.toString(changes.size()));
+            files.forEach(ModConfigSpec.ConfigValue::save);sync();changed(player.getLevel().getServer(),changes.keySet());reply(player,packet.request(),true,"saved",Integer.toString(changes.size()));
         }catch(RuntimeException e){
-            previous.forEach((key,value)->((ForgeConfigSpec.ConfigValue<Object>)values.get(key)).set(value));
-            try{files.forEach(ForgeConfigSpec.ConfigValue::save);sync();changed(player.getLevel().getServer(),previous.keySet());}catch(RuntimeException ignored){}
+            previous.forEach((key,value)->((ModConfigSpec.ConfigValue<Object>)values.get(key)).set(value));
+            try{files.forEach(ModConfigSpec.ConfigValue::save);sync();changed(player.getLevel().getServer(),previous.keySet());}catch(RuntimeException ignored){}
             org.slf4j.LoggerFactory.getLogger(SettingsData.class).error("Unable to save Spellweaver settings",e);reply(player,packet.request(),false,"save_failed","");
         }
     }
-    static void sync(){var server=net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer();if(server!=null){MagicNetwork.sendConfig(server,"spellweaver-server.toml");MagicNetwork.sendConfig(server,"spellweaver-balance.toml");}}
-
+    static void sync(){var server=MagicNetwork.getServer();if(server!=null){MagicNetwork.sendConfig(server,"spellweaver-server.toml");MagicNetwork.sendConfig(server,"spellweaver-balance.toml");}}
     static void changed(net.minecraft.server.MinecraftServer server,Set<String> keys){
         MagicStats.clearCache();
         for(ServerPlayer player:server.getPlayerList().getPlayers()){

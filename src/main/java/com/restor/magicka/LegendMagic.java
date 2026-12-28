@@ -29,8 +29,8 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.event.entity.EntityJoinLevelEvent;
-import net.minecraftforge.event.entity.living.LivingChangeTargetEvent;
+import com.restor.magicka.compat.event.EntityJoinLevelEvent;
+import com.restor.magicka.compat.event.LivingChangeTargetEvent;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.mojang.math.Vector3f;
@@ -206,7 +206,7 @@ public final class LegendMagic {
             }
         });
     }
-    public static void ward(net.minecraftforge.event.entity.living.LivingAttackEvent event) {
+    public static void ward(com.restor.magicka.compat.event.LivingAttackEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer p)) return;
         Long until = WARDS.get(p.getUUID());
         if (until == null || p.getLevel().getGameTime() > until || event.getSource().getEntity() == p) return;
@@ -555,7 +555,7 @@ public final class LegendMagic {
             if (age % 20 == 10) sound(level,center,SoundEvents.NOTE_BLOCK_HAT,1.5f,.5f);
             AABB box = new AABB(center,center).inflate(radius);
             for (Mob mob : level.getEntitiesOfClass(Mob.class,box,m -> m.isAlive() && !m.isNoAi() && m.distanceToSqr(center) <= radius*radius && !EffectGraph.ally(p,m))) {
-                mob.setNoAi(true); mob.getPersistentData().putBoolean(STOPPED_TAG,true); mob.setDeltaMovement(Vec3.ZERO); mob.hurtMarked = true;
+                mob.setNoAi(true); com.restor.magicka.compat.PersistentData.of(mob).putBoolean(STOPPED_TAG,true); mob.setDeltaMovement(Vec3.ZERO); mob.hurtMarked = true;
                 STOPPED.add(mob.getUUID()); held.add(mob.getUUID());
                 EpicMagic.fx(level,ParticleTypes.REVERSE_PORTAL,mob.getX(),mob.getY()+mob.getBbHeight()/2,mob.getZ(),12,.3,.4,.3,.02);
             }
@@ -576,8 +576,8 @@ public final class LegendMagic {
         });
     }
     private static void release(Mob mob) {
-        if (!mob.getPersistentData().getBoolean(STOPPED_TAG)) return;
-        mob.getPersistentData().remove(STOPPED_TAG);
+        if (!com.restor.magicka.compat.PersistentData.of(mob).getBoolean(STOPPED_TAG)) return;
+        com.restor.magicka.compat.PersistentData.of(mob).remove(STOPPED_TAG);
         mob.setNoAi(false);
     }
     static void join(EntityJoinLevelEvent event) {

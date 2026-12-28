@@ -10,8 +10,8 @@ import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.registries.RegistryObject;
-import net.minecraftforge.registries.DeferredRegister;
+import com.restor.magicka.compat.registry.RegistryObject;
+import com.restor.magicka.compat.registry.DeferredRegister;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.UnaryOperator;
@@ -226,20 +226,19 @@ public final class MagicItems {
     public static final RegistryObject<GearItem> INGREDIENT_CASE = gear("ingredient_case", TOOL, COMMON, b -> b
             .stat(DURATION, 20).stat(CAST_SPEED, 5));
 
-    public static final CreativeModeTab TAB = new CreativeModeTab(Magicka.ID) {
-        @Override public ItemStack makeIcon() { return new ItemStack(SPELLBOOK.get()); }
-        @Override public void fillItemList(net.minecraft.core.NonNullList<ItemStack> items) {
-            items.add(new ItemStack(SPELLBOOK.get()));
-            items.add(new ItemStack(MAGIC_BUN.get()));
-            for (GearItem.Kind kind : GearItem.Kind.values())
-                GEAR.stream().map(RegistryObject::get).filter(item -> item.kind == kind).forEach(item -> items.add(new ItemStack(item)));
-            CHARMS.forEach(charm -> items.add(new ItemStack(charm.get())));
-            MagicPotions.ALL.values().forEach(potion -> items.add(MagicPotions.stack(net.minecraft.world.item.Items.POTION, potion.get())));
-            RecipeRegistry.baseRecipes().stream().filter(SpellScrolls::locked).sorted(java.util.Comparator.comparing(spell -> spell.id().toString()))
-                    .forEach(spell -> items.add(SpellScrollItem.of(spell)));
-            com.restor.magicka.enemy.MagicEnemies.EGGS.forEach(egg -> items.add(new ItemStack(egg.get())));
-        }
-    };
+    public static final CreativeModeTab TAB = net.fabricmc.fabric.api.client.itemgroup.FabricItemGroupBuilder.create(new net.minecraft.resources.ResourceLocation(Magicka.ID, Magicka.ID))
+            .icon(() -> new ItemStack(SPELLBOOK.get()))
+            .appendItems(items -> {
+                items.add(new ItemStack(SPELLBOOK.get()));
+                items.add(new ItemStack(MAGIC_BUN.get()));
+                for (GearItem.Kind kind : GearItem.Kind.values())
+                    GEAR.stream().map(RegistryObject::get).filter(item -> item.kind == kind).forEach(item -> items.add(new ItemStack(item)));
+                CHARMS.forEach(charm -> items.add(new ItemStack(charm.get())));
+                MagicPotions.ALL.values().forEach(potion -> items.add(MagicPotions.stack(net.minecraft.world.item.Items.POTION, potion.get())));
+                RecipeRegistry.baseRecipes().stream().filter(SpellScrolls::locked).sorted(java.util.Comparator.comparing(spell -> spell.id().toString()))
+                        .forEach(spell -> items.add(SpellScrollItem.of(spell)));
+                com.restor.magicka.enemy.MagicEnemies.EGGS.forEach(egg -> items.add(new ItemStack(egg.get())));
+            }).build();
 
     public static List<RegistryObject<GearItem>> gear() { return List.copyOf(GEAR); }
     public static List<RegistryObject<CharmItem>> charms() { return List.copyOf(CHARMS); }

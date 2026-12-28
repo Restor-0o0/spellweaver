@@ -22,9 +22,8 @@ import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.ForgeEventFactory;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
-import net.minecraftforge.event.entity.living.LivingAttackEvent;
+import com.restor.magicka.compat.event.LivingDeathEvent;
+import com.restor.magicka.compat.event.LivingAttackEvent;
 import java.util.*;
 
 import static com.restor.magicka.LegendMagic.*;
@@ -152,7 +151,7 @@ final class LegendLife {
         LivingEntity aimed = self ? p : aimed(p,24);
         LivingEntity target = aimed != null && EffectGraph.ally(p,aimed) ? aimed : p;
         int ticks = Mth.clamp((int)s.number("duration_ticks",1200),20,12000);
-        target.getPersistentData().putLong(PHOENIX_TAG,level.getGameTime()+ticks);
+        com.restor.magicka.compat.PersistentData.of(target).putLong(PHOENIX_TAG,level.getGameTime()+ticks);
         EffectGraph.entity(p,target,s,s.effects(),p.position(),false);
         Vec3 at = target.getBoundingBox().getCenter();
         announce(p,24,"magicka.legend.phoenix");
@@ -161,7 +160,7 @@ final class LegendLife {
         sound(level,at,SoundEvents.BLAZE_SHOOT,1f,1.4f);
         sound(level,at,SoundEvents.AMETHYST_BLOCK_CHIME,1.2f,.7f);
         SpellRuntime.repeat(p,ticks,age -> {
-            if (age % 10 != 0 || !target.isAlive() || !target.getPersistentData().contains(PHOENIX_TAG)) return;
+            if (age % 10 != 0 || !target.isAlive() || !com.restor.magicka.compat.PersistentData.of(target).contains(PHOENIX_TAG)) return;
             double a = age*.3;
             EpicMagic.fx(level,ParticleTypes.SMALL_FLAME,target.getX()+Math.cos(a)*.6,target.getY()+1.2,target.getZ()+Math.sin(a)*.6,1,0,0,0,0);
         });
@@ -169,11 +168,11 @@ final class LegendLife {
     static void death(LivingDeathEvent event) {
         LivingEntity v = event.getEntity();
         if (!(v.level instanceof ServerLevel level)) return;
-        if (v.getPersistentData().getLong(PHOENIX_TAG) <= level.getGameTime()) {
-            if (v.getPersistentData().getLong(SOUL_TAG) > level.getGameTime() && !event.getSource().isBypassInvul()) soulRise(event,v,level);
+        if (com.restor.magicka.compat.PersistentData.of(v).getLong(PHOENIX_TAG) <= level.getGameTime()) {
+            if (com.restor.magicka.compat.PersistentData.of(v).getLong(SOUL_TAG) > level.getGameTime() && !event.getSource().isBypassInvul()) soulRise(event,v,level);
             return;
         }
-        v.getPersistentData().remove(PHOENIX_TAG);
+        com.restor.magicka.compat.PersistentData.of(v).remove(PHOENIX_TAG);
         event.setCanceled(true);
         v.setHealth(v.getMaxHealth()*.5f);
         v.clearFire();
@@ -199,7 +198,7 @@ final class LegendLife {
         LivingEntity target = aimed != null && EffectGraph.ally(p,aimed) ? aimed : p;
         int ticks = Mth.clamp((int)s.number("duration_ticks",6000),20,24000);
         long until = level.getGameTime()+ticks;
-        target.getPersistentData().putLong(SOUL_TAG,until);
+        com.restor.magicka.compat.PersistentData.of(target).putLong(SOUL_TAG,until);
         EffectGraph.entity(p,target,s,s.effects(),p.position(),false);
         Vec3 at = target.getBoundingBox().getCenter();
         announce(p,24,"magicka.legend.soul_keeper");
@@ -208,7 +207,7 @@ final class LegendLife {
         sound(level,at,SoundEvents.SOUL_ESCAPE,1.5f,1.2f);
         sound(level,at,SoundEvents.AMETHYST_BLOCK_CHIME,1.2f,.6f);
         SpellRuntime.repeat(p,ticks,age -> {
-            if (age % 2 != 0 || !target.isAlive() || target.getPersistentData().getLong(SOUL_TAG) != until) return;
+            if (age % 2 != 0 || !target.isAlive() || com.restor.magicka.compat.PersistentData.of(target).getLong(SOUL_TAG) != until) return;
             double a = age*.08;
             Vec3 orb = target.position().add(Math.cos(a)*.9,target.getBbHeight()+.2+Math.sin(age*.15)*.15,Math.sin(a)*.9);
             EpicMagic.fx(level,dust(0x5FB8FF,.9f),orb.x,orb.y,orb.z,2,.03,.03,.03,0);
@@ -216,7 +215,7 @@ final class LegendLife {
         });
     }
     private static void soulRise(LivingDeathEvent event, LivingEntity v, ServerLevel level) {
-        v.getPersistentData().remove(SOUL_TAG);
+        com.restor.magicka.compat.PersistentData.of(v).remove(SOUL_TAG);
         event.setCanceled(true);
         v.setHealth(v.getMaxHealth()*.5f);
         v.clearFire();
@@ -235,7 +234,7 @@ final class LegendLife {
         shield(v,level,SOUL_SHIELD_TICKS,0x7FD4FF);
     }
     private static void shield(LivingEntity v, ServerLevel level, int ticks, int rgb) {
-        v.getPersistentData().putLong(SHIELD_TAG,level.getGameTime()+ticks);
+        com.restor.magicka.compat.PersistentData.of(v).putLong(SHIELD_TAG,level.getGameTime()+ticks);
         v.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED,ticks,1));
         if (v instanceof ServerPlayer player) SpellRuntime.repeat(player,ticks,age -> {
             if (age % 2 != 0) return;
@@ -248,7 +247,7 @@ final class LegendLife {
     }
     static void soulShield(LivingAttackEvent event) {
         LivingEntity v = event.getEntity();
-        if (v.getPersistentData().getLong(SHIELD_TAG) <= v.level.getGameTime() || event.getSource().isBypassInvul()) return;
+        if (com.restor.magicka.compat.PersistentData.of(v).getLong(SHIELD_TAG) <= v.level.getGameTime() || event.getSource().isBypassInvul()) return;
         event.setCanceled(true);
     }
 
@@ -331,7 +330,6 @@ final class LegendLife {
             else if (e instanceof Zoglin zg) { var hoglin = zg.convertTo(EntityType.HOGLIN,true); if (hoglin != null) hoglin.setImmuneToZombification(true); cured = hoglin; }
             else if (e instanceof ZombieHorse zh) cured = zh.convertTo(EntityType.HORSE,false);
             if (cured != null) {
-                ForgeEventFactory.onLivingConvert(e,cured);
                 EpicMagic.fx(level,ParticleTypes.HAPPY_VILLAGER,cured.getX(),cured.getY()+1,cured.getZ(),16,.4,.6,.4,0);
             } else if (e.getMobType() == net.minecraft.world.entity.MobType.UNDEAD && foe(p,e)) EffectGraph.entity(p,e,s,s.effects(),center,false);
         }

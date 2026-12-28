@@ -1,6 +1,5 @@
 package com.restor.magicka.client;
 
-import net.minecraftforge.fml.common.Mod;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.restor.magicka.CharmItem;
 import com.restor.magicka.Element;
@@ -13,17 +12,19 @@ import net.minecraft.client.Minecraft;
 import com.restor.magicka.client.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.client.event.InputEvent;
-import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
-import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
-import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
-import net.minecraftforge.client.settings.KeyConflictContext;
+import com.restor.magicka.compat.NeoForge;
+import com.restor.magicka.compat.event.*;
+import com.restor.magicka.compat.client.ModifierKeyMapping;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import org.lwjgl.glfw.GLFW;
 
-@Mod.EventBusSubscriber(modid = Magicka.ID, value = Dist.CLIENT)
-public final class MagicClient {
+public final class MagicClient implements ClientModInitializer {
     static {MagicNetwork.visualReceiver=SpellVisuals::receive;MagicNetwork.settingsReceiver=result->{if(Minecraft.getInstance().screen instanceof SpellSettingsScreen screen)screen.accept(result);};}
     public static com.restor.magicka.SpellDefinition spell(com.restor.magicka.SpellFormula formula) { return com.restor.magicka.SpellScrolls.clientResolve(Minecraft.getInstance().player, formula); }
     public static com.restor.magicka.SpellDefinition spell(Formula formula) {
@@ -31,12 +32,12 @@ public final class MagicClient {
         if(ordered!=null)return com.restor.magicka.SpellScrolls.clientResolve(Minecraft.getInstance().player, ordered);
         return spell(formula.key());
     }
-    @SubscribeEvent public static void charms(net.minecraftforge.event.entity.player.ItemTooltipEvent event) {
+    @SubscribeEvent public static void charms(com.restor.magicka.compat.event.ItemTooltipEvent event) {
         CharmItem.describe(event.getItemStack(), event.getToolTip()::add);
         EquipmentStats.describe(event.getItemStack(), event.getToolTip());
     }
-    @SubscribeEvent public static void visualsTick(net.minecraftforge.event.TickEvent.ClientTickEvent event){
-        if(event.phase!=net.minecraftforge.event.TickEvent.Phase.END)return;
+    @SubscribeEvent public static void visualsTick(com.restor.magicka.compat.event.TickEvent.ClientTickEvent event){
+        if(event.phase!=com.restor.magicka.compat.event.TickEvent.Phase.END)return;
         SpellVisuals.tick();
         var player=Minecraft.getInstance().player;
         if(player!=null && MagicNetwork.clientState.channeling() && !directedHeld && player.tickCount%5==0)send(12);
@@ -44,9 +45,9 @@ public final class MagicClient {
             if(playable())PotionWheelScreen.open(i);else potionHeld[i]=-1;
         }
     }
-    @SubscribeEvent public static void visuals(net.minecraftforge.client.event.RenderLevelStageEvent event){
+    @SubscribeEvent public static void visuals(com.restor.magicka.compat.event.RenderLevelStageEvent event){
         var mc=Minecraft.getInstance();
-        if(event.getStage()!=net.minecraftforge.client.event.RenderLevelStageEvent.Stage.AFTER_PARTICLES || mc.level==null)return;
+        if(event.getStage()!=com.restor.magicka.compat.event.RenderLevelStageEvent.Stage.AFTER_PARTICLES || mc.level==null)return;
         var pose=event.getPoseStack();var camera=event.getCamera().getPosition();pose.pushPose();pose.translate(-camera.x,-camera.y,-camera.z);
         SpellVisuals.render(pose,mc.renderBuffers().bufferSource(),camera,event.getPartialTick());pose.popPose();
     }
@@ -59,15 +60,14 @@ public final class MagicClient {
     private static final KeyMapping CLEAR = key("clear", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V);
     private static final KeyMapping DIRECTED = key("directed", InputConstants.Type.MOUSE, GLFW.GLFW_MOUSE_BUTTON_LEFT);
     private static final KeyMapping SELF = key("self", InputConstants.Type.MOUSE, GLFW.GLFW_MOUSE_BUTTON_RIGHT);
-    private static final KeyMapping AREA = new KeyMapping("key.magicka.area", KeyConflictContext.IN_GAME, net.minecraftforge.client.settings.KeyModifier.SHIFT, InputConstants.Type.MOUSE, GLFW.GLFW_MOUSE_BUTTON_RIGHT, "key.categories.magicka");
-    private static final KeyMapping IMBUE = new KeyMapping("key.magicka.imbue", KeyConflictContext.IN_GAME, net.minecraftforge.client.settings.KeyModifier.SHIFT, InputConstants.Type.MOUSE, GLFW.GLFW_MOUSE_BUTTON_LEFT, "key.categories.magicka");
+    private static final KeyMapping AREA = new ModifierKeyMapping("key.magicka.area", ModifierKeyMapping.Modifier.SHIFT, InputConstants.Type.MOUSE, GLFW.GLFW_MOUSE_BUTTON_RIGHT, "key.categories.magicka");
+    private static final KeyMapping IMBUE = new ModifierKeyMapping("key.magicka.imbue", ModifierKeyMapping.Modifier.SHIFT, InputConstants.Type.MOUSE, GLFW.GLFW_MOUSE_BUTTON_LEFT, "key.categories.magicka");
     private static final KeyMapping BOOK = key("spellbook", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_B);
     private static final KeyMapping SHAPE = key("shape", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K);
     private static final KeyMapping LOADOUT = key("loadout", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_J);
     private static final KeyMapping HUD_LAYOUT = key("hud_layout", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H);
     private static final int[] QUICK_KEYS={GLFW.GLFW_KEY_1,GLFW.GLFW_KEY_2,GLFW.GLFW_KEY_3,GLFW.GLFW_KEY_4,GLFW.GLFW_KEY_5,GLFW.GLFW_KEY_6,GLFW.GLFW_KEY_7,GLFW.GLFW_KEY_8,GLFW.GLFW_KEY_9,GLFW.GLFW_KEY_0,GLFW.GLFW_KEY_MINUS,GLFW.GLFW_KEY_EQUAL};
-    private static final KeyMapping[] QUICK=java.util.stream.IntStream.range(0,QUICK_KEYS.length).mapToObj(i->new KeyMapping("key.magicka.quick_"+(i+1),KeyConflictContext.IN_GAME,
-            net.minecraftforge.client.settings.KeyModifier.ALT,InputConstants.Type.KEYSYM,QUICK_KEYS[i],"key.categories.magicka")).toArray(KeyMapping[]::new);
+    private static final KeyMapping[] QUICK=java.util.stream.IntStream.range(0,QUICK_KEYS.length).mapToObj(i->new ModifierKeyMapping("key.magicka.quick_"+(i+1),ModifierKeyMapping.Modifier.ALT,InputConstants.Type.KEYSYM,QUICK_KEYS[i],"key.categories.magicka")).toArray(KeyMapping[]::new);
     private static final KeyMapping[] POTIONS = {key("potion_1", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Z), key("potion_2", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_X)};
     private static final int WHEEL_TICKS = 6;
     private static final int[] potionHeld = {-1, -1};
@@ -89,7 +89,7 @@ public final class MagicClient {
     private static boolean labelled(net.minecraft.client.gui.components.events.GuiEventListener listener, String key) {
         return listener instanceof net.minecraft.client.gui.components.Button button && button.getMessage().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents text && text.getKey().equals(key);
     }
-    @SubscribeEvent(priority=net.minecraftforge.eventbus.api.EventPriority.LOWEST) public static void settingsButton(net.minecraftforge.client.event.ScreenEvent.Init.Post event) {
+    @SubscribeEvent(priority=com.restor.magicka.compat.event.EventPriority.LOWEST) public static void settingsButton(com.restor.magicka.compat.event.ScreenEvent.Init.Post event) {
         settingsAnchor = settingsButton = null;settingsScreen=null;settingsPlacement=new SettingsButtonPlacement();
         String key = event.getScreen() instanceof net.minecraft.client.gui.screens.PauseScreen ? "menu.options" : event.getScreen() instanceof net.minecraft.client.gui.screens.OptionsScreen ? "gui.done" : null;
         if (key == null || Minecraft.getInstance().level == null) return;
@@ -103,7 +103,7 @@ public final class MagicClient {
         place(event.getScreen());
         event.addListener(button);
     }
-    @SubscribeEvent(priority=net.minecraftforge.eventbus.api.EventPriority.LOWEST) public static void settingsButtonFollow(net.minecraftforge.client.event.ScreenEvent.Render.Pre event) { place(event.getScreen()); }
+    @SubscribeEvent(priority=com.restor.magicka.compat.event.EventPriority.LOWEST) public static void settingsButtonFollow(com.restor.magicka.compat.event.ScreenEvent.Render.Pre event) { place(event.getScreen()); }
     private static SettingsButtonPlacement.Rect widgetBounds(net.minecraft.client.gui.components.AbstractWidget widget){return new SettingsButtonPlacement.Rect(widget.x,widget.y,widget.getWidth(),widget.getHeight());}
     private static void settingsObstacles(net.minecraft.client.gui.components.events.GuiEventListener listener,java.util.List<SettingsButtonPlacement.Rect> obstacles,java.util.Set<net.minecraft.client.gui.components.events.GuiEventListener> seen){
         if(listener==settingsButton||!seen.add(listener))return;
@@ -124,8 +124,11 @@ public final class MagicClient {
     public static Component castHint(String intent) {
         return Component.translatable(intent.equals("self")?"intent.magicka.self":"intent.magicka.directed").append(": ").append(intent.equals("self") ? SELF.getTranslatedKeyMessage() : DIRECTED.getTranslatedKeyMessage());
     }
+    private static boolean modifierActive(KeyMapping key) {
+        return !(key instanceof ModifierKeyMapping mapped) || mapped.modifierActive();
+    }
     private static KeyMapping key(String id, InputConstants.Type type, int code) {
-        return new KeyMapping("key.magicka." + id, KeyConflictContext.IN_GAME, type, code, "key.categories.magicka");
+        return new ModifierKeyMapping("key.magicka." + id, ModifierKeyMapping.Modifier.NONE, type, code, "key.categories.magicka");
     }
     private static boolean playable() {
         var mc = Minecraft.getInstance();
@@ -136,7 +139,7 @@ public final class MagicClient {
     private static boolean dispatch(java.util.function.Predicate<KeyMapping> matches) {
         if(matches.test(HUD_LAYOUT) && hudBookContext()){openHudLayout();return true;}
         if (!playable()) return false;
-        for(int i=0;i<Math.min(QUICK.length,MagicHudLayout.quickCount());i++)if(matches.test(QUICK[i]) && QUICK[i].getKeyModifier().isActive(QUICK[i].getKeyConflictContext())){
+        for(int i=0;i<Math.min(QUICK.length,MagicHudLayout.quickCount());i++)if(matches.test(QUICK[i]) && modifierActive(QUICK[i])){
             int formula=BookPreferences.get().slot(i);
             if(formula!=0)MagicNetwork.sendToServer(new MagicNetwork.QuickFill(formula));
             else Minecraft.getInstance().player.displayClientMessage(Component.translatable("hud.magicka.quick_empty",i+1),true);
@@ -161,8 +164,8 @@ public final class MagicClient {
         if (!state.enabled()) return false;
         for (int i = 0; i < ELEMENTS.length; i++) if (matches.test(ELEMENTS[i])) { send(elementAction(Element.BASE.get(i))); return true; }
         if (matches.test(CLEAR)) { send(8); return true; }
-        if (matches.test(AREA) && AREA.getKeyModifier().isActive(AREA.getKeyConflictContext())) { send(15); return true; }
-        if (matches.test(IMBUE) && IMBUE.getKeyModifier().isActive(IMBUE.getKeyConflictContext())) { send(16); return true; }
+        if (matches.test(AREA) && modifierActive(AREA)) { send(15); return true; }
+        if (matches.test(IMBUE) && modifierActive(IMBUE)) { send(16); return true; }
         if (matches.test(DIRECTED)) { directedHeld = true; send(9); return true; }
         if (matches.test(SELF)) { send(10); return true; }
         return false;
@@ -170,12 +173,12 @@ public final class MagicClient {
     public static net.minecraft.client.gui.screens.Screen book() { return new GrimoireScreen(); }
     public static int elementAction(Element element) { return element == Element.DEATH ? 13 : element.ordinal(); }
     private static void send(int action) { MagicNetwork.sendToServer(new MagicNetwork.Input(action)); }
-    @SubscribeEvent public static void movement(net.minecraftforge.client.event.MovementInputUpdateEvent event) {
+    @SubscribeEvent public static void movement(com.restor.magicka.compat.event.MovementInputUpdateEvent event) {
         int mask=MagicNetwork.clientStatuses.getOrDefault(event.getEntity().getId(),0);
         int frozen=(1<<com.restor.magicka.MagicStatuses.Status.FROZEN.ordinal())|(1<<com.restor.magicka.MagicStatuses.Status.STUNNED.ordinal())|(1<<com.restor.magicka.MagicStatuses.Status.ROOTED.ordinal());
         if((mask&frozen)!=0){var input=event.getInput();input.forwardImpulse=0;input.leftImpulse=0;input.jumping=false;}
     }
-    @SubscribeEvent public static void useBook(net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickItem event) {
+    @SubscribeEvent public static void useBook(com.restor.magicka.compat.event.PlayerInteractEvent.RightClickItem event) {
         if (event.getLevel().isClientSide && event.getItemStack().is(com.restor.magicka.MagicItems.SPELLBOOK.get())) {
             Minecraft.getInstance().setScreen(book());
             event.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
@@ -202,17 +205,17 @@ public final class MagicClient {
         directedHeld = false;
         if (MagicNetwork.clientState.channeling()) send(12);
     }
-    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.HIGHEST)
+    @SubscribeEvent(priority = com.restor.magicka.compat.event.EventPriority.HIGHEST)
     public static void keyboard(InputEvent.Key event) {
         if (event.getAction() == GLFW.GLFW_RELEASE) { release(key -> key.matches(event.getKey(), event.getScanCode())); return; }
         if (!playable() && !hudBookContext()) return;
         boolean handled = event.getAction() == GLFW.GLFW_PRESS && dispatch(key -> key.matches(event.getKey(), event.getScanCode()));
         boolean repeatedElement = MagicNetwork.clientState.enabled() && java.util.Arrays.stream(ELEMENTS)
                 .anyMatch(key -> key.matches(event.getKey(), event.getScanCode()));
-        repeatedElement |= java.util.Arrays.stream(QUICK).anyMatch(key->key.matches(event.getKey(),event.getScanCode()) && key.getKeyModifier().isActive(key.getKeyConflictContext()));
+        repeatedElement |= java.util.Arrays.stream(QUICK).anyMatch(key->key.matches(event.getKey(),event.getScanCode()) && modifierActive(key));
         if (handled || repeatedElement) suppressVanilla(event.getKey(), event.getScanCode());
     }
-    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.HIGHEST)
+    @SubscribeEvent(priority = com.restor.magicka.compat.event.EventPriority.HIGHEST)
     public static void mouse(InputEvent.MouseButton.Pre event) {
         if (event.getAction() == GLFW.GLFW_RELEASE) release(key -> key.matchesMouse(event.getButton()));
         if (event.getAction() == GLFW.GLFW_PRESS && dispatch(key -> key.matchesMouse(event.getButton()))) event.setCanceled(true);
@@ -228,8 +231,8 @@ public final class MagicClient {
         SpellVisuals.clear();
         PolymorphVisuals.clear();
     }
-    @SubscribeEvent public static void preview(net.minecraftforge.client.event.RenderLevelStageEvent event) {
-        if (event.getStage() != net.minecraftforge.client.event.RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || !playable()) return;
+    @SubscribeEvent public static void preview(com.restor.magicka.compat.event.RenderLevelStageEvent event) {
+        if (event.getStage() != com.restor.magicka.compat.event.RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || !playable()) return;
         var state = MagicNetwork.clientState;
         if (!state.enabled() || state.remaining() > 0 || state.formula()==0 || !spell(Formula.unpack(state.formula())).shape().construction()) return;
         var mc = Minecraft.getInstance();
@@ -253,7 +256,38 @@ public final class MagicClient {
         stack.popPose();
         buffers.endBatch(net.minecraft.client.renderer.RenderType.lines());
     }
-    @Mod.EventBusSubscriber(modid = Magicka.ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
+    @Override
+    public void onInitializeClient() {
+        NeoForge.EVENT_BUS.registerClass(MagicClient.class);
+        NeoForge.EVENT_BUS.registerClass(PolymorphVisuals.class);
+        MagicNetwork.ClientReceivers.register();
+        ItemTooltipCallback.EVENT.register((stack, context, lines) ->
+                NeoForge.EVENT_BUS.post(new ItemTooltipEvent(stack, lines, Minecraft.getInstance().player)));
+        ClientTickEvents.END_CLIENT_TICK.register(client ->
+                NeoForge.EVENT_BUS.post(new TickEvent.ClientTickEvent(TickEvent.Phase.END)));
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) ->
+                NeoForge.EVENT_BUS.post(new ClientPlayerNetworkEvent.LoggingOut()));
+        WorldRenderEvents.AFTER_TRANSLUCENT.register(context ->
+                NeoForge.EVENT_BUS.post(new RenderLevelStageEvent(
+                        RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS,
+                        context.matrixStack(), context.camera(), context.tickDelta())));
+        WorldRenderEvents.END.register(context ->
+                NeoForge.EVENT_BUS.post(new RenderLevelStageEvent(
+                        RenderLevelStageEvent.Stage.AFTER_PARTICLES,
+                        context.matrixStack(), context.camera(), context.tickDelta())));
+        ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
+            NeoForge.EVENT_BUS.post(new ScreenEvent.Init.Post(screen));
+            ScreenEvents.beforeRender(screen).register((s, pose, mouseX, mouseY, tickDelta) ->
+                    NeoForge.EVENT_BUS.post(new ScreenEvent.Render.Pre(s)));
+        });
+        Registration.keys(new RegisterKeyMappingsEvent());
+        Registration.screens(new RegisterMenuScreensEvent());
+        HudRenderCallback.EVENT.register((pose, tick) ->
+                MagicHud.render(new GuiGraphics(pose), com.restor.magicka.compat.client.HudMetrics.bottomInset()));
+        com.restor.magicka.client.enemy.EnemyClient.layers(new EntityRenderersEvent.RegisterLayerDefinitions());
+        com.restor.magicka.client.enemy.EnemyClient.renderers(new EntityRenderersEvent.RegisterRenderers());
+    }
+
     public static final class Registration {
         @SubscribeEvent public static void keys(RegisterKeyMappingsEvent event) {
             for (KeyMapping key : ELEMENTS) event.register(key);
@@ -261,12 +295,8 @@ public final class MagicClient {
             for (KeyMapping key : new KeyMapping[]{TOGGLE, CLEAR, DIRECTED, SELF, AREA, IMBUE, BOOK, SHAPE, LOADOUT, HUD_LAYOUT}) event.register(key);
             for (KeyMapping key : POTIONS) event.register(key);
         }
-        @SubscribeEvent public static void screens(net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent event) {
-            event.enqueueWork(() -> net.minecraft.client.gui.screens.MenuScreens.register(com.restor.magicka.GearMenu.TYPE.get(), GearScreen::new));
-            net.minecraftforge.fml.ModLoadingContext.get().registerExtensionPoint(net.minecraftforge.client.ConfigScreenHandler.ConfigScreenFactory.class,()->new net.minecraftforge.client.ConfigScreenHandler.ConfigScreenFactory((mc,parent)->new SpellSettingsScreen(parent)));
-        }
-        @SubscribeEvent public static void layers(RegisterGuiOverlaysEvent event) {
-            event.registerAboveAll("casting", (gui, graphics, partial, width, height) -> MagicHud.render(new GuiGraphics(graphics), Math.max(gui.leftHeight, gui.rightHeight)));
+        @SubscribeEvent public static void screens(RegisterMenuScreensEvent event) {
+            event.register(com.restor.magicka.GearMenu.TYPE.get(), GearScreen::new);
         }
     }
     private MagicClient() {}

@@ -200,7 +200,7 @@ public final class MagicHud {
     public static void render(GuiGraphics g,int vanillaHeight){render(g);}
     public static void render(GuiGraphics g){
         var mc=Minecraft.getInstance();if(mc.player==null || mc.options.hideGui || mc.player.isSpectator() || mc.screen!=null)return;
-        render(g,MagicNetwork.clientState,Math.max(((net.minecraftforge.client.gui.overlay.ForgeGui)mc.gui).leftHeight,((net.minecraftforge.client.gui.overlay.ForgeGui)mc.gui).rightHeight));
+        render(g,MagicNetwork.clientState,com.restor.magicka.compat.client.HudMetrics.bottomInset());
     }
     private MagicHud(){}
 }

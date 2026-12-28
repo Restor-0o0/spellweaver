@@ -162,7 +162,7 @@ public final class MagicHudLayout {
     }
     public static void beginContent(GuiGraphics graphics,Widget widget){
         Placement p=PLACEMENTS[widget.ordinal()];var mc=Minecraft.getInstance();
-        Point base=base(widget,graphics.guiWidth(),graphics.guiHeight(),Math.max(((net.minecraftforge.client.gui.overlay.ForgeGui)mc.gui).leftHeight,((net.minecraftforge.client.gui.overlay.ForgeGui)mc.gui).rightHeight));
+        Point base=base(widget,graphics.guiWidth(),graphics.guiHeight(),com.restor.magicka.compat.client.HudMetrics.bottomInset());
         float fit=(float)contentFit(widget);
         graphics.pose().pushPose();graphics.pose().translate(contentOffsetX(widget)/p.scaleX,contentOffsetY(widget)/p.scaleY,0);
         graphics.pose().translate(base.x,base.y,0);graphics.pose().scale(fit,fit,1);graphics.pose().translate(-base.x,-base.y,0);

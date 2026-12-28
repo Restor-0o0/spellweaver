@@ -11,9 +11,9 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.common.util.BlockSnapshot;
-import net.minecraftforge.event.level.BlockEvent;
+import com.restor.magicka.compat.NeoForge;
+import com.restor.magicka.compat.BlockSnapshot;
+import com.restor.magicka.compat.event.BlockEvent;
 import java.util.*;
 
 public final class WorldMagic {
@@ -38,10 +38,10 @@ public final class WorldMagic {
         if (!MagicConfig.TERRAIN_DAMAGE.get() || !WorldPlacement.allowed(player,pos)) return false;
         var state = world.getBlockState(pos);
         if (ultimate && state.is(SHATTERABLE) && state.getDestroySpeed(world,pos) >= 0)
-            return !MinecraftForge.EVENT_BUS.post(new BlockEvent.BreakEvent(world,pos,state,player));
+            return !NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(world,pos,state,player)).isCanceled();
         boolean magic = state.getBlock() instanceof MagicBlocks.TemporaryBlock;
         if (state.isAir() || state.is(PROTECTED) || state.getDestroySpeed(world,pos) < 0 || state.getDestroySpeed(world,pos) > 50 || (!magic && (state.hasBlockEntity() || !state.getFluidState().isEmpty()))) return false;
-        return !MinecraftForge.EVENT_BUS.post(new BlockEvent.BreakEvent(world,pos,state,player));
+        return !NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(world,pos,state,player)).isCanceled();
     }
     public static void ignite(ServerPlayer player, Vec3 point, double radius) {
         var world = player.getLevel(); BlockPos center = new BlockPos(point); int r = (int)Math.ceil(radius);
@@ -185,9 +185,9 @@ public final class WorldMagic {
                 else if (state.is(MagicBlocks.ICE.get()) || state.is(Blocks.ICE) || state.is(Blocks.PACKED_ICE) || state.is(Blocks.SNOW) || state.is(Blocks.SNOW_BLOCK)) {
                     if (breakBlock(player,pos)) { budget--; EpicMagic.fx(world,ParticleTypes.SPLASH,pos.getX()+.5,pos.getY()+.5,pos.getZ()+.5,8,.3,.3,.3,.02); }
                 } else if (world.getBlockEntity(pos) instanceof MagicBlocks.MagicBlockEntity magic) {
-                    if(MinecraftForge.EVENT_BUS.post(new BlockEvent.BreakEvent(world,pos,state,player)))continue;
+                    if(NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(world,pos,state,player)).isCanceled())continue;
                     magic.integrity = Math.max(1,magic.integrity-.5F); magic.heat = Math.min(200,magic.heat+(float)amount); magic.setChanged();
-                } else if (MagicConfig.TERRAIN_DAMAGE.get() && state.isFlammable(world,pos,Direction.UP)) {
+                } else if (MagicConfig.TERRAIN_DAMAGE.get() && state.getMaterial().isFlammable()) {
                     BlockPos free = kindling(world,pos);
                     if (free != null && replace(player,free,Blocks.FIRE.defaultBlockState())) budget--;
                 }
@@ -219,7 +219,7 @@ public final class WorldMagic {
             if(!WorldPlacement.allowed(player,pos))continue;
             var state=player.getLevel().getBlockState(pos);
             if(state.is(PROTECTED) || state.isAir() || state.getDestroySpeed(player.level,pos)<0 || state.hasBlockEntity() && !(player.getLevel().getBlockEntity(pos) instanceof MagicBlocks.MagicBlockEntity))continue;
-            if(MinecraftForge.EVENT_BUS.post(new BlockEvent.BreakEvent(player.level,pos,state,player)))continue;
+            if(NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(player.level,pos,state,player)).isCanceled())continue;
             if(BRITTLE.size()<4096)BRITTLE.put(new WeakRock(player.level.dimension(),pos.immutable()),player.level.getGameTime()+160);
             if (player.getLevel().getBlockEntity(pos) instanceof MagicBlocks.MagicBlockEntity data) { data.integrity = Math.max(.5F,data.integrity/2); data.setChanged(); }
         }
@@ -245,7 +245,7 @@ public final class WorldMagic {
         if (!WorldPlacement.allowed(player,pos) || world.getBlockState(pos).hasBlockEntity() || world.getBlockState(pos).is(PROTECTED)) return false;
         var snapshot = BlockSnapshot.create(world.dimension(),world,pos);
         if (!world.setBlock(pos,state,Block.UPDATE_CLIENTS)) return false;
-        if (MinecraftForge.EVENT_BUS.post(new BlockEvent.EntityPlaceEvent(snapshot,world.getBlockState(pos.below()),player))) { snapshot.restore(true, false); return false; }
+        if (NeoForge.EVENT_BUS.post(new BlockEvent.EntityPlaceEvent(snapshot,world.getBlockState(pos.below()),player)).isCanceled()) { snapshot.restore(true, false); return false; }
         world.updateNeighborsAt(pos,state.getBlock()); return true;
     }
     private WorldMagic() {}

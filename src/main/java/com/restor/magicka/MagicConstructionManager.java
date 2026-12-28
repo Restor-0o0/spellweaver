@@ -1,6 +1,6 @@
 package com.restor.magicka;
 
-import net.minecraftforge.event.TickEvent;
+import com.restor.magicka.compat.event.TickEvent;
 import net.minecraft.util.Mth;
 import net.minecraft.core.*;
 import net.minecraft.nbt.*;
@@ -10,7 +10,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.phys.*;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import com.restor.magicka.compat.event.SubscribeEvent;
 import java.util.*;
 
 public final class MagicConstructionManager extends SavedData {

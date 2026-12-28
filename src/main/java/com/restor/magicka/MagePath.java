@@ -3,12 +3,11 @@ package com.restor.magicka;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.common.util.FakePlayer;
 import java.util.Set;
 
 public final class MagePath {
     public static void award(ServerPlayer player, String name) {
-        if (player instanceof FakePlayer || player.level.getServer() == null) return;
+        if (false || player.level.getServer() == null) return;
         var holder = player.level.getServer().getAdvancements().getAdvancement(new ResourceLocation(Magicka.ID, "mage/" + name));
         if (holder != null) player.getAdvancements().award(holder, "done");
     }

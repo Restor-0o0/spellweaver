@@ -2,8 +2,8 @@ package com.restor.magicka;
 
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
+import com.restor.magicka.compat.event.SubscribeEvent;
+import com.restor.magicka.compat.event.PlayerEvent;
 
 /** Personal 5x5x5 stencil, 125 cells packed into two longs and kept in player data. */
 public final class ShapePattern {
@@ -16,11 +16,11 @@ public final class ShapePattern {
     public static long[] sanitize(long low,long high){return new long[]{low,high&HIGH_MASK};}
     public static long[] of(Player player){
         if(!(player instanceof ServerPlayer server))return MagicNetwork.clientPattern.clone();
-        long[] stored=server.getPersistentData().getLongArray(TAG);
+        long[] stored=com.restor.magicka.compat.PersistentData.of(server).getLongArray(TAG);
         return stored.length==2?sanitize(stored[0],stored[1]):defaults();
     }
     public static void store(ServerPlayer player,long low,long high){
-        player.getPersistentData().putLongArray(TAG,sanitize(low,high));sync(player);
+        com.restor.magicka.compat.PersistentData.of(player).putLongArray(TAG,sanitize(low,high));sync(player);
     }
     public static void sync(ServerPlayer player){long[] bits=of(player);MagicNetwork.sendToPlayer(player,new MagicNetwork.ShapeGrid(bits[0],bits[1]));}
     public static boolean filled(long[] bits,int x,int y,int z){
@@ -37,8 +37,8 @@ public final class ShapePattern {
     @SubscribeEvent public void login(PlayerEvent.PlayerLoggedInEvent event){if(event.getEntity() instanceof ServerPlayer p)sync(p);}
     @SubscribeEvent public void respawn(PlayerEvent.PlayerRespawnEvent event){if(event.getEntity() instanceof ServerPlayer p)sync(p);}
     @SubscribeEvent public void clone(PlayerEvent.Clone event){
-        long[] stored=event.getOriginal().getPersistentData().getLongArray(TAG);
-        if(stored.length==2)event.getEntity().getPersistentData().putLongArray(TAG,stored.clone());
+        long[] stored=com.restor.magicka.compat.PersistentData.of(event.getOriginal()).getLongArray(TAG);
+        if(stored.length==2)com.restor.magicka.compat.PersistentData.of(event.getEntity()).putLongArray(TAG,stored.clone());
     }
     public ShapePattern(){}
 }

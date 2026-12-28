@@ -3,8 +3,8 @@ package com.restor.magicka;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
+import com.restor.magicka.compat.event.SubscribeEvent;
+import com.restor.magicka.compat.event.PlayerEvent;
 import java.util.*;
 
 public final class SpellScrolls {
@@ -17,7 +17,7 @@ public final class SpellScrolls {
     }
 
     public static Set<String> known(Player player) {
-        String raw = player.getPersistentData().getString(TAG);
+        String raw = com.restor.magicka.compat.PersistentData.of(player).getString(TAG);
         return raw.isEmpty() ? Set.of() : Set.copyOf(Arrays.asList(raw.split(",")));
     }
 
@@ -32,13 +32,13 @@ public final class SpellScrolls {
     public static boolean learn(ServerPlayer player, ResourceLocation id) {
         var known = new TreeSet<>(known(player));
         if (!known.add(id.toString())) return false;
-        player.getPersistentData().putString(TAG, String.join(",", known));
+        com.restor.magicka.compat.PersistentData.of(player).putString(TAG, String.join(",", known));
         sync(player);
         return true;
     }
 
     public static void forget(ServerPlayer player) {
-        player.getPersistentData().remove(TAG);
+        com.restor.magicka.compat.PersistentData.of(player).remove(TAG);
         sync(player);
     }
 
@@ -65,8 +65,8 @@ public final class SpellScrolls {
 
     @SubscribeEvent public void login(PlayerEvent.PlayerLoggedInEvent event) { if (event.getEntity() instanceof ServerPlayer p) sync(p); }
     @SubscribeEvent public void clone(PlayerEvent.Clone event) {
-        String raw = event.getOriginal().getPersistentData().getString(TAG);
-        if (!raw.isEmpty()) event.getEntity().getPersistentData().putString(TAG, raw);
+        String raw = com.restor.magicka.compat.PersistentData.of(event.getOriginal()).getString(TAG);
+        if (!raw.isEmpty()) com.restor.magicka.compat.PersistentData.of(event.getEntity()).putString(TAG, raw);
     }
 
     public SpellScrolls() {}
