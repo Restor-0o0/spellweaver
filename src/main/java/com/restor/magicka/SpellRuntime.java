@@ -88,10 +88,11 @@ public final class SpellRuntime {
     public static void cast(ServerPlayer p, SpellDefinition s, boolean self) {
         OWNERS.put(p.getUUID(),p);
         Conduction.backfire(p,s,self);
-        p.level().playSound(null,p.blockPosition(),net.minecraft.sounds.SoundEvents.EVOKER_CAST_SPELL,net.minecraft.sounds.SoundSource.PLAYERS,.6f,1.1f);
+        p.level().playSound(null,p.blockPosition(),net.minecraft.sounds.SoundEvents.EVOKER_CAST_SPELL,net.minecraft.sounds.SoundSource.PLAYERS,.22f,1.1f);
+        p.level().playSound(null,p.blockPosition(),SpellVfx.tone(s.formula()),net.minecraft.sounds.SoundSource.PLAYERS,.32f,1.0f);
         if (s.formula().size() >= 5) {
-            p.level().playSound(null,p.blockPosition(),net.minecraft.sounds.SoundEvents.ENDER_DRAGON_GROWL,net.minecraft.sounds.SoundSource.PLAYERS,.7f,1.3f);
-            p.level().playSound(null,p.blockPosition(),net.minecraft.sounds.SoundEvents.LIGHTNING_BOLT_THUNDER,net.minecraft.sounds.SoundSource.PLAYERS,.8f,.7f);
+            p.level().playSound(null,p.blockPosition(),net.minecraft.sounds.SoundEvents.ENDER_DRAGON_GROWL,net.minecraft.sounds.SoundSource.PLAYERS,.15f,1.3f);
+            p.level().playSound(null,p.blockPosition(),net.minecraft.sounds.SoundEvents.LIGHTNING_BOLT_THUNDER,net.minecraft.sounds.SoundSource.PLAYERS,.16f,.7f);
         }
         p.swing(net.minecraft.world.InteractionHand.MAIN_HAND,true);
         double reach = reach(p,s);
@@ -273,7 +274,8 @@ public final class SpellRuntime {
         }
         if(burst>0)particles(p,s,end,2,Math.min(1.5,burst*.4));
         else if(BeamPath.curved(s.formula()) && length>.2) particles(p,s,end,2,.3);
-        if(periodic){EffectGraph.world(p,s,s.effects(),end,false,true);BeamTerrain.react(p,s,end);}
+        if(periodic)EffectGraph.world(p,s,s.effects(),end,false,true);
+        BeamTerrain.stream(p,s,end,periodic);
     }
     static void finishBeam(ServerPlayer p,SpellDefinition s) {
         double burst=s.number("end_burst",0);
@@ -355,7 +357,7 @@ public final class SpellRuntime {
             Vec3 chainFrom=struck.isEmpty() ? tip : struck.getLast().getBoundingBox().getCenter();
             chainSkip=struck.stream().map(LivingEntity::getUUID).collect(java.util.stream.Collectors.toSet());
             try { EffectGraph.world(p,s,s.effects(),chainFrom,false,true); } finally { chainSkip=Set.of(); }
-            p.level().playSound(null,tip.x,tip.y,tip.z,net.minecraft.sounds.SoundEvents.LIGHTNING_BOLT_IMPACT,net.minecraft.sounds.SoundSource.PLAYERS,.7f,1.5f);
+            p.level().playSound(null,tip.x,tip.y,tip.z,net.minecraft.sounds.SoundEvents.LIGHTNING_BOLT_IMPACT,net.minecraft.sounds.SoundSource.PLAYERS,.32f,1.5f);
         }
         return true;
     }
@@ -373,7 +375,7 @@ public final class SpellRuntime {
         Vec3 chainFrom=struck.isEmpty() ? tip : struck.getLast().getBoundingBox().getCenter();
         chainSkip=struck.stream().map(LivingEntity::getUUID).collect(java.util.stream.Collectors.toSet());
         try { EffectGraph.world(p,s,s.effects(),chainFrom,false,true); } finally { chainSkip=Set.of(); }
-        p.level().playSound(null,tip.x,tip.y,tip.z,net.minecraft.sounds.SoundEvents.LIGHTNING_BOLT_IMPACT,net.minecraft.sounds.SoundSource.PLAYERS,.7f,1.5f);
+        p.level().playSound(null,tip.x,tip.y,tip.z,net.minecraft.sounds.SoundEvents.LIGHTNING_BOLT_IMPACT,net.minecraft.sounds.SoundSource.PLAYERS,.32f,1.5f);
     }
     static void tesla(ServerPlayer p,SpellDefinition s,UUID construction) {
         add(new Active(){int age;
@@ -391,7 +393,7 @@ public final class SpellRuntime {
                         .sorted(Comparator.comparingDouble(e->e.distanceToSqr(from))).limit(Math.clamp((int)s.number("targets",3),1,64)).toList();
                 EpicMagic.fx(level,ParticleTypes.ELECTRIC_SPARK,from.x,from.y,from.z,6,.25,.25,.25,.05);
                 for(var e:victims){SpellVfx.cue(p,s,SpellVfx.ARC,from,e.getBoundingBox().getCenter(),.14,10);EffectGraph.entity(p,e,s,s.effects(),from,false);}
-                if(!victims.isEmpty())level.playSound(null,from.x,from.y,from.z,net.minecraft.sounds.SoundEvents.LIGHTNING_BOLT_IMPACT,net.minecraft.sounds.SoundSource.PLAYERS,.5f,1.8f);
+                if(!victims.isEmpty())level.playSound(null,from.x,from.y,from.z,net.minecraft.sounds.SoundEvents.LIGHTNING_BOLT_IMPACT,net.minecraft.sounds.SoundSource.PLAYERS,.28f,1.8f);
                 return false;
             }});
     }
@@ -477,7 +479,7 @@ public final class SpellRuntime {
         for(var e:victims){if(e==p || !EffectGraph.canHarm(p,e))continue;Vec3 feet=e.position();
             EpicMagic.fx(level,ParticleTypes.SCULK_SOUL,feet.x,feet.y+.3,feet.z,3,e.getBbWidth()*.4,.3,e.getBbWidth()*.4,.02);
             EpicMagic.fx(level,new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK,ground),feet.x,feet.y+.1,feet.z,10,e.getBbWidth()*.5,.1,e.getBbWidth()*.5,.15);}
-        if(random.nextInt(3)==0)level.playSound(null,BlockPos.containing(point),net.minecraft.sounds.SoundEvents.ROOTED_DIRT_BREAK,net.minecraft.sounds.SoundSource.PLAYERS,.8f,.6f);
+        if(random.nextInt(3)==0)level.playSound(null,BlockPos.containing(point),net.minecraft.sounds.SoundEvents.ROOTED_DIRT_BREAK,net.minecraft.sounds.SoundSource.PLAYERS,.4f,.6f);
     }
     static void row(ServerPlayer p,SpellDefinition s,Vec3 point,boolean mine){
         int count=Math.clamp((int)s.number("row",3),1,9),ticks=(int)s.number("duration_ticks",mine?200:160);double spacing=s.number("row_spacing",2),radius=s.number("radius",3);
@@ -496,7 +498,7 @@ public final class SpellRuntime {
         Vec3 v=shot.getDeltaMovement();if(v.dot(center.subtract(shot.position()))<=0)return;
         shot.setDeltaMovement(v.scale(-.9));shot.setOwner(p);shot.hurtMarked=true;
         EpicMagic.fx((ServerLevel)p.level(),ParticleTypes.ENCHANTED_HIT,shot.getX(),shot.getY(),shot.getZ(),8,.1,.1,.1,.2);
-        p.level().playSound(null,shot.blockPosition(),net.minecraft.sounds.SoundEvents.SHIELD_BLOCK.value(),net.minecraft.sounds.SoundSource.PLAYERS,.8f,1.4f);
+        p.level().playSound(null,shot.blockPosition(),net.minecraft.sounds.SoundEvents.SHIELD_BLOCK.value(),net.minecraft.sounds.SoundSource.PLAYERS,.35f,1.4f);
     }
     public static void zone(ServerPlayer p,SpellDefinition s,Vec3 point,int ticks,double radius,boolean self,boolean mine){
         if(s.delivery().has("ice_surface"))freezeSurface(p,point,radius);
