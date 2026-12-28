@@ -269,24 +269,16 @@ final class BeamVisuals {
 
     static void ambient(Minecraft mc,MagicNetwork.Visual p){
         if(mc.level==null)return;
-        BeamStyle style=BeamStyle.of(Formula.unpack(p.formula()).key());
+        SpellFormula formula=Formula.unpack(p.formula()).key();
+        BeamStyle style=BeamStyle.of(formula);
         Vec3 camera=mc.gameRenderer.getMainCamera().getPosition();
         Vec3 delta=p.to().subtract(p.from());
         double length2=delta.lengthSqr();
         double t=length2<1e-4?0:Mth.clamp(camera.subtract(p.from()).dot(delta)/length2,0,1);
         Vec3 near=BeamPath.point(p.from(),p.to(),p.bend(),t);
         if(near.distanceToSqr(camera)>24*24)return;
-        SoundEvent sound;float pitch=1f;
-        if(style.has(BeamStyle.LIGHTNING)){sound=SoundEvents.AMETHYST_BLOCK_CHIME;pitch=1.6f;}
-        else if(style.has(BeamStyle.STEAM)){sound=SoundEvents.FIRE_EXTINGUISH;pitch=1.5f;}
-        else if(style.has(BeamStyle.FLAME)){sound=SoundEvents.FIRE_AMBIENT;pitch=1.1f;}
-        else if(style.has(BeamStyle.FROST)){sound=SoundEvents.GLASS_HIT;pitch=1.4f;}
-        else if(style.has(BeamStyle.LIQUID)){sound=SoundEvents.WATER_AMBIENT;pitch=1.2f;}
-        else if(style.has(BeamStyle.EARTH)){sound=SoundEvents.AMETHYST_BLOCK_HIT;pitch=.7f;}
-        else if(style.has(BeamStyle.LIFE)){sound=SoundEvents.AMETHYST_BLOCK_CHIME;pitch=1.4f;}
-        else if(style.has(BeamStyle.DEATH)){sound=SoundEvents.SOUL_ESCAPE;pitch=.8f;}
-        else {sound=SoundEvents.AMETHYST_BLOCK_HIT;pitch=1.1f;}
-        mc.level.playLocalSound(near.x,near.y,near.z,sound,SoundSource.PLAYERS,.18f,pitch,false);
+        float pitch=style.has(BeamStyle.LIGHTNING)?1.6f:style.has(BeamStyle.STEAM)?1.5f:style.has(BeamStyle.FLAME)?1.1f:style.has(BeamStyle.FROST)?1.4f:style.has(BeamStyle.LIQUID)?1.2f:style.has(BeamStyle.EARTH)?.7f:style.has(BeamStyle.LIFE)?1.4f:style.has(BeamStyle.DEATH)?.8f:1.1f;
+        mc.level.playLocalSound(near.x,near.y,near.z,SpellVfx.tone(formula),SoundSource.PLAYERS,.08f,pitch,false);
     }
 
     private BeamVisuals(){}

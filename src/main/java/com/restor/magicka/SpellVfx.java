@@ -86,9 +86,27 @@ public final class SpellVfx {
             EpicMagic.fx(p.getLevel(),type,point.x,point.y,point.z,per*amount,spread,spread,spread,.025);
         }
     }
+    public static SoundEvent tone(SpellFormula formula){
+        var blend=ElementBlend.of(formula);Element best=null;int count=0;Element[] elements=Element.values();
+        for(int i=elements.length-1;i>=0;i--){Element e=elements[i];int n=blend.count(e);if(n>count){count=n;best=e;}}
+        if(best==null)return SoundEvents.BEACON_POWER_SELECT;
+        return switch(best){
+            case FIRE->SoundEvents.FIRECHARGE_USE;
+            case WATER->SoundEvents.GENERIC_SPLASH;
+            case COLD->SoundEvents.GLASS_HIT;
+            case LIGHTNING->SoundEvents.LIGHTNING_BOLT_IMPACT;
+            case EARTH->SoundEvents.STONE_BREAK;
+            case LIFE->SoundEvents.AMETHYST_BLOCK_CHIME;
+            case ARCANE->SoundEvents.BEACON_POWER_SELECT;
+            case DEATH->SoundEvents.WITHER_SKELETON_AMBIENT;
+            case STEAM->SoundEvents.FIRE_EXTINGUISH;
+            case ICE->SoundEvents.GLASS_BREAK;
+            case SHIELD->SoundEvents.SHIELD_BLOCK;
+            case MAGMA->SoundEvents.LAVA_POP;
+        };
+    }
     public static void sound(ServerPlayer p,SpellDefinition s,Vec3 point,boolean impact){
-        var blend=ElementBlend.of(s.formula());SoundEvent sound=blend.steam()>0?SoundEvents.FIRE_EXTINGUISH:blend.ice()>0?SoundEvents.GLASS_BREAK:blend.shield()>0?SoundEvents.SHIELD_BLOCK:blend.magma()>0?SoundEvents.LAVA_POP:s.formula().lightning()>0?SoundEvents.TRIDENT_THUNDER:blend.fire()>0?SoundEvents.FIRECHARGE_USE:blend.cold()>0?SoundEvents.GLASS_BREAK:blend.water()>0?SoundEvents.GENERIC_SPLASH:blend.earth()>0?SoundEvents.STONE_BREAK:s.formula().death()>0?SoundEvents.WITHER_SKELETON_AMBIENT:s.formula().life()>0?SoundEvents.AMETHYST_BLOCK_CHIME:SoundEvents.BEACON_POWER_SELECT;
-        p.getLevel().playSound(null,point.x,point.y,point.z,sound,SoundSource.PLAYERS,impact?.65f:.4f,impact?1.3f:1.0f);
+        p.getLevel().playSound(null,point.x,point.y,point.z,tone(s.formula()),SoundSource.PLAYERS,impact?.3f:.18f,impact?1.25f:1.0f);
     }
     private SpellVfx(){}
 }
