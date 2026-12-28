@@ -468,6 +468,7 @@ public final class MagicEnemies {
                         Commands.literal("spellweaver")
                                 .requires(s -> s.hasPermission(2))
                                 .then(ConfigCommand.node())
+                .then(com.restor.magicka.SpellTable.node())
                                 .then(Arena.node())
                                 .then(
                                         Commands.literal("encounter")
