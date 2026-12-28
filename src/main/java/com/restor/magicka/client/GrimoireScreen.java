@@ -547,11 +547,11 @@ public final class GrimoireScreen extends Screen {
     }
     private void mageAttributes(GuiGraphicsExtractor g,int px,int top,int pw,int bottom){
         int y=top+(int)UiText.block(g,Component.translatable("book.magicka.stats"),px,top,pw,22,1,true,false,MagicUi.INK)+5;
-        var all=MagicStats.Stat.values();int per=(all.length+1)/2,rowH=Math.min(22,Math.max(10,(bottom-y-4)/per)),colW=pw/2;
+        var all=MagicStats.Stat.values();int per=(all.length+1)/2,rowH=Math.max(16,Math.min(24,(bottom-y-4)/per)),lineH=Math.max(8,Math.min(10,rowH/2)),colW=pw/2;
         for(int i=0;i<all.length;i++){
             var stat=all[i];int col=i/per,row=i%per,x=px+col*colW,ry=y+row*rowH,value=MagicNetwork.clientStats[stat.ordinal()];
-            UiText.line(g,Component.translatable("book.magicka.stat."+stat.key()),x+1,ry,colW-46,rowH-2,.75f,false,MagicUi.INK);
-            UiText.line(g,Component.literal(value+"%"),x+colW-42,ry,40,rowH-2,.75f,true,value==MagicStats.DEFAULT?MUTED_INK:0xFF8A3B12);
+            UiText.line(g,Component.translatable("book.magicka.stat."+stat.key()),x+2,ry,colW-4,lineH,.95f,false,MagicUi.INK);
+            UiText.line(g,Component.literal(value+"%"),x+2,ry+lineH,colW-4,lineH,.95f,false,value==MagicStats.DEFAULT?MUTED_INK:0xFF8A3B12);
         }
     }
     private void guidePage(GuiGraphicsExtractor g,List<Line> lines,int px,int top,int pw){
