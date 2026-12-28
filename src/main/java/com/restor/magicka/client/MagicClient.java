@@ -285,6 +285,7 @@ public final class MagicClient implements ClientModInitializer {
     }
     @Override
     public void onInitializeClient() {
+        BeamRenderType.init();
         NeoForge.EVENT_BUS.registerClass(MagicClient.class);
         NeoForge.EVENT_BUS.registerClass(PolymorphVisuals.class);
         MagicNetwork.ClientReceivers.register();
