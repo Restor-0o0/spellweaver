@@ -11,10 +11,9 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
-import net.neoforged.neoforge.registries.DeferredItem;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
+import com.restor.magicka.compat.registry.DeferredHolder;
+import com.restor.magicka.compat.registry.DeferredRegister;
+import com.restor.magicka.compat.registry.DeferredItem;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.UnaryOperator;
@@ -230,7 +229,7 @@ public final class MagicItems {
             .stat(DURATION, 20).stat(CAST_SPEED, 5));
 
     public static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, Magicka.ID);
-    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = TABS.register("magicka", () -> CreativeModeTab.builder()
+    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = TABS.register("magicka", () -> CreativeModeTab.builder(CreativeModeTab.Row.TOP, 0)
             .title(Component.translatable("itemGroup.magicka"))
             .icon(() -> new ItemStack(SPELLBOOK.get()))
             .displayItems((parameters, output) -> {
@@ -246,9 +245,11 @@ public final class MagicItems {
             })
             .build());
 
-    public static void creative(BuildCreativeModeTabContentsEvent event) {
-        if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) event.accept(SPELLBOOK);
-        if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) com.restor.magicka.enemy.MagicEnemies.EGGS.forEach(event::accept);
+    public static void creative() {
+        net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES)
+                .register(output -> output.accept(SPELLBOOK.get()));
+        net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.SPAWN_EGGS)
+                .register(output -> com.restor.magicka.enemy.MagicEnemies.EGGS.forEach(egg -> output.accept(egg.get())));
     }
     public static List<DeferredItem<GearItem>> gear() { return List.copyOf(GEAR); }
     public static List<GearItem> lootBases() { return GEAR.stream().map(DeferredItem::get).filter(item -> !item.named && item.lootable && item.grade != GearItem.Grade.LEGENDARY && item.grade != GearItem.Grade.WEIRD).toList(); }

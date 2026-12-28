@@ -8,7 +8,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import com.restor.magicka.compat.network.PacketDistributor;
 
 public final class PotionWheelScreen extends Screen {
     private static final int RADIUS = 46;
@@ -31,7 +31,7 @@ public final class PotionWheelScreen extends Screen {
     private int y(int slot) { return height / 2 - (int) Math.round(Math.cos(slot * Math.PI * 2 / MagicGear.BELT) * RADIUS); }
 
     void confirm() {
-        if (hovered >= 0) ClientPacketDistributor.sendToServer(new MagicNetwork.BeltAction(button, hovered));
+        if (hovered >= 0) com.restor.magicka.compat.network.PacketDistributor.sendToServer(new MagicNetwork.BeltAction(button, hovered));
         onClose();
     }
 

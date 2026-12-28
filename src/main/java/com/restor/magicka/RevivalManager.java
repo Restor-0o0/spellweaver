@@ -6,18 +6,18 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.*;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.phys.*;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import com.restor.magicka.compat.event.SubscribeEvent;
+import com.restor.magicka.compat.event.LivingDeathEvent;
+import com.restor.magicka.compat.event.PlayerEvent;
+import com.restor.magicka.compat.event.ServerStoppedEvent;
+import com.restor.magicka.compat.event.ServerTickEvent;
 import java.util.*;
 
 /** Short-lived soul markers; resurrection never copies dropped inventory/equipment. */
 public final class RevivalManager {
     private record Remains(UUID id, ServerLevel level, Vec3 point, EntityType<?> type, boolean player, long until) {}
     private static final Map<UUID,Remains> SOULS = new HashMap<>();
-    @SubscribeEvent(priority=net.neoforged.bus.api.EventPriority.LOWEST) public void death(LivingDeathEvent event) {
+    @SubscribeEvent(priority=com.restor.magicka.compat.event.EventPriority.LOWEST) public void death(LivingDeathEvent event) {
         if (event.getEntity().level() instanceof ServerLevel world && !event.isCanceled()) {
             var e = event.getEntity();
             if (FusionRules.reborn(world, e)) return;

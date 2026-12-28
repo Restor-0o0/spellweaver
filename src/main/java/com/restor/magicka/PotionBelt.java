@@ -7,10 +7,10 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.restor.magicka.compat.event.SubscribeEvent;
+import com.restor.magicka.compat.event.PlayerEvent;
+import com.restor.magicka.compat.event.PlayerTickEvent;
+import com.restor.magicka.compat.network.PacketDistributor;
 import java.util.*;
 
 public final class PotionBelt {
@@ -26,12 +26,12 @@ public final class PotionBelt {
     public static boolean accepts(ItemStack stack) { return stack.is(Items.POTION); }
 
     public static int selected(Player player, int button) {
-        return Math.clamp(player.getPersistentData().getIntOr(SELECTED + button, button), 0, MagicGear.BELT - 1);
+        return Math.clamp(com.restor.magicka.compat.PersistentData.of(player).getIntOr(SELECTED + button, button), 0, MagicGear.BELT - 1);
     }
 
     public static void select(ServerPlayer player, int button, int slot) {
         if (button < 0 || button >= BUTTONS || slot < 0 || slot >= MagicGear.BELT) return;
-        player.getPersistentData().putInt(SELECTED + button, slot);
+        com.restor.magicka.compat.PersistentData.of(player).putInt(SELECTED + button, slot);
         sync(player);
     }
 
@@ -88,7 +88,7 @@ public final class PotionBelt {
     @SubscribeEvent public void login(PlayerEvent.PlayerLoggedInEvent event) { if (event.getEntity() instanceof ServerPlayer p) sync(p); }
     @SubscribeEvent public void clone(PlayerEvent.Clone event) {
         for (int button = 0; button < BUTTONS; button++)
-            event.getEntity().getPersistentData().putInt(SELECTED + button, selected(event.getOriginal(), button));
+            com.restor.magicka.compat.PersistentData.of(event.getEntity()).putInt(SELECTED + button, selected(event.getOriginal(), button));
     }
     @SubscribeEvent public void logout(PlayerEvent.PlayerLoggedOutEvent event) { DRINKING.remove(event.getEntity().getUUID()); }
 

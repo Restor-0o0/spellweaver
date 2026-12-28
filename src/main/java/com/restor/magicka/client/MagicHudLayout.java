@@ -163,7 +163,7 @@ public final class MagicHudLayout {
     }
     public static void beginContent(GuiGraphicsExtractor graphics,Widget widget){
         Placement p=PLACEMENTS[widget.ordinal()];var mc=Minecraft.getInstance();
-        Point base=base(widget,graphics.guiWidth(),graphics.guiHeight(),Math.max(mc.gui.leftHeight,mc.gui.rightHeight));
+        Point base=base(widget,graphics.guiWidth(),graphics.guiHeight(),com.restor.magicka.compat.client.HudMetrics.bottomInset());
         float fit=(float)contentFit(widget);
         graphics.pose().pushMatrix();graphics.pose().translate((float)(contentOffsetX(widget)/p.scaleX),(float)(contentOffsetY(widget)/p.scaleY));
         graphics.pose().translate((float)(base.x),(float)(base.y));graphics.pose().scale(fit,fit);graphics.pose().translate((float)(-base.x),(float)(-base.y));

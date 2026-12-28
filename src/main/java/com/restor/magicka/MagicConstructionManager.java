@@ -9,8 +9,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.phys.*;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.neoforge.event.tick.LevelTickEvent;
+import com.restor.magicka.compat.event.SubscribeEvent;
+import com.restor.magicka.compat.event.LevelTickEvent;
 import java.util.*;
 
 public final class MagicConstructionManager extends SavedData {
@@ -31,7 +31,7 @@ public final class MagicConstructionManager extends SavedData {
     static boolean instantBuilds;
     public MagicConstructionManager() {}
     private static final net.minecraft.world.level.saveddata.SavedDataType<MagicConstructionManager> TYPE = new net.minecraft.world.level.saveddata.SavedDataType<>(
-            Identifier.fromNamespaceAndPath(Magicka.ID, "constructions"), MagicConstructionManager::new, CompoundTag.CODEC.xmap(MagicConstructionManager::load, MagicConstructionManager::save));
+            Identifier.fromNamespaceAndPath(Magicka.ID, "constructions"), MagicConstructionManager::new, CompoundTag.CODEC.xmap(MagicConstructionManager::load, MagicConstructionManager::save), net.minecraft.util.datafix.DataFixTypes.SAVED_DATA_MAP_DATA);
     public static MagicConstructionManager get(ServerLevel level) {
         return level.getDataStorage().computeIfAbsent(TYPE);
     }

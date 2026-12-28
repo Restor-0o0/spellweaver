@@ -205,7 +205,7 @@ public final class MagicHud {
     }
     public static void render(GuiGraphicsExtractor g){
         var mc=Minecraft.getInstance();if(mc.player==null || mc.options.hideGui || mc.player.isSpectator() || mc.screen!=null)return;
-        render(g,MagicNetwork.clientState,Math.max(mc.gui.leftHeight,mc.gui.rightHeight));
+        render(g,MagicNetwork.clientState,com.restor.magicka.compat.client.HudMetrics.bottomInset());
     }
     private MagicHud(){}
 }

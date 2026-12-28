@@ -4,10 +4,10 @@ import com.google.gson.*;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.*;
 import net.minecraft.util.profiling.ProfilerFiller;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
-import net.neoforged.neoforge.event.OnDatapackSyncEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.restor.magicka.compat.event.SubscribeEvent;
+import com.restor.magicka.compat.event.AddReloadListenerEvent;
+import com.restor.magicka.compat.event.OnDatapackSyncEvent;
+import com.restor.magicka.compat.network.PacketDistributor;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
@@ -109,7 +109,7 @@ public final class RecipeRegistry {
         SpellDefinition base = BASE == null ? null : BASE.formulas().get(formula);
         return base != null ? base : fusion(formula);
     }
-    @SubscribeEvent public void reload(AddServerReloadListenersEvent event) {
+    @SubscribeEvent public void reload(AddReloadListenerEvent event) {
         event.addListener(Identifier.fromNamespaceAndPath(Magicka.ID, "spells"), new SimpleJsonResourceReloadListener<JsonElement>(net.minecraft.util.ExtraCodecs.JSON, net.minecraft.resources.FileToIdConverter.json("magicka_spell")) {
             @Override protected void apply(Map<Identifier, JsonElement> entries, ResourceManager resources, ProfilerFiller profiler) {
                 Map<SpellFormula,SpellDefinition> formulas=new HashMap<>();

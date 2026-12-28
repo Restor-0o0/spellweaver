@@ -1,42 +1,65 @@
 package com.restor.magicka;
 
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.fml.config.ModConfig;
-import net.neoforged.neoforge.common.NeoForge;
+import com.restor.magicka.compat.NeoForge;
+import com.restor.magicka.compat.event.*;
+import com.restor.magicka.compat.network.PacketDistributor;
 
-@Mod(Magicka.ID)
-public final class Magicka {
+import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.biome.v1.BiomeModifications;
+import net.fabricmc.fabric.api.biome.v1.BiomeSelectors;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
+import net.fabricmc.fabric.api.registry.FabricPotionBrewingBuilder;
+import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
+import net.minecraft.server.packs.PackType;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.tags.BiomeTags;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.item.CreativeModeTabs;
+
+public final class Magicka implements ModInitializer {
     public static final String ID = "magicka";
 
-    public Magicka(IEventBus bus, ModContainer container) {
-        com.restor.magicka.enemy.MagicEnemies.TYPES.register(bus);
-        Elementals.TYPES.register(bus);
-        MagicBlocks.BLOCKS.register(bus);
-        MagicBlocks.ENTITIES.register(bus);
-        GearBonus.COMPONENTS.register(bus);
-        MagicItems.ITEMS.register(bus);
-        MagicItems.TABS.register(bus);
-        GearMenu.MENUS.register(bus);
-        SpellScrollLoot.MODIFIERS.register(bus);
-        GearLootModifier.MODIFIERS.register(bus);
-        MagicPotions.EFFECTS.register(bus);
-        MagicPotions.POTIONS.register(bus);
-        bus.addListener(MagicItems::creative);
-        bus.addListener(com.restor.magicka.enemy.MagicEnemies::attributes);
-        bus.addListener(com.restor.magicka.enemy.MagicEnemies::placements);
-        bus.addListener(MagicNetwork::register);
-        bus.addListener(SettingsData::loaded);
-        bus.addListener(Elementals::attributes);
-        NeoForge.EVENT_BUS.addListener(Elementals::stop);
-        NeoForge.EVENT_BUS.addListener(LegendMagic::join);
-        NeoForge.EVENT_BUS.addListener(LegendMagic::target);
-        NeoForge.EVENT_BUS.addListener(LegendMagic::ward);
-        NeoForge.EVENT_BUS.addListener(LegendLife::death);
-        NeoForge.EVENT_BUS.addListener(LegendLife::soulShield);
-        container.registerConfig(ModConfig.Type.SERVER, MagicConfig.SPEC, "spellweaver-server.toml");
-        container.registerConfig(ModConfig.Type.SERVER, BalanceConfig.SPEC, "spellweaver-balance.toml");
+    @Override
+    public void onInitialize() {
+        var configDir = FabricLoader.getInstance().getConfigDir();
+        MagicConfig.SPEC.load(configDir.resolve("spellweaver-server.toml"));
+        BalanceConfig.SPEC.load(configDir.resolve("spellweaver-balance.toml"));
+
+        com.restor.magicka.enemy.MagicEnemies.TYPES.register(null);
+        Elementals.TYPES.register(null);
+        MagicBlocks.BLOCKS.register(null);
+        MagicBlocks.ENTITIES.register(null);
+        GearBonus.COMPONENTS.register(null);
+        MagicItems.ITEMS.register(null);
+        MagicItems.TABS.register(null);
+        GearMenu.MENUS.register(null);
+        MagicPotions.EFFECTS.register(null);
+        MagicPotions.POTIONS.register(null);
+
+        MagicItems.creative();
+        com.restor.magicka.enemy.MagicEnemies.placements();
+
+        var attributes =
+                new EntityAttributeCreationEvent(FabricDefaultAttributeRegistry::register);
+        com.restor.magicka.enemy.MagicEnemies.attributes(attributes);
+        Elementals.attributes(attributes);
+
+        NeoForge.EVENT_BUS.on(ServerStoppedEvent.class, Elementals::stop);
+        NeoForge.EVENT_BUS.on(EntityJoinLevelEvent.class, LegendMagic::join);
+        NeoForge.EVENT_BUS.on(LivingChangeTargetEvent.class, LegendMagic::target);
+        NeoForge.EVENT_BUS.on(LivingIncomingDamageEvent.class, LegendMagic::ward);
+        NeoForge.EVENT_BUS.on(LivingDeathEvent.class, LegendLife::death);
+        NeoForge.EVENT_BUS.on(LivingIncomingDamageEvent.class, LegendLife::soulShield);
+        NeoForge.EVENT_BUS.on(PlayerTickEvent.Pre.class, MagicBlocks::climbRoots);
+
         NeoForge.EVENT_BUS.register(new CastingServer());
         NeoForge.EVENT_BUS.register(new SpellBalance());
         NeoForge.EVENT_BUS.register(new CastModes());
@@ -55,8 +78,140 @@ public final class Magicka {
         NeoForge.EVENT_BUS.register(new PolymorphManager());
         NeoForge.EVENT_BUS.register(new MagicConstructionManager());
         NeoForge.EVENT_BUS.register(new ShapePattern());
-        NeoForge.EVENT_BUS.addListener(MagicBlocks::climbRoots);
         NeoForge.EVENT_BUS.register(new com.restor.magicka.enemy.MagicEnemies());
         NeoForge.EVENT_BUS.register(new com.restor.magicka.enemy.Arena());
+
+        MagicNetwork.register();
+
+        FabricPotionBrewingBuilder.BUILD.register(
+                builder ->
+                        NeoForge.EVENT_BUS.post(new RegisterBrewingRecipesEvent(builder)));
+
+        var reloaders = new AddReloadListenerEvent();
+        NeoForge.EVENT_BUS.post(reloaders);
+        for (var entry : reloaders.getEntries())
+            ResourceManagerHelper.get(PackType.SERVER_DATA)
+                    .registerReloadListener(
+                            new net.fabricmc.fabric.api.resource.IdentifiableResourceReloadListener() {
+                                @Override
+                                public net.minecraft.resources.Identifier getFabricId() {
+                                    return entry.id();
+                                }
+
+                                @Override
+                                public java.util.concurrent.CompletableFuture<Void> reload(
+                                        net.minecraft.server.packs.resources.PreparableReloadListener
+                                                .SharedState sharedState,
+                                        java.util.concurrent.Executor backgroundExecutor,
+                                        net.minecraft.server.packs.resources.PreparableReloadListener
+                                                .PreparationBarrier barrier,
+                                        java.util.concurrent.Executor gameExecutor) {
+                                    return entry.listener()
+                                            .reload(
+                                                    sharedState,
+                                                    backgroundExecutor,
+                                                    barrier,
+                                                    gameExecutor);
+                                }
+                            });
+
+        CommandRegistrationCallback.EVENT.register(
+                (dispatcher, registry, environment) ->
+                        NeoForge.EVENT_BUS.post(new RegisterCommandsEvent(dispatcher)));
+
+        ServerLifecycleEvents.SERVER_STARTING.register(PacketDistributor::setServer);
+        ServerLifecycleEvents.SERVER_STOPPED.register(
+                server -> {
+                    PacketDistributor.setServer(null);
+                    NeoForge.EVENT_BUS.post(new ServerStoppedEvent(server));
+                });
+        ServerTickEvents.END_SERVER_TICK.register(
+                server -> NeoForge.EVENT_BUS.post(new ServerTickEvent.Post(server)));
+        ServerTickEvents.END_LEVEL_TICK.register(
+                level -> NeoForge.EVENT_BUS.post(new LevelTickEvent.Post(level)));
+
+        ServerLivingEntityEvents.AFTER_DAMAGE.register(
+                (entity, source, baseDamage, damageTaken, blocked) ->
+                        NeoForge.EVENT_BUS.post(
+                                new LivingDamageEvent.Post(entity, source, damageTaken)));
+        ServerLivingEntityEvents.ALLOW_DEATH.register(
+                (entity, source, amount) ->
+                        !NeoForge.EVENT_BUS.post(new LivingDeathEvent(entity, source)).isCanceled());
+
+        ServerPlayerEvents.COPY_FROM.register(
+                (oldPlayer, newPlayer, alive) ->
+                        NeoForge.EVENT_BUS.post(
+                                new PlayerEvent.Clone(
+                                        oldPlayer, newPlayer, !alive)));
+        ServerPlayerEvents.AFTER_RESPAWN.register(
+                (oldPlayer, newPlayer, alive) ->
+                        NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerRespawnEvent(newPlayer, alive)));
+        ServerPlayConnectionEvents.JOIN.register(
+                (handler, sender, server) -> {
+                    var player = handler.getPlayer();
+                    NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerLoggedInEvent(player));
+                    NeoForge.EVENT_BUS.post(new OnDatapackSyncEvent(server, player));
+                });
+        ServerPlayConnectionEvents.DISCONNECT.register(
+                (handler, server) ->
+                        NeoForge.EVENT_BUS.post(
+                                new PlayerEvent.PlayerLoggedOutEvent(handler.getPlayer())));
+        ServerEntityEvents.EQUIPMENT_CHANGE.register(
+                (entity, slot, oldStack, newStack) ->
+                        NeoForge.EVENT_BUS.post(
+                                new LivingEquipmentChangeEvent(entity, slot, oldStack, newStack)));
+        ServerLifecycleEvents.END_DATA_PACK_RELOAD.register(
+                (server, manager, success) -> {
+                    if (success)
+                        NeoForge.EVENT_BUS.post(new OnDatapackSyncEvent(server, null));
+                });
+        ServerPlayerEvents.JOIN.register(
+                player -> {
+                    NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerLoggedInEvent(player));
+                    SettingsData.sendConfigs(player);
+                });
+
+        registerBiomeSpawns();
+        LootBridge.register();
+    }
+
+    private static void registerBiomeSpawns() {
+        var overworld = BiomeSelectors.tag(BiomeTags.IS_OVERWORLD);
+        BiomeModifications.addSpawn(
+                overworld, MobCategory.MONSTER, com.restor.magicka.enemy.MagicEnemies.CAVE_SKITTER.get(), 12, 3, 6);
+        BiomeModifications.addSpawn(
+                overworld, MobCategory.MONSTER, com.restor.magicka.enemy.MagicEnemies.SHIELD_BEETLE.get(), 4, 1, 2);
+        BiomeModifications.addSpawn(
+                overworld, MobCategory.MONSTER, com.restor.magicka.enemy.MagicEnemies.STONE_CRAWLER.get(), 3, 1, 1);
+        BiomeModifications.addSpawn(
+                overworld, MobCategory.MONSTER, com.restor.magicka.enemy.MagicEnemies.MUSHROOM_NURSE.get(), 3, 1, 1);
+        BiomeModifications.addSpawn(
+                overworld, MobCategory.MONSTER, com.restor.magicka.enemy.MagicEnemies.ELEMENT_BINDER.get(), 2, 1, 1);
+        BiomeModifications.addSpawn(
+                overworld, MobCategory.MONSTER, com.restor.magicka.enemy.MagicEnemies.BURROWER.get(), 3, 1, 1);
+        BiomeModifications.addSpawn(
+                overworld, MobCategory.MONSTER, com.restor.magicka.enemy.MagicEnemies.CAVE_WISP.get(), 5, 1, 3);
+        BiomeModifications.addSpawn(
+                overworld, MobCategory.MONSTER, com.restor.magicka.enemy.MagicEnemies.STONE_EATER.get(), 2, 1, 1);
+        BiomeModifications.addSpawn(
+                overworld, MobCategory.MONSTER, com.restor.magicka.enemy.MagicEnemies.FLOOD_CASTER.get(), 3, 1, 1);
+        BiomeModifications.addSpawn(
+                overworld, MobCategory.MONSTER, com.restor.magicka.enemy.MagicEnemies.COUNTERMAGE.get(), 1, 1, 1);
+        BiomeModifications.addSpawn(
+                overworld, MobCategory.MONSTER, com.restor.magicka.enemy.MagicEnemies.SPARK_IMP.get(), 4, 2, 3);
+        BiomeModifications.addSpawn(
+                overworld, MobCategory.MONSTER, com.restor.magicka.enemy.MagicEnemies.GOBLIN_WARRIOR.get(), 4, 2, 4);
+        BiomeModifications.addSpawn(
+                overworld, MobCategory.MONSTER, com.restor.magicka.enemy.MagicEnemies.GOBLIN_ARCHER.get(), 3, 1, 3);
+        BiomeModifications.addSpawn(
+                overworld, MobCategory.MONSTER, com.restor.magicka.enemy.MagicEnemies.GOBLIN_MAGE.get(), 2, 1, 2);
+        BiomeModifications.addSpawn(
+                overworld, MobCategory.MONSTER, com.restor.magicka.enemy.MagicEnemies.GOBLIN_FROST_MAGE.get(), 1, 1, 1);
+        BiomeModifications.addSpawn(
+                overworld, MobCategory.MONSTER, com.restor.magicka.enemy.MagicEnemies.GOBLIN_STORM_MAGE.get(), 1, 1, 1);
+        BiomeModifications.addSpawn(
+                overworld, MobCategory.MONSTER, com.restor.magicka.enemy.MagicEnemies.GOBLIN_BOMBER.get(), 2, 1, 2);
+        BiomeModifications.addSpawn(
+                overworld, MobCategory.MONSTER, com.restor.magicka.enemy.MagicEnemies.GOBLIN_SHAMAN.get(), 1, 1, 1);
     }
 }

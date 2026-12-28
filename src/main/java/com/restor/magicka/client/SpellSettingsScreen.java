@@ -6,8 +6,8 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.*;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.neoforged.neoforge.common.ModConfigSpec;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.restor.magicka.compat.config.ModConfigSpec;
+import com.restor.magicka.compat.network.PacketDistributor;
 import java.util.*;
 
 public final class SpellSettingsScreen extends Screen {
@@ -67,14 +67,14 @@ public final class SpellSettingsScreen extends Screen {
         var restore=new Action(contentX+contentWidth-17,cy,15,18,Component.literal("↺"),b->{set(key,values.get(key).getDefault());rebuildWidgets();},()->false);restore.setTooltip(Tooltip.create(tr("default",SettingsData.text(values.get(key).getDefault()))));restore.active=editable()&&!pending;addRenderableWidget(restore);
         var commands=new Action(contentX+contentWidth-35,cy,15,18,Component.literal("/"),b->minecraft.setScreen(new CommandHelp(key)),()->false);commands.setTooltip(Tooltip.create(tr("commands_for",name(key))));commands.active=!pending;addRenderableWidget(commands);
     }
-    private Component enumText(Enum<?> e){return e instanceof net.neoforged.neoforge.common.TranslatableEnum t?t.getTranslatedName():Component.literal(e.name());}
+    private Component enumText(Enum<?> e){return e instanceof com.restor.magicka.compat.TranslatableEnum t?t.getTranslatedName():Component.literal(e.name());}
     private void set(String key,Object value){draft.put(key,value instanceof List<?> list?List.copyOf(list):value);raw.remove(key);invalid.remove(key);status=Component.empty();failure=false;updateButtons();}
     private void updateButtons(){if(apply!=null)apply.active=editable()&&!pending&&invalid.isEmpty()&&changed()>0;if(reset!=null)reset.active=editable()&&!pending;}
     private void save(){
         if(!editable()||pending||!invalid.isEmpty())return;var json=new JsonObject();
         draft.forEach((key,value)->{if(!Objects.equals(value,original.get(key)))json.add(key,new Gson().toJsonTree(value));});
         if(json.size()==0)return;if(json.toString().length()>32767){status=tr("too_large");failure=true;return;}
-        pending=true;pendingTicks=0;request++;status=tr("saving");failure=false;net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new MagicNetwork.SettingsUpdate(request,json.toString()));rebuildWidgets();
+        pending=true;pendingTicks=0;request++;status=tr("saving");failure=false;com.restor.magicka.compat.network.PacketDistributor.sendToServer(new MagicNetwork.SettingsUpdate(request,json.toString()));rebuildWidgets();
     }
     public void accept(MagicNetwork.SettingsResult result){if(!pending||result.request()!=request)return;pending=false;failure=!result.success();status=tr(result.reason(),result.detail());if(result.success())reload();rebuildWidgets();}
     @Override public void tick(){

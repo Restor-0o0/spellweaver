@@ -24,7 +24,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.Tags;
+import com.restor.magicka.compat.Tags;
 import java.util.*;
 import java.util.function.Predicate;
 

@@ -4,7 +4,7 @@ import net.minecraft.core.particles.*;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.*;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.restor.magicka.compat.network.PacketDistributor;
 
 /** Compact visual cues are rendered locally, independently of the particle quality setting. */
 public final class SpellVfx {
