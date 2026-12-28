@@ -4,6 +4,12 @@ import com.restor.magicka.compat.NeoForge;
 import com.restor.magicka.compat.event.*;
 import com.restor.magicka.compat.network.PacketDistributor;
 
+import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
+import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.fabricmc.fabric.api.event.player.UseEntityCallback;
+import net.fabricmc.fabric.api.event.player.UseItemCallback;
+import net.minecraft.world.InteractionResult;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.biome.v1.BiomeModifications;
 import net.fabricmc.fabric.api.biome.v1.BiomeSelectors;
@@ -167,11 +173,7 @@ public final class Magicka implements ModInitializer {
                     if (success)
                         NeoForge.EVENT_BUS.post(new OnDatapackSyncEvent(server, null));
                 });
-        ServerPlayerEvents.JOIN.register(
-                player -> {
-                    NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerLoggedInEvent(player));
-                    SettingsData.sendConfigs(player);
-                });
+        ServerPlayerEvents.JOIN.register(SettingsData::sendConfigs);
 
         net.fabricmc.fabric.api.networking.v1.EntityTrackingEvents.START_TRACKING.register(
                 (tracked, receiver) -> {
@@ -186,7 +188,48 @@ public final class Magicka implements ModInitializer {
                                 new PlayerEvent.PlayerChangedDimensionEvent(player)));
 
         registerBiomeSpawns();
+        registerInteractions();
         LootBridge.register();
+    }
+
+
+    private static void registerInteractions() {
+        AttackBlockCallback.EVENT.register(
+                (player, level, hand, pos, direction) -> {
+                    var event = new PlayerInteractEvent.LeftClickBlock(player, hand, pos);
+                    NeoForge.EVENT_BUS.post(event);
+                    return event.isCanceled() ? cancelResult(event.getCancellationResult()) : InteractionResult.PASS;
+                });
+        UseBlockCallback.EVENT.register(
+                (player, level, hand, hit) -> {
+                    var event =
+                            new PlayerInteractEvent.RightClickBlock(
+                                    player, hand, hit.getBlockPos(), hit.getDirection());
+                    NeoForge.EVENT_BUS.post(event);
+                    return event.isCanceled() ? cancelResult(event.getCancellationResult()) : InteractionResult.PASS;
+                });
+        UseItemCallback.EVENT.register(
+                (player, level, hand) -> {
+                    var event = new PlayerInteractEvent.RightClickItem(player, hand);
+                    NeoForge.EVENT_BUS.post(event);
+                    return event.isCanceled() ? cancelResult(event.getCancellationResult()) : InteractionResult.PASS;
+                });
+        AttackEntityCallback.EVENT.register(
+                (player, level, hand, entity, hit) -> {
+                    var event = new AttackEntityEvent(player, entity);
+                    NeoForge.EVENT_BUS.post(event);
+                    return event.isCanceled() ? InteractionResult.FAIL : InteractionResult.PASS;
+                });
+        UseEntityCallback.EVENT.register(
+                (player, level, hand, entity, hit) -> {
+                    var event = new PlayerInteractEvent.EntityInteract(player, hand, entity);
+                    NeoForge.EVENT_BUS.post(event);
+                    return event.isCanceled() ? cancelResult(event.getCancellationResult()) : InteractionResult.PASS;
+                });
+    }
+
+    private static InteractionResult cancelResult(InteractionResult result) {
+        return result == InteractionResult.PASS ? InteractionResult.FAIL : result;
     }
 
     private static void registerBiomeSpawns() {
