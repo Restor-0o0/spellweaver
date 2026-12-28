@@ -646,6 +646,7 @@ public final class MagicClient {
 
         @SubscribeEvent
         public static void setup(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) {
+            BeamRenderType.init();
             net.neoforged.fml.ModList.get()
                     .getModContainerById(Magicka.ID)
                     .ifPresent(

@@ -724,7 +724,7 @@ public final class SpellVisuals {
     public static void render(
             PoseStack pose, MultiBufferSource.BufferSource buffers, Vec3 camera, float partial) {
         var mc = Minecraft.getInstance();
-        var consumer = buffers.getBuffer(RenderType.lightning());
+        var consumer = buffers.getBuffer(BeamRenderType.beam());
         for (Cue cue : CUES) {
             var p = cue.packet;
             var formula = Formula.unpack(p.formula()).key();
@@ -880,7 +880,7 @@ public final class SpellVisuals {
                                         mc.level,
                                         0);
                         pose.popPose();
-                        consumer = buffers.getBuffer(RenderType.lightning());
+                        consumer = buffers.getBuffer(BeamRenderType.beam());
                     }
                 }
                 case SpellVfx.ZONE, SpellVfx.MINE, SpellVfx.TELEGRAPH -> {
@@ -977,7 +977,7 @@ public final class SpellVisuals {
                 default -> {}
             }
         }
-        buffers.endBatch(RenderType.lightning());
+        buffers.endBatch(BeamRenderType.beam());
         boolean drawn = false;
         for (Cue cue : CUES)
             if (SpellModels.handles(cue.packet.kind())
