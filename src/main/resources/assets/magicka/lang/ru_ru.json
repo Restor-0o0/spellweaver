@@ -2800,5 +2800,8 @@
   "spell.magicka.mana_bread.desc": "Хлеб из маны. Создаёт 2 буханки хлеба из маны, восстанавливающие 5 голода, как обычный хлеб.",
   "spell.magicka.mana_bread.self": "На себя: создаёт 2 буханки хлеба из маны в инвентаре.",
   "spell.magicka.mana_bread.brief": "Создаёт 2 буханки хлеба из маны, восстанавливающие голод, как хлеб.",
-  "spell.magicka.mana_bread.self_brief": "Создаёт 2 буханки хлеба из маны в инвентаре."
+  "spell.magicka.mana_bread.self_brief": "Создаёт 2 буханки хлеба из маны в инвентаре.",
+  "command.magicka.spells.ok": "Таблица заклинаний OK: %s заклинаний совпадают с кодом",
+  "command.magicka.spells.failed": "Расхождений с таблицей заклинаний: %s",
+  "command.magicka.spells.none": "Нет заклинаний по запросу %s"
 }
