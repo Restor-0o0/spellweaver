@@ -100,7 +100,7 @@ public final class MagicClient implements ClientModInitializer {
         var anchor = event.getListenersList().stream().filter(l -> labelled(l, key)).map(l -> (net.minecraft.client.gui.components.AbstractWidget) l).findFirst().orElse(null);
         if (anchor == null) return;
         Component title = Component.translatable("magicka.configuration.title");
-        var button = net.minecraft.client.gui.components.Button.builder(Component.literal("⚙"), b -> openSettings(event.getScreen())).bounds(0,0,20,20).build();
+        var button = net.minecraft.client.gui.components.Button.builder(Component.literal("вљ™"), b -> openSettings(event.getScreen())).bounds(0,0,20,20).build();
         button.setTooltip(net.minecraft.client.gui.components.Tooltip.create(title));
         settingsScreen=event.getScreen();
         settingsAnchor = anchor;
@@ -313,5 +313,5 @@ public final class MagicClient implements ClientModInitializer {
             event.registerAboveAll(new ResourceLocation(Magicka.ID, "casting"), graphics -> MagicHud.render(graphics));
         }
     }
-    private MagicClient() {}
+    public MagicClient() {}
 }

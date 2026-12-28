@@ -169,6 +169,11 @@ public final class Magicka implements ModInitializer {
                         NeoForge.EVENT_BUS.post(new OnDatapackSyncEvent(server, null));
                 });
 
+        net.fabricmc.fabric.api.networking.v1.EntityTrackingEvents.START_TRACKING.register(
+                (tracked, receiver) -> {
+                    if (tracked instanceof net.minecraft.server.level.ServerPlayer target)
+                        NeoForge.EVENT_BUS.post(new PlayerEvent.StartTracking(receiver, target));
+                });
         registerBiomeSpawns();
     }
 
