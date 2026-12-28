@@ -20,17 +20,40 @@ public final class BeamTerrain {
     private record Spot(ResourceKey<Level> dimension,BlockPos pos) {}
     private static final int[][] BRANCH_DIRS={{1,0},{0,1},{-1,0},{0,-1},{1,1},{-1,1},{1,-1},{-1,-1}};
     private static final class TreeState { int width,steps,trunk,branches; boolean wide; final List<BlockPos> tips=new ArrayList<>(); }
+    private record Trail(ResourceKey<Level> dimension,Vec3 end,long time) {}
     private static final Map<Spot,Integer> LIFE_CHARGE=new HashMap<>(),SNOW_MOUND=new HashMap<>(),WATER_POOL=new HashMap<>();
     private static final Map<Spot,TreeState> TREES=new HashMap<>();
+    private static final Map<UUID,Trail> TRAILS=new HashMap<>();
 
-    public static void react(ServerPlayer p,SpellDefinition s,Vec3 point) {
+    public static void react(ServerPlayer p,SpellDefinition s,Vec3 point) { react(p,s,point,true,false); }
+    public static void stream(ServerPlayer p,SpellDefinition s,Vec3 point,boolean complete) { react(p,s,point,complete,true); }
+    private static void react(ServerPlayer p,SpellDefinition s,Vec3 point,boolean complete,boolean trail) {
         if(!MagicConfig.TERRAIN_DAMAGE.get()) return;
         ServerLevel level=p.serverLevel(); if(!level.hasChunkAt(BlockPos.containing(point))) return;
         SpellFormula f=s.formula();
-        if(f.death()>0) apply(level,p,point,2,6,(pos,state)->decay(level,p,pos,state));
-        if(f.life()>0) life(level,p,point);
-        if(f.water()>0) { apply(level,p,point,2,12,(pos,state)->quench(level,p,pos,state)); hydrate(level,p,point); }
-        if(f.cold()>0||f.ice()>0) { apply(level,p,point,2,14,(pos,state)->freeze(level,p,pos,state)); mound(level,p,point); }
+        if(trail) trail(p,level,f,point);
+        if(f.death()>0) apply(level,p,point,1,6,(pos,state)->decay(level,p,pos,state));
+        if(f.life()>0 && complete) life(level,p,point);
+        if(f.water()>0) { apply(level,p,point,1,12,(pos,state)->quench(level,p,pos,state)); if(complete) hydrate(level,p,point); }
+        if(f.cold()>0||f.ice()>0) { apply(level,p,point,1,14,(pos,state)->freeze(level,p,pos,state)); if(complete) mound(level,p,point); }
+    }
+
+    private static void trail(ServerPlayer p,ServerLevel level,SpellFormula f,Vec3 point) {
+        long now=level.getGameTime();
+        Trail previous=TRAILS.put(p.getUUID(),new Trail(level.dimension(),point,now));
+        if(TRAILS.size()>2048) TRAILS.clear();
+        if(previous==null||!previous.dimension().equals(level.dimension())||now-previous.time()>4) return;
+        Vec3 from=previous.end();
+        double distance=from.distanceTo(point);
+        if(distance<.5||distance>32) return;
+        int steps=(int)Math.ceil(distance/.8);
+        for(int i=1;i<steps;i++) {
+            Vec3 sample=from.lerp(point,i/(double)steps);
+            if(!level.hasChunkAt(BlockPos.containing(sample))) continue;
+            if(f.death()>0) apply(level,p,sample,1,2,(pos,state)->decay(level,p,pos,state));
+            if(f.water()>0) apply(level,p,sample,1,2,(pos,state)->quench(level,p,pos,state));
+            if(f.cold()>0||f.ice()>0) apply(level,p,sample,1,2,(pos,state)->freeze(level,p,pos,state));
+        }
     }
 
     private interface Rule { boolean apply(BlockPos pos,BlockState state); }
@@ -358,13 +381,13 @@ public final class BeamTerrain {
         if(state.is(MagicBlocks.MAGMA_PUDDLE.get())) {
             if(!WorldPlacement.destroy(p,pos)) return false;
             level.setBlockAndUpdate(pos,Blocks.COBBLESTONE.defaultBlockState());
-            level.playSound(null,pos,net.minecraft.sounds.SoundEvents.FIRE_EXTINGUISH,net.minecraft.sounds.SoundSource.BLOCKS,.8f,1.2f);
+            level.playSound(null,pos,net.minecraft.sounds.SoundEvents.FIRE_EXTINGUISH,net.minecraft.sounds.SoundSource.BLOCKS,.45f,1.2f);
             level.sendParticles(ParticleTypes.CLOUD,pos.getX()+.5,pos.getY()+.4,pos.getZ()+.5,6,.3,.2,.3,.02);
             return true;
         }
         if(state.is(Blocks.LAVA)||state.getFluidState().is(FluidTags.LAVA)) {
             if(!WorldMagic.replace(p,pos,Blocks.OBSIDIAN.defaultBlockState())) return false;
-            level.playSound(null,pos,net.minecraft.sounds.SoundEvents.LAVA_EXTINGUISH,net.minecraft.sounds.SoundSource.BLOCKS,.9f,1.1f);
+            level.playSound(null,pos,net.minecraft.sounds.SoundEvents.LAVA_EXTINGUISH,net.minecraft.sounds.SoundSource.BLOCKS,.5f,1.1f);
             level.sendParticles(ParticleTypes.LARGE_SMOKE,pos.getX()+.5,pos.getY()+.6,pos.getZ()+.5,8,.3,.3,.3,.02);
             return true;
         }
@@ -395,7 +418,7 @@ public final class BeamTerrain {
         if(target==null || !WorldMagic.replace(p,target,Blocks.WATER.defaultBlockState())) return;
         level.sendParticles(ParticleTypes.SPLASH,target.getX()+.5,target.getY()+.6,target.getZ()+.5,10,.3,.25,.3,.08);
         level.sendParticles(ParticleTypes.FALLING_WATER,target.getX()+.5,target.getY()+1,target.getZ()+.5,4,.2,.3,.2,0);
-        level.playSound(null,target,net.minecraft.sounds.SoundEvents.BUCKET_EMPTY,net.minecraft.sounds.SoundSource.PLAYERS,.45f,1.5f);
+        level.playSound(null,target,net.minecraft.sounds.SoundEvents.BUCKET_EMPTY,net.minecraft.sounds.SoundSource.PLAYERS,.28f,1.5f);
     }
 
     private static boolean waterSolid(ServerLevel level,BlockPos pos) {
@@ -440,14 +463,6 @@ public final class BeamTerrain {
         BlockPos hit=moundGround(level,BlockPos.containing(point));
         if(hit==null) return;
         Spot key=new Spot(level.dimension(),hit.immutable());
-        double best=Double.MAX_VALUE;
-        for(Spot existing:SNOW_MOUND.keySet()) {
-            if(!existing.dimension().equals(level.dimension())) continue;
-            double dx=existing.pos().getX()-hit.getX(),dz=existing.pos().getZ()-hit.getZ(),dy=existing.pos().getY()-hit.getY();
-            if(dx*dx+dz*dz>100||Math.abs(dy)>16) continue;
-            double d=dx*dx+dz*dz+dy*dy;
-            if(d<best){best=d;key=existing;}
-        }
         int count=SNOW_MOUND.merge(key,1,Integer::sum);
         if(SNOW_MOUND.size()>2048) SNOW_MOUND.clear();
         BlockPos base=key.pos();
