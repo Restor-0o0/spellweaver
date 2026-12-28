@@ -1,6 +1,6 @@
 package com.restor.magicka;
 
-import net.neoforged.neoforge.common.ModConfigSpec;
+import com.restor.magicka.compat.config.ModConfigSpec;
 
 import java.util.List;
 
@@ -8,7 +8,7 @@ import java.util.List;
 public final class BalanceConfig {
     private static final ModConfigSpec.Builder B = new ModConfigSpec.Builder();
 
-    public enum Mode implements net.neoforged.neoforge.common.TranslatableEnum {
+    public enum Mode implements com.restor.magicka.compat.TranslatableEnum {
         DEFAULT,
         ELEMENTS,
         MANA,
@@ -23,7 +23,7 @@ public final class BalanceConfig {
         }
     }
 
-    public enum ZonePolicy implements net.neoforged.neoforge.common.TranslatableEnum {
+    public enum ZonePolicy implements com.restor.magicka.compat.TranslatableEnum {
         REPLACE_OLDEST,
         REJECT;
 

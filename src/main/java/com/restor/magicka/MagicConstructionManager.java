@@ -8,8 +8,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.phys.*;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.neoforge.event.tick.LevelTickEvent;
+import com.restor.magicka.compat.event.SubscribeEvent;
+import com.restor.magicka.compat.event.LevelTickEvent;
 
 import java.util.*;
 
@@ -56,7 +56,9 @@ public final class MagicConstructionManager extends SavedData {
         return level.getDataStorage()
                 .computeIfAbsent(
                         new Factory<>(
-                                MagicConstructionManager::new, MagicConstructionManager::load),
+                                MagicConstructionManager::new,
+                                MagicConstructionManager::load,
+                                net.minecraft.util.datafix.DataFixTypes.SAVED_DATA_MAP_DATA),
                         "magicka_constructions");
     }
 

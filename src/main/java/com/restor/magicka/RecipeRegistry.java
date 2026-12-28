@@ -5,10 +5,10 @@ import com.google.gson.*;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.*;
 import net.minecraft.util.profiling.ProfilerFiller;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.neoforge.event.AddReloadListenerEvent;
-import net.neoforged.neoforge.event.OnDatapackSyncEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.restor.magicka.compat.event.SubscribeEvent;
+import com.restor.magicka.compat.event.AddReloadListenerEvent;
+import com.restor.magicka.compat.event.OnDatapackSyncEvent;
+import com.restor.magicka.compat.network.PacketDistributor;
 
 import java.io.*;
 import java.nio.charset.StandardCharsets;

@@ -12,9 +12,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.level.Level;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.neoforge.common.Tags;
-import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
+import com.restor.magicka.compat.event.SubscribeEvent;
+import com.restor.magicka.compat.Tags;
 
 import java.util.*;
 
@@ -119,21 +118,20 @@ public final class ScrollDrops {
                 entity.level());
     }
 
-    @SubscribeEvent
-    public void drops(LivingDropsEvent event) {
-        LivingEntity entity = event.getEntity();
-        if (!(event.getSource().getEntity() instanceof ServerPlayer killer)
+    public static void dropAtDeath(LivingEntity entity, net.minecraft.world.damagesource.DamageSource source) {
+        if (!(source.getEntity() instanceof ServerPlayer killer)
                 || entity.getRandom().nextDouble() >= chance(entity)) return;
         SpellDefinition spell = drop(entity, killer);
-        if (spell != null)
-            event.getDrops()
-                    .add(
-                            new ItemEntity(
-                                    entity.level(),
-                                    entity.getX(),
-                                    entity.getY() + .5,
-                                    entity.getZ(),
-                                    SpellScrollItem.of(spell)));
+        if (spell != null) {
+            var item =
+                    new ItemEntity(
+                            entity.level(),
+                            entity.getX(),
+                            entity.getY() + .5,
+                            entity.getZ(),
+                            SpellScrollItem.of(spell));
+            entity.level().addFreshEntity(item);
+        }
     }
 
     public ScrollDrops() {}

@@ -7,8 +7,12 @@
     " G "
   ],
   "key": {
-    "G": "minecraft:diamond",
-    "T": "minecraft:brick"
+    "G": {
+      "item": "minecraft:diamond"
+    },
+    "T": {
+      "item": "minecraft:brick"
+    }
   },
   "result": {
     "id": "magicka:thrain_gauntlet",

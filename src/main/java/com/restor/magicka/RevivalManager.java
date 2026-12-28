@@ -4,11 +4,11 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.*;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.phys.*;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import com.restor.magicka.compat.event.SubscribeEvent;
+import com.restor.magicka.compat.event.LivingDeathEvent;
+import com.restor.magicka.compat.event.PlayerEvent;
+import com.restor.magicka.compat.event.ServerStoppedEvent;
+import com.restor.magicka.compat.event.ServerTickEvent;
 
 import java.util.*;
 
@@ -24,7 +24,7 @@ public final class RevivalManager {
 
     private static final Map<UUID, Remains> SOULS = new HashMap<>();
 
-    @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.LOWEST)
+    @SubscribeEvent(priority = com.restor.magicka.compat.event.EventPriority.LOWEST)
     public void death(LivingDeathEvent event) {
         if (event.getEntity().level() instanceof ServerLevel world && !event.isCanceled()) {
             var e = event.getEntity();

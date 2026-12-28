@@ -1,20 +1,16 @@
 package com.restor.magicka.client.enemy;
 
-import com.restor.magicka.Magicka;
 import com.restor.magicka.enemy.MagicEnemies;
 import com.restor.magicka.enemy.SpecialEnemy;
 
 import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraft.world.entity.EntityType;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.registries.DeferredHolder;
+import com.restor.magicka.compat.event.SubscribeEvent;
+import com.restor.magicka.compat.event.EntityRenderersEvent;
+import com.restor.magicka.compat.registry.DeferredHolder;
 
 import java.util.Map;
 
-@EventBusSubscriber(modid = Magicka.ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
 public final class EnemyClient {
     private static final Map<String, Float> SHADOWS =
             Map.ofEntries(

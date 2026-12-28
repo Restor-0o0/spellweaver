@@ -5,11 +5,11 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.restor.magicka.compat.event.SubscribeEvent;
+import com.restor.magicka.compat.event.PlayerEvent;
+import com.restor.magicka.compat.event.ServerStoppedEvent;
+import com.restor.magicka.compat.event.PlayerTickEvent;
+import com.restor.magicka.compat.network.PacketDistributor;
 
 import java.util.HashMap;
 import java.util.Map;

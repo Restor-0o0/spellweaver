@@ -9,9 +9,8 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import com.restor.magicka.compat.registry.DeferredHolder;
+import com.restor.magicka.compat.registry.DeferredRegister;
 
 /** Container menu for the player magic loadout and potion belt. */
 public final class GearMenu extends AbstractContainerMenu {
@@ -21,12 +20,13 @@ public final class GearMenu extends AbstractContainerMenu {
             MENUS.register(
                     "loadout",
                     () ->
-                            IMenuTypeExtension.create(
-                                    (id, inventory, buffer) ->
+                            new MenuType<>(
+                                    (id, inventory) ->
                                             new GearMenu(
                                                     id,
                                                     inventory,
-                                                    new SimpleContainer(MagicGear.MENU_SIZE))));
+                                                    new SimpleContainer(MagicGear.MENU_SIZE)),
+                                    net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
 
     public static final int[][] POSITIONS = {
         {26, 30}, {62, 30}, {26, 62}, {62, 62}, {26, 94}, {62, 94}, {98, 94}, {98, 30}

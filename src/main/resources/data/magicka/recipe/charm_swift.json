@@ -7,8 +7,12 @@
     " A "
   ],
   "key": {
-    "A": "minecraft:amethyst_shard",
-    "T": "minecraft:sugar"
+    "A": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "T": {
+      "item": "minecraft:sugar"
+    }
   },
   "result": {
     "id": "magicka:charm_swift",

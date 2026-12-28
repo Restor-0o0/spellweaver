@@ -7,9 +7,15 @@
     " G "
   ],
   "key": {
-    "S": "minecraft:string",
-    "G": "minecraft:gold_ingot",
-    "T": "minecraft:tuff"
+    "S": {
+      "item": "minecraft:string"
+    },
+    "G": {
+      "item": "minecraft:gold_ingot"
+    },
+    "T": {
+      "item": "minecraft:tuff"
+    }
   },
   "result": {
     "id": "magicka:stoneheart",

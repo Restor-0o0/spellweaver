@@ -7,9 +7,15 @@
     " G "
   ],
   "key": {
-    "S": "minecraft:string",
-    "G": "minecraft:diamond",
-    "T": "minecraft:prismarine_crystals"
+    "S": {
+      "item": "minecraft:string"
+    },
+    "G": {
+      "item": "minecraft:diamond"
+    },
+    "T": {
+      "item": "minecraft:prismarine_crystals"
+    }
   },
   "result": {
     "id": "magicka:iskander_prism",

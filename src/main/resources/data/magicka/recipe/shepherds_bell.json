@@ -7,9 +7,15 @@
     " G "
   ],
   "key": {
-    "S": "minecraft:string",
-    "G": "minecraft:amethyst_shard",
-    "T": "minecraft:goat_horn"
+    "S": {
+      "item": "minecraft:string"
+    },
+    "G": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "T": {
+      "item": "minecraft:goat_horn"
+    }
   },
   "result": {
     "id": "magicka:shepherds_bell",

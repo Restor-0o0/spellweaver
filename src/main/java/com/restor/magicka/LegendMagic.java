@@ -31,8 +31,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
-import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
+import com.restor.magicka.compat.event.EntityJoinLevelEvent;
+import com.restor.magicka.compat.event.LivingChangeTargetEvent;
 
 import org.joml.Vector3f;
 
@@ -382,7 +382,7 @@ public final class LegendMagic {
     }
 
     public static void ward(
-            net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent event) {
+            com.restor.magicka.compat.event.LivingIncomingDamageEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer p)) return;
         Long until = WARDS.get(p.getUUID());
         if (until == null
@@ -1196,7 +1196,7 @@ public final class LegendMagic {
                                                     && m.distanceToSqr(center) <= radius * radius
                                                     && !EffectGraph.ally(p, m))) {
                         mob.setNoAi(true);
-                        mob.getPersistentData().putBoolean(STOPPED_TAG, true);
+                        com.restor.magicka.compat.PersistentData.of(mob).putBoolean(STOPPED_TAG, true);
                         mob.setDeltaMovement(Vec3.ZERO);
                         mob.hurtMarked = true;
                         STOPPED.add(mob.getUUID());
@@ -1253,8 +1253,8 @@ public final class LegendMagic {
     }
 
     private static void release(Mob mob) {
-        if (!mob.getPersistentData().getBoolean(STOPPED_TAG)) return;
-        mob.getPersistentData().remove(STOPPED_TAG);
+        if (!com.restor.magicka.compat.PersistentData.of(mob).getBoolean(STOPPED_TAG)) return;
+        com.restor.magicka.compat.PersistentData.of(mob).remove(STOPPED_TAG);
         mob.setNoAi(false);
     }
 

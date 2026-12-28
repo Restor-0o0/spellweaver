@@ -7,9 +7,15 @@
     " G "
   ],
   "key": {
-    "S": "minecraft:string",
-    "G": "minecraft:iron_ingot",
-    "T": "minecraft:quartz"
+    "S": {
+      "item": "minecraft:string"
+    },
+    "G": {
+      "item": "minecraft:iron_ingot"
+    },
+    "T": {
+      "item": "minecraft:quartz"
+    }
   },
   "result": {
     "id": "magicka:brittle_charm",

@@ -16,8 +16,6 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.level.BlockEvent;
 
 import java.util.UUID;
 
@@ -202,9 +200,7 @@ public final class SupportMagic {
             BlockPos pos = p.immutable();
             BlockState state = level.getBlockState(pos);
             if (!state.is(BlockTags.FIRE) || !WorldPlacement.allowed(caster, pos)) continue;
-            if (NeoForge.EVENT_BUS
-                    .post(new BlockEvent.BreakEvent(level, pos, state, caster))
-                    .isCanceled()) continue;
+
             if (level.removeBlock(pos, false)) {
                 doused++;
                 EpicMagic.fx(

@@ -147,11 +147,6 @@ public class GearItem extends Item implements GearContributor {
     }
 
     @Override
-    public boolean canGrindstoneRepair(ItemStack stack) {
-        return !GearBonus.of(stack).charms().isEmpty();
-    }
-
-    @Override
     public void appendHoverText(
             ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
         lines.add(

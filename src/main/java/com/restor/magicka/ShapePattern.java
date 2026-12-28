@@ -2,9 +2,9 @@ package com.restor.magicka;
 
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.restor.magicka.compat.event.SubscribeEvent;
+import com.restor.magicka.compat.event.PlayerEvent;
+import com.restor.magicka.compat.network.PacketDistributor;
 
 /** Personal 5x5x5 stencil, 125 cells packed into two longs and kept in player data. */
 public final class ShapePattern {
@@ -32,12 +32,12 @@ public final class ShapePattern {
 
     public static long[] of(Player player) {
         if (!(player instanceof ServerPlayer server)) return MagicNetwork.clientPattern.clone();
-        long[] stored = server.getPersistentData().getLongArray(TAG);
+        long[] stored = com.restor.magicka.compat.PersistentData.of(server).getLongArray(TAG);
         return stored.length == 2 ? sanitize(stored[0], stored[1]) : defaults();
     }
 
     public static void store(ServerPlayer player, long low, long high) {
-        player.getPersistentData().putLongArray(TAG, sanitize(low, high));
+        com.restor.magicka.compat.PersistentData.of(player).putLongArray(TAG, sanitize(low, high));
         sync(player);
     }
 
@@ -76,9 +76,9 @@ public final class ShapePattern {
 
     @SubscribeEvent
     public void clone(PlayerEvent.Clone event) {
-        long[] stored = event.getOriginal().getPersistentData().getLongArray(TAG);
+        long[] stored = com.restor.magicka.compat.PersistentData.of(event.getOriginal()).getLongArray(TAG);
         if (stored.length == 2)
-            event.getEntity().getPersistentData().putLongArray(TAG, stored.clone());
+            com.restor.magicka.compat.PersistentData.of(event.getEntity()).putLongArray(TAG, stored.clone());
     }
 
     public ShapePattern() {}

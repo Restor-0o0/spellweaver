@@ -7,9 +7,15 @@
     " S "
   ],
   "key": {
-    "S": "minecraft:stick",
-    "G": "minecraft:copper_ingot",
-    "T": "minecraft:leather"
+    "S": {
+      "item": "minecraft:stick"
+    },
+    "G": {
+      "item": "minecraft:copper_ingot"
+    },
+    "T": {
+      "item": "minecraft:leather"
+    }
   },
   "result": {
     "id": "magicka:camp_kit",

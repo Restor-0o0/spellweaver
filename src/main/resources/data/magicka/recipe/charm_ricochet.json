@@ -7,8 +7,12 @@
     " A "
   ],
   "key": {
-    "A": "minecraft:amethyst_shard",
-    "T": "minecraft:prismarine_shard"
+    "A": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "T": {
+      "item": "minecraft:prismarine_shard"
+    }
   },
   "result": {
     "id": "magicka:charm_ricochet",

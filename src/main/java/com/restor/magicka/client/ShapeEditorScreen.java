@@ -8,7 +8,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.restor.magicka.compat.network.PacketDistributor;
 
 /** Paints the caster's 5x5x5 stencil as five floor plans, the bottom layer on the left. */
 public final class ShapeEditorScreen extends Screen {

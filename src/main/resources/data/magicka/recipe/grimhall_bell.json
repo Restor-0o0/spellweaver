@@ -7,9 +7,15 @@
     " G "
   ],
   "key": {
-    "S": "minecraft:string",
-    "G": "minecraft:diamond",
-    "T": "minecraft:bell"
+    "S": {
+      "item": "minecraft:string"
+    },
+    "G": {
+      "item": "minecraft:diamond"
+    },
+    "T": {
+      "item": "minecraft:bell"
+    }
   },
   "result": {
     "id": "magicka:grimhall_bell",

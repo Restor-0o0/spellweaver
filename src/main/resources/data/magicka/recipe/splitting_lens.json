@@ -7,9 +7,15 @@
     " G "
   ],
   "key": {
-    "S": "minecraft:string",
-    "G": "minecraft:gold_ingot",
-    "T": "minecraft:diamond"
+    "S": {
+      "item": "minecraft:string"
+    },
+    "G": {
+      "item": "minecraft:gold_ingot"
+    },
+    "T": {
+      "item": "minecraft:diamond"
+    }
   },
   "result": {
     "id": "magicka:splitting_lens",

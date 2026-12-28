@@ -3,25 +3,38 @@ package com.restor.magicka;
 import com.google.gson.*;
 
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.common.ModConfigSpec;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.restor.magicka.compat.config.ModConfigSpec;
+import com.restor.magicka.compat.network.PacketDistributor;
 
 import java.util.*;
 
 /** Per-player persisted client UI and HUD preferences. */
 public final class SettingsData {
-    private static final Map<String, net.neoforged.fml.config.ModConfig> CONFIGS = new HashMap<>();
-
-    public static void loaded(net.neoforged.fml.event.config.ModConfigEvent.Loading event) {
-        var config = event.getConfig();
-        if (config.getSpec() == MagicConfig.SPEC || config.getSpec() == BalanceConfig.SPEC)
-            CONFIGS.put(config.getFileName(), config);
+    public static void loaded() {
     }
 
     static java.nio.file.Path configPath(String name) {
-        var config = CONFIGS.get(name);
-        if (config == null) throw new IllegalStateException("Config not loaded: " + name);
-        return config.getFullPath().toAbsolutePath().normalize();
+        return net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve(name);
+    }
+
+    public static void receiveSyncedConfig(String fileName, byte[] data) {
+        var spec =
+                fileName.equals("spellweaver-server.toml")
+                        ? MagicConfig.SPEC
+                        : fileName.equals("spellweaver-balance.toml") ? BalanceConfig.SPEC : null;
+        if (spec != null)
+            spec.apply(new String(data, java.nio.charset.StandardCharsets.UTF_8));
+    }
+
+    static void sendConfigs(ServerPlayer player) {
+        for (var spec : java.util.List.of(MagicConfig.SPEC, BalanceConfig.SPEC)) {
+            net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(
+                    player,
+                    new MagicNetwork.Config(
+                            spec.fileName,
+                            spec.serialize()
+                                    .getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        }
     }
 
     public enum Category {
@@ -259,15 +272,9 @@ public final class SettingsData {
     }
 
     static void sync() {
-        net.neoforged.neoforge.network.ConfigSync.syncConfigs().stream()
-                .filter(
-                        f ->
-                                f.fileName().equals("spellweaver-server.toml")
-                                        || f.fileName().equals("spellweaver-balance.toml"))
-                .forEach(
-                        f ->
-                                PacketDistributor.sendToAllPlayers(
-                                        new MagicNetwork.Config(f.fileName(), f.contents())));
+        var server = com.restor.magicka.compat.network.PacketDistributor.getServer();
+        if (server == null) return;
+        for (var player : server.getPlayerList().getPlayers()) sendConfigs(player);
     }
 
     static void changed(net.minecraft.server.MinecraftServer server, Set<String> keys) {

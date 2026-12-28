@@ -7,8 +7,12 @@
     " A "
   ],
   "key": {
-    "A": "minecraft:amethyst_shard",
-    "T": "minecraft:glistering_melon_slice"
+    "A": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "T": {
+      "item": "minecraft:glistering_melon_slice"
+    }
   },
   "result": {
     "id": "magicka:charm_sharing",

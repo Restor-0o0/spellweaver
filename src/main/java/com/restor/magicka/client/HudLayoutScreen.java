@@ -120,7 +120,7 @@ public final class HudLayoutScreen extends Screen {
 
     private int uiHeight() {
         var mc = Minecraft.getInstance();
-        return Math.max(mc.gui.leftHeight, mc.gui.rightHeight);
+        return com.restor.magicka.compat.client.HudMetrics.bottomInset();
     }
 
     @Override

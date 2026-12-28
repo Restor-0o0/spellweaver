@@ -7,8 +7,12 @@
     " G "
   ],
   "key": {
-    "G": "minecraft:iron_ingot",
-    "T": "minecraft:nautilus_shell"
+    "G": {
+      "item": "minecraft:iron_ingot"
+    },
+    "T": {
+      "item": "minecraft:nautilus_shell"
+    }
   },
   "result": {
     "id": "magicka:wave_crest",

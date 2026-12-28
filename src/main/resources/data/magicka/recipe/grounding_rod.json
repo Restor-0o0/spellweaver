@@ -7,8 +7,12 @@
     " G "
   ],
   "key": {
-    "G": "minecraft:iron_ingot",
-    "T": "minecraft:gold_nugget"
+    "G": {
+      "item": "minecraft:iron_ingot"
+    },
+    "T": {
+      "item": "minecraft:gold_nugget"
+    }
   },
   "result": {
     "id": "magicka:grounding_rod",

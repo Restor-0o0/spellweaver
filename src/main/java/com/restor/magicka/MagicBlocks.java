@@ -15,9 +15,9 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.PushReaction;
-import net.neoforged.neoforge.registries.DeferredBlock;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import com.restor.magicka.compat.registry.DeferredBlock;
+import com.restor.magicka.compat.registry.DeferredHolder;
+import com.restor.magicka.compat.registry.DeferredRegister;
 
 import java.util.UUID;
 
@@ -220,15 +220,6 @@ public final class MagicBlocks {
         }
 
         @Override
-        public boolean isLadder(
-                BlockState state,
-                net.minecraft.world.level.LevelReader level,
-                BlockPos pos,
-                net.minecraft.world.entity.LivingEntity entity) {
-            return state.is(ROOT.get());
-        }
-
-        @Override
         public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
                 Level level, BlockState state, BlockEntityType<T> type) {
             if (level.isClientSide || type != DATA.get()) return null;
@@ -240,7 +231,7 @@ public final class MagicBlocks {
      * Players climb root blocks like vines by pushing into them; runs on both sides because player
      * movement is client-driven.
      */
-    public static void climbRoots(net.neoforged.neoforge.event.tick.PlayerTickEvent.Pre event) {
+    public static void climbRoots(com.restor.magicka.compat.event.PlayerTickEvent.Pre event) {
         var player = event.getEntity();
         if (!player.horizontalCollision
                 || player.isSpectator()

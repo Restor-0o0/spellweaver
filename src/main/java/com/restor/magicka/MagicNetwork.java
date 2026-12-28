@@ -5,7 +5,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 
 /** Client-server payloads for casting, stats, HUD and screens. */
 public final class MagicNetwork {
@@ -475,7 +475,7 @@ public final class MagicNetwork {
 
     public static int[] clientStats = MagicStats.defaults();
     public static int[] clientGear = new int[MagicStats.COUNT];
-    private static final java.util.List<String> catalogBuffer = new java.util.ArrayList<>();
+    public static final java.util.List<String> catalogBuffer = new java.util.ArrayList<>();
     public static final java.util.Map<Integer, Integer> clientStatuses = new java.util.HashMap<>();
 
     public static void clearClient() {
@@ -504,7 +504,7 @@ public final class MagicNetwork {
             CastingServer.construction(
                     player,
                     Math.max(0, MagicStats.resolve(player, formula.key()).budget() - remaining));
-        net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(
+        com.restor.magicka.compat.network.PacketDistributor.sendToPlayer(
                 player, new Construction(id, placed, remaining));
     }
 
@@ -567,136 +567,195 @@ public final class MagicNetwork {
     /** Contains no client classes, so the payload handler is safe on dedicated servers. */
     public static State clientState = new State(false, 0, 0, 0, 0, 0, false, false);
 
-    public static void register(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("14");
-        registrar.playToServer(
-                SettingsUpdate.TYPE,
-                SettingsUpdate.CODEC,
-                (packet, context) -> {
-                    if (context.player() instanceof ServerPlayer p) SettingsData.apply(p, packet);
-                });
-        registrar.playToClient(
-                SettingsResult.TYPE,
-                SettingsResult.CODEC,
-                (packet, context) -> settingsReceiver.accept(packet));
-        registrar.playToClient(
-                Balance.TYPE, Balance.CODEC, (packet, context) -> clientBalance = packet);
-        registrar.playToClient(
-                Visual.TYPE, Visual.CODEC, (packet, context) -> visualReceiver.accept(packet));
-        registrar.playToServer(
-                QuickFill.TYPE,
-                QuickFill.CODEC,
-                (packet, context) -> {
-                    if (context.player() instanceof ServerPlayer p)
-                        CastingServer.quickFill(p, packet.formula);
-                });
-        registrar.playToClient(
-                Locks.TYPE,
-                Locks.CODEC,
-                (packet, context) -> {
-                    clientLocks = packet.mask;
-                    clientLocksUntil = System.currentTimeMillis() + packet.ticks * 50L;
-                });
-        registrar.playToClient(
-                QueueState.TYPE, QueueState.CODEC, (packet, context) -> clientQueue = packet);
-        registrar.playToServer(
-                Input.TYPE,
-                Input.CODEC,
-                (packet, context) -> {
-                    if (context.player() instanceof ServerPlayer player)
-                        CastingServer.input(player, packet.action());
-                });
-        registrar.playToClient(State.TYPE, State.CODEC, (packet, context) -> clientState = packet);
-        registrar.playToClient(
-                Construction.TYPE,
-                Construction.CODEC,
-                (packet, context) -> clientConstruction = packet);
-        registrar.playToClient(
-                Stats.TYPE,
-                Stats.CODEC,
-                (packet, context) -> {
-                    int[] v = MagicStats.defaults();
-                    System.arraycopy(
-                            packet.values, 0, v, 0, Math.min(v.length, packet.values.length));
-                    clientStats = v;
-                    int[] g = new int[MagicStats.COUNT];
-                    System.arraycopy(packet.gear, 0, g, 0, Math.min(g.length, packet.gear.length));
-                    clientGear = g;
-                });
-        registrar.playToClient(
-                Belt.TYPE,
-                Belt.CODEC,
-                (packet, context) ->
-                        PotionBelt.acceptClient(packet.items, packet.first, packet.second));
-        registrar.playToServer(
-                BeltAction.TYPE,
-                BeltAction.CODEC,
-                (packet, context) -> {
-                    if (context.player() instanceof ServerPlayer p) {
-                        if (packet.slot < 0) PotionBelt.drink(p, packet.button);
-                        else PotionBelt.select(p, packet.button, packet.slot);
-                    }
-                });
-        registrar.playToClient(
-                Config.TYPE,
-                Config.CODEC,
-                (packet, context) ->
-                        net.neoforged.neoforge.network.ConfigSync.receiveSyncedConfig(
-                                packet.data, packet.file));
-        registrar.playToClient(
-                MageXp.TYPE, MageXp.CODEC, (packet, context) -> MageLevel.acceptClient(packet.xp));
-        registrar.playToClient(
-                Scrolls.TYPE,
-                Scrolls.CODEC,
-                (packet, context) -> SpellScrolls.acceptClient(packet.all, packet.known));
-        registrar.playToClient(
-                ShapeGrid.TYPE,
-                ShapeGrid.CODEC,
-                (packet, context) ->
-                        clientPattern = ShapePattern.sanitize(packet.low, packet.high));
-        registrar.playToServer(
-                SetShapeGrid.TYPE,
-                SetShapeGrid.CODEC,
-                (packet, context) -> {
-                    if (context.player() instanceof ServerPlayer p)
-                        ShapePattern.store(p, packet.low, packet.high);
-                });
-        registrar.playToServer(
-                SetStat.TYPE,
-                SetStat.CODEC,
-                (packet, context) -> {
-                    if (context.player() instanceof ServerPlayer p) {
-                        if (packet.index < 0) MagicStats.reset(p);
-                        else MagicStats.set(p, packet.index, packet.value);
-                    }
-                });
-        registrar.playToClient(
-                Shape.TYPE,
-                Shape.CODEC,
-                (packet, context) -> {
-                    if (packet.shape.isEmpty()) clientShapes.remove(packet.entity);
-                    else clientShapes.put(packet.entity, packet.shape);
-                });
-        registrar.playToClient(
-                Statuses.TYPE,
-                Statuses.CODEC,
-                (packet, context) -> {
-                    if (packet.mask == 0) clientStatuses.remove(packet.entity);
-                    else clientStatuses.put(packet.entity, packet.mask);
-                });
-        registrar.playToClient(
-                Catalog.TYPE,
-                Catalog.CODEC,
-                (packet, context) -> {
-                    if (packet.reset) catalogBuffer.clear();
-                    catalogBuffer.addAll(packet.entries);
-                    if (catalogBuffer.size() > RecipeRegistry.CATALOG_SIZE + 256)
-                        throw new IllegalArgumentException("Catalog too large");
-                    if (packet.last) {
-                        RecipeRegistry.acceptClient(catalogBuffer);
-                        catalogBuffer.clear();
-                    }
-                });
+    public static void register() {
+        net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playC2S().register(SettingsUpdate.TYPE, SettingsUpdate.CODEC);
+        net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playC2S().register(QuickFill.TYPE, QuickFill.CODEC);
+        net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playC2S().register(Input.TYPE, Input.CODEC);
+        net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playC2S().register(BeltAction.TYPE, BeltAction.CODEC);
+        net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playC2S().register(SetShapeGrid.TYPE, SetShapeGrid.CODEC);
+        net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playC2S().register(SetStat.TYPE, SetStat.CODEC);
+        net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playS2C().register(SettingsResult.TYPE, SettingsResult.CODEC);
+        net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playS2C().register(Balance.TYPE, Balance.CODEC);
+        net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playS2C().register(Visual.TYPE, Visual.CODEC);
+        net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playS2C().register(Locks.TYPE, Locks.CODEC);
+        net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playS2C().register(QueueState.TYPE, QueueState.CODEC);
+        net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playS2C().register(State.TYPE, State.CODEC);
+        net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playS2C().register(Construction.TYPE, Construction.CODEC);
+        net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playS2C().register(Stats.TYPE, Stats.CODEC);
+        net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playS2C().register(Belt.TYPE, Belt.CODEC);
+        net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playS2C().register(Config.TYPE, Config.CODEC);
+        net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playS2C().register(MageXp.TYPE, MageXp.CODEC);
+        net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playS2C().register(Scrolls.TYPE, Scrolls.CODEC);
+        net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playS2C().register(ShapeGrid.TYPE, ShapeGrid.CODEC);
+        net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playS2C().register(Shape.TYPE, Shape.CODEC);
+        net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playS2C().register(Statuses.TYPE, Statuses.CODEC);
+        net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playS2C().register(Catalog.TYPE, Catalog.CODEC);
+        net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.registerGlobalReceiver(SettingsUpdate.TYPE, (packet, context) -> {
+            if (context.player() instanceof ServerPlayer p) SettingsData.apply(p, packet);
+        });
+        net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.registerGlobalReceiver(QuickFill.TYPE, (packet, context) -> {
+            if (context.player() instanceof ServerPlayer p) CastingServer.quickFill(p, packet.formula);
+        });
+        net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.registerGlobalReceiver(Input.TYPE, (packet, context) -> {
+            if (context.player() instanceof ServerPlayer player) CastingServer.input(player, packet.action());
+        });
+        net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.registerGlobalReceiver(BeltAction.TYPE, (packet, context) -> {
+            if (context.player() instanceof ServerPlayer p) {
+                if (packet.slot < 0) PotionBelt.drink(p, packet.button);
+                else PotionBelt.select(p, packet.button, packet.slot);
+            }
+        });
+        net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.registerGlobalReceiver(SetShapeGrid.TYPE, (packet, context) -> {
+            if (context.player() instanceof ServerPlayer p) ShapePattern.store(p, packet.low, packet.high);
+        });
+        net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.registerGlobalReceiver(SetStat.TYPE, (packet, context) -> {
+            if (context.player() instanceof ServerPlayer p) {
+                if (packet.index < 0) MagicStats.reset(p);
+                else MagicStats.set(p, packet.index, packet.value);
+            }
+        });
+    }
+
+        public static final class ClientReceivers {
+        public static void register() {
+            ClientPlayNetworking.registerGlobalReceiver(
+                    MagicNetwork.SettingsResult.TYPE,
+                    (packet, context) ->
+                            context.client().execute(() -> MagicNetwork.settingsReceiver.accept(packet)));
+            ClientPlayNetworking.registerGlobalReceiver(
+                    MagicNetwork.Balance.TYPE,
+                    (packet, context) ->
+                            context.client().execute(() -> MagicNetwork.clientBalance = packet));
+            ClientPlayNetworking.registerGlobalReceiver(
+                    MagicNetwork.Visual.TYPE,
+                    (packet, context) ->
+                            context.client().execute(() -> MagicNetwork.visualReceiver.accept(packet)));
+            ClientPlayNetworking.registerGlobalReceiver(
+                    MagicNetwork.Locks.TYPE,
+                    (packet, context) ->
+                            context.client()
+                                    .execute(
+                                            () -> {
+                                                MagicNetwork.clientLocks = packet.mask;
+                                                MagicNetwork.clientLocksUntil =
+                                                        System.currentTimeMillis() + packet.ticks * 50L;
+                                            }));
+            ClientPlayNetworking.registerGlobalReceiver(
+                    MagicNetwork.QueueState.TYPE,
+                    (packet, context) ->
+                            context.client().execute(() -> MagicNetwork.clientQueue = packet));
+            ClientPlayNetworking.registerGlobalReceiver(
+                    MagicNetwork.State.TYPE,
+                    (packet, context) ->
+                            context.client().execute(() -> MagicNetwork.clientState = packet));
+            ClientPlayNetworking.registerGlobalReceiver(
+                    MagicNetwork.Construction.TYPE,
+                    (packet, context) ->
+                            context.client().execute(() -> MagicNetwork.clientConstruction = packet));
+            ClientPlayNetworking.registerGlobalReceiver(
+                    MagicNetwork.Stats.TYPE,
+                    (packet, context) ->
+                            context.client()
+                                    .execute(
+                                            () -> {
+                                                int[] v = MagicStats.defaults();
+                                                System.arraycopy(
+                                                        packet.values,
+                                                        0,
+                                                        v,
+                                                        0,
+                                                        Math.min(v.length, packet.values.length));
+                                                MagicNetwork.clientStats = v;
+                                                int[] g = new int[MagicStats.COUNT];
+                                                System.arraycopy(
+                                                        packet.gear,
+                                                        0,
+                                                        g,
+                                                        0,
+                                                        Math.min(g.length, packet.gear.length));
+                                                MagicNetwork.clientGear = g;
+                                            }));
+            ClientPlayNetworking.registerGlobalReceiver(
+                    MagicNetwork.Belt.TYPE,
+                    (packet, context) ->
+                            context.client()
+                                    .execute(
+                                            () ->
+                                                    PotionBelt.acceptClient(
+                                                            packet.items, packet.first, packet.second)));
+            ClientPlayNetworking.registerGlobalReceiver(
+                    MagicNetwork.Config.TYPE,
+                    (packet, context) ->
+                            context.client()
+                                    .execute(
+                                            () ->
+                                                    SettingsData.receiveSyncedConfig(
+                                                            packet.file, packet.data)));
+            ClientPlayNetworking.registerGlobalReceiver(
+                    MagicNetwork.MageXp.TYPE,
+                    (packet, context) ->
+                            context.client().execute(() -> MageLevel.acceptClient(packet.xp)));
+            ClientPlayNetworking.registerGlobalReceiver(
+                    MagicNetwork.Scrolls.TYPE,
+                    (packet, context) ->
+                            context.client()
+                                    .execute(
+                                            () ->
+                                                    SpellScrolls.acceptClient(packet.all, packet.known)));
+            ClientPlayNetworking.registerGlobalReceiver(
+                    MagicNetwork.ShapeGrid.TYPE,
+                    (packet, context) ->
+                            context.client()
+                                    .execute(
+                                            () ->
+                                                    MagicNetwork.clientPattern =
+                                                            ShapePattern.sanitize(
+                                                                    packet.low, packet.high)));
+            ClientPlayNetworking.registerGlobalReceiver(
+                    MagicNetwork.Shape.TYPE,
+                    (packet, context) ->
+                            context.client()
+                                    .execute(
+                                            () -> {
+                                                if (packet.shape.isEmpty())
+                                                    MagicNetwork.clientShapes.remove(packet.entity);
+                                                else
+                                                    MagicNetwork.clientShapes.put(
+                                                            packet.entity, packet.shape);
+                                            }));
+            ClientPlayNetworking.registerGlobalReceiver(
+                    MagicNetwork.Statuses.TYPE,
+                    (packet, context) ->
+                            context.client()
+                                    .execute(
+                                            () -> {
+                                                if (packet.mask == 0)
+                                                    MagicNetwork.clientStatuses.remove(packet.entity);
+                                                else
+                                                    MagicNetwork.clientStatuses.put(
+                                                            packet.entity, packet.mask);
+                                            }));
+            ClientPlayNetworking.registerGlobalReceiver(
+                    MagicNetwork.Catalog.TYPE,
+                    (packet, context) ->
+                            context.client()
+                                    .execute(
+                                            () -> {
+                                                if (packet.reset) MagicNetwork.catalogBuffer.clear();
+                                                MagicNetwork.catalogBuffer.addAll(packet.entries);
+                                                if (MagicNetwork.catalogBuffer.size()
+                                                        > RecipeRegistry.CATALOG_SIZE + 256)
+                                                    throw new IllegalArgumentException(
+                                                            "Catalog too large");
+                                                if (packet.last) {
+                                                    RecipeRegistry.acceptClient(
+                                                            MagicNetwork.catalogBuffer);
+                                                    MagicNetwork.catalogBuffer.clear();
+                                                }
+                                            }));
+        }
+
+
     }
 
     private MagicNetwork() {}

@@ -7,8 +7,12 @@
     " A "
   ],
   "key": {
-    "A": "minecraft:amethyst_shard",
-    "T": "minecraft:snowball"
+    "A": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "T": {
+      "item": "minecraft:snowball"
+    }
   },
   "result": {
     "id": "magicka:charm_frostbite",

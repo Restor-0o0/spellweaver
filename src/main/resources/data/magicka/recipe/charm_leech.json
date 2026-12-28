@@ -7,8 +7,12 @@
     " A "
   ],
   "key": {
-    "A": "minecraft:amethyst_shard",
-    "T": "minecraft:spider_eye"
+    "A": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "T": {
+      "item": "minecraft:spider_eye"
+    }
   },
   "result": {
     "id": "magicka:charm_leech",

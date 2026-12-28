@@ -7,8 +7,8 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.*;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.neoforged.neoforge.common.ModConfigSpec;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.restor.magicka.compat.config.ModConfigSpec;
+import com.restor.magicka.compat.network.PacketDistributor;
 
 import java.util.*;
 
@@ -365,7 +365,7 @@ public final class SpellSettingsScreen extends Screen {
     }
 
     private Component enumText(Enum<?> e) {
-        return e instanceof net.neoforged.neoforge.common.TranslatableEnum t
+        return e instanceof com.restor.magicka.compat.TranslatableEnum t
                 ? t.getTranslatedName()
                 : Component.literal(e.name());
     }

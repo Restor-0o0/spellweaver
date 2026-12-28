@@ -7,9 +7,15 @@
     " S "
   ],
   "key": {
-    "S": "minecraft:stick",
-    "G": "minecraft:iron_ingot",
-    "T": "minecraft:crossbow"
+    "S": {
+      "item": "minecraft:stick"
+    },
+    "G": {
+      "item": "minecraft:iron_ingot"
+    },
+    "T": {
+      "item": "minecraft:crossbow"
+    }
   },
   "result": {
     "id": "magicka:rope_launcher",

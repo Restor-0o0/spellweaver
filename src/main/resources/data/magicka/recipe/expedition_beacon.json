@@ -7,9 +7,15 @@
     " S "
   ],
   "key": {
-    "S": "minecraft:stick",
-    "G": "minecraft:copper_ingot",
-    "T": "minecraft:torch"
+    "S": {
+      "item": "minecraft:stick"
+    },
+    "G": {
+      "item": "minecraft:copper_ingot"
+    },
+    "T": {
+      "item": "minecraft:torch"
+    }
   },
   "result": {
     "id": "magicka:expedition_beacon",

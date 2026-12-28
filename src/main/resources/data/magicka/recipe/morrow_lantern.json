@@ -7,9 +7,15 @@
     " S "
   ],
   "key": {
-    "S": "minecraft:stick",
-    "G": "minecraft:diamond",
-    "T": "minecraft:lantern"
+    "S": {
+      "item": "minecraft:stick"
+    },
+    "G": {
+      "item": "minecraft:diamond"
+    },
+    "T": {
+      "item": "minecraft:lantern"
+    }
   },
   "result": {
     "id": "magicka:morrow_lantern",

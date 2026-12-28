@@ -7,8 +7,12 @@
     " G "
   ],
   "key": {
-    "G": "minecraft:iron_ingot",
-    "T": "minecraft:prismarine_crystals"
+    "G": {
+      "item": "minecraft:iron_ingot"
+    },
+    "T": {
+      "item": "minecraft:prismarine_crystals"
+    }
   },
   "result": {
     "id": "magicka:frozen_heel",

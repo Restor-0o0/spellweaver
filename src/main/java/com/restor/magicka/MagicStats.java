@@ -5,9 +5,9 @@ import com.google.gson.*;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.restor.magicka.compat.event.SubscribeEvent;
+import com.restor.magicka.compat.event.PlayerEvent;
+import com.restor.magicka.compat.network.PacketDistributor;
 
 import java.util.*;
 
@@ -63,7 +63,7 @@ public final class MagicStats {
 
     public static int[] get(Player player) {
         int[] values = defaults();
-        CompoundTag tag = player.getPersistentData().getCompound(TAG);
+        CompoundTag tag = com.restor.magicka.compat.PersistentData.of(player).getCompound(TAG);
         for (Stat s : Stat.values())
             if (tag.contains(s.key())) values[s.ordinal()] = s.clamp(tag.getInt(s.key()));
         return values;
@@ -72,7 +72,7 @@ public final class MagicStats {
     public static void set(ServerPlayer player, int index, int value) {
         if (index < 0 || index >= COUNT) return;
         Stat stat = Stat.values()[index];
-        var data = player.getPersistentData();
+        var data = com.restor.magicka.compat.PersistentData.of(player);
         CompoundTag tag = data.getCompound(TAG);
         tag.putInt(stat.key(), stat.clamp(value));
         data.put(TAG, tag);
@@ -85,7 +85,7 @@ public final class MagicStats {
     }
 
     public static void reset(ServerPlayer player) {
-        player.getPersistentData().remove(TAG);
+        com.restor.magicka.compat.PersistentData.of(player).remove(TAG);
         CACHE.remove(player.getUUID());
         sync(player);
     }
@@ -366,8 +366,8 @@ public final class MagicStats {
 
     @SubscribeEvent
     public void clone(PlayerEvent.Clone event) {
-        var tag = event.getOriginal().getPersistentData().getCompound(TAG);
-        if (!tag.isEmpty()) event.getEntity().getPersistentData().put(TAG, tag.copy());
+        var tag = com.restor.magicka.compat.PersistentData.of(event.getOriginal()).getCompound(TAG);
+        if (!tag.isEmpty()) com.restor.magicka.compat.PersistentData.of(event.getEntity()).put(TAG, tag.copy());
         CACHE.remove(event.getEntity().getUUID());
     }
 

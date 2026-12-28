@@ -1,6 +1,6 @@
 package com.restor.magicka;
 
-import net.neoforged.neoforge.common.ModConfigSpec;
+import com.restor.magicka.compat.config.ModConfigSpec;
 
 /** Server and client configuration values for Spellweaver. */
 public final class MagicConfig {
@@ -168,7 +168,7 @@ public final class MagicConfig {
                     .defineInRange("damagePerLevel", 1, 0, 10);
     public static final ModConfigSpec SPEC = B.build();
 
-    public enum SelfHarm implements net.neoforged.neoforge.common.TranslatableEnum {
+    public enum SelfHarm implements com.restor.magicka.compat.TranslatableEnum {
         FULL,
         SCALED,
         OFF;

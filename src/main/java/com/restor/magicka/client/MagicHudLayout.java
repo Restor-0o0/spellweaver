@@ -744,7 +744,7 @@ public final class MagicHudLayout {
                         widget,
                         graphics.guiWidth(),
                         graphics.guiHeight(),
-                        Math.max(mc.gui.leftHeight, mc.gui.rightHeight));
+                        com.restor.magicka.compat.client.HudMetrics.bottomInset());
         float fit = (float) contentFit(widget);
         graphics.pose().pushPose();
         graphics.pose()

@@ -10,11 +10,11 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.Potion;
 import net.minecraft.world.item.alchemy.Potions;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import com.restor.magicka.compat.event.SubscribeEvent;
+import com.restor.magicka.compat.event.MobEffectEvent;
+import com.restor.magicka.compat.event.PlayerTickEvent;
+import com.restor.magicka.compat.registry.DeferredHolder;
+import com.restor.magicka.compat.registry.DeferredRegister;
 
 import java.util.*;
 
@@ -153,7 +153,7 @@ public final class MagicPotions {
     }
 
     @SubscribeEvent
-    public void brewing(net.neoforged.neoforge.event.brewing.RegisterBrewingRecipesEvent event) {
+    public void brewing(com.restor.magicka.compat.event.RegisterBrewingRecipesEvent event) {
         var reagents =
                 Map.of(
                         "fire_ward",
@@ -172,9 +172,14 @@ public final class MagicPotions {
                         Items.LAPIS_LAZULI);
         reagents.forEach(
                 (name, reagent) -> {
-                    event.getBuilder().addMix(Potions.AWKWARD, reagent, ALL.get(name));
-                    event.getBuilder()
-                            .addMix(ALL.get(name), Items.REDSTONE, ALL.get("long_" + name));
+                    var potion =
+                            net.minecraft.core.registries.BuiltInRegistries.POTION.wrapAsHolder(
+                                    ALL.get(name).get());
+                    var longer =
+                            net.minecraft.core.registries.BuiltInRegistries.POTION.wrapAsHolder(
+                                    ALL.get("long_" + name).get());
+                    event.getBuilder().addMix(Potions.AWKWARD, reagent, potion);
+                    event.getBuilder().addMix(potion, Items.REDSTONE, longer);
                 });
     }
 

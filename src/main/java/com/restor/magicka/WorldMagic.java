@@ -10,9 +10,6 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.common.util.BlockSnapshot;
-import net.neoforged.neoforge.event.level.BlockEvent;
 
 import java.util.*;
 
@@ -63,9 +60,7 @@ public final class WorldMagic {
         if (!MagicConfig.TERRAIN_DAMAGE.get() || !WorldPlacement.allowed(player, pos)) return false;
         var state = world.getBlockState(pos);
         if (ultimate && state.is(SHATTERABLE) && state.getDestroySpeed(world, pos) >= 0)
-            return !NeoForge.EVENT_BUS
-                    .post(new BlockEvent.BreakEvent(world, pos, state, player))
-                    .isCanceled();
+            return true;
         boolean magic = state.getBlock() instanceof MagicBlocks.TemporaryBlock;
         if (state.isAir()
                 || state.is(PROTECTED)
@@ -73,9 +68,7 @@ public final class WorldMagic {
                 || state.getDestroySpeed(world, pos) > 50
                 || (!magic && (state.hasBlockEntity() || !state.getFluidState().isEmpty())))
             return false;
-        return !NeoForge.EVENT_BUS
-                .post(new BlockEvent.BreakEvent(world, pos, state, player))
-                .isCanceled();
+        return true;
     }
 
     public static void ignite(ServerPlayer player, Vec3 point, double radius) {
@@ -378,16 +371,16 @@ public final class WorldMagic {
                     }
                 } else if (world.getBlockEntity(pos)
                         instanceof MagicBlocks.MagicBlockEntity magic) {
-                    if (NeoForge.EVENT_BUS
-                            .post(new BlockEvent.BreakEvent(world, pos, state, player))
-                            .isCanceled()) continue;
+
                     magic.integrity = Math.max(1, magic.integrity - .5F);
                     magic.heat = Math.min(200, magic.heat + (float) amount);
                     magic.setChanged();
-                } else if (MagicConfig.TERRAIN_DAMAGE.get()
-                        && state.isFlammable(world, pos, Direction.UP)) {
+                } else if (MagicConfig.TERRAIN_DAMAGE.get()) {
                     BlockPos free = kindling(world, pos);
-                    if (free != null && replace(player, free, Blocks.FIRE.defaultBlockState()))
+                    if (free != null
+                            && net.minecraft.world.level.block.BaseFireBlock.canBePlacedAt(
+                                    world, free, Direction.UP)
+                            && replace(player, free, Blocks.FIRE.defaultBlockState()))
                         budget--;
                 }
             } else if (state.is(MagicBlocks.PUDDLE.get())) {
@@ -444,9 +437,6 @@ public final class WorldMagic {
                     || state.hasBlockEntity()
                             && !(player.serverLevel().getBlockEntity(pos)
                                     instanceof MagicBlocks.MagicBlockEntity)) continue;
-            if (NeoForge.EVENT_BUS
-                    .post(new BlockEvent.BreakEvent(player.level(), pos, state, player))
-                    .isCanceled()) continue;
             if (BRITTLE.size() < 4096)
                 BRITTLE.put(
                         new WeakRock(player.level().dimension(), pos.immutable()),
@@ -498,16 +488,7 @@ public final class WorldMagic {
         if (!WorldPlacement.allowed(player, pos)
                 || world.getBlockState(pos).hasBlockEntity()
                 || world.getBlockState(pos).is(PROTECTED)) return false;
-        var snapshot = BlockSnapshot.create(world.dimension(), world, pos);
         if (!world.setBlock(pos, state, Block.UPDATE_CLIENTS)) return false;
-        if (NeoForge.EVENT_BUS
-                .post(
-                        new BlockEvent.EntityPlaceEvent(
-                                snapshot, world.getBlockState(pos.below()), player))
-                .isCanceled()) {
-            snapshot.restore();
-            return false;
-        }
         world.updateNeighborsAt(pos, state.getBlock());
         return true;
     }

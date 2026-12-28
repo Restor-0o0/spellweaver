@@ -7,9 +7,15 @@
     " G "
   ],
   "key": {
-    "S": "minecraft:string",
-    "G": "minecraft:diamond",
-    "T": "minecraft:amethyst_block"
+    "S": {
+      "item": "minecraft:string"
+    },
+    "G": {
+      "item": "minecraft:diamond"
+    },
+    "T": {
+      "item": "minecraft:amethyst_block"
+    }
   },
   "result": {
     "id": "magicka:mirror_prism",

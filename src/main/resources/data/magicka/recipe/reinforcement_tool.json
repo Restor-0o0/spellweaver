@@ -7,9 +7,15 @@
     " S "
   ],
   "key": {
-    "S": "minecraft:stick",
-    "G": "minecraft:iron_ingot",
-    "T": "minecraft:iron_pickaxe"
+    "S": {
+      "item": "minecraft:stick"
+    },
+    "G": {
+      "item": "minecraft:iron_ingot"
+    },
+    "T": {
+      "item": "minecraft:iron_pickaxe"
+    }
   },
   "result": {
     "id": "magicka:reinforcement_tool",

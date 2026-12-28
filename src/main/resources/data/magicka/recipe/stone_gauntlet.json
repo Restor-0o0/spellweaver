@@ -7,9 +7,15 @@
     " S "
   ],
   "key": {
-    "S": "minecraft:stick",
-    "G": "minecraft:iron_ingot",
-    "T": "minecraft:iron_ingot"
+    "S": {
+      "item": "minecraft:stick"
+    },
+    "G": {
+      "item": "minecraft:iron_ingot"
+    },
+    "T": {
+      "item": "minecraft:iron_ingot"
+    }
   },
   "result": {
     "id": "magicka:stone_gauntlet",

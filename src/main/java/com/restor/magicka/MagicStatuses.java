@@ -3,9 +3,9 @@ package com.restor.magicka;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.effect.*;
 import net.minecraft.world.entity.LivingEntity;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.neoforge.event.tick.EntityTickEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.restor.magicka.compat.event.SubscribeEvent;
+import com.restor.magicka.compat.event.EntityTickEvent;
+import com.restor.magicka.compat.network.PacketDistributor;
 
 import java.util.Locale;
 
@@ -40,7 +40,7 @@ public final class MagicStatuses {
     }
 
     private static CompoundTag data(LivingEntity entity) {
-        CompoundTag root = entity.getPersistentData();
+        CompoundTag root = com.restor.magicka.compat.PersistentData.of(entity);
         if (!root.contains("magicka:statuses")) root.put("magicka:statuses", new CompoundTag());
         return root.getCompound("magicka:statuses");
     }
@@ -81,7 +81,7 @@ public final class MagicStatuses {
         data(entity).remove(status.name() + "_strength");
         var icon = MagicPotions.STATUS.get(status);
         if (icon != null && entity instanceof net.minecraft.world.entity.player.Player)
-            entity.removeEffect(icon);
+            entity.removeEffect(net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.wrapAsHolder(icon.get()));
         if (status == Status.BURNING) entity.clearFire();
         if (status == Status.FROZEN) entity.setTicksFrozen(0);
         if (status == Status.CHILLED || status == Status.FROZEN || status == Status.ROOTED)
@@ -127,11 +127,12 @@ public final class MagicStatuses {
         for (var icon : MagicPotions.STATUS.entrySet()) {
             long left = tag.getLong(icon.getKey().name()) - now;
             if (left <= 0) continue;
-            var current = entity.getEffect(icon.getValue());
+            var current = entity.getEffect(net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.wrapAsHolder(icon.getValue().get()));
             if (current == null || Math.abs(current.getDuration() - left) > 20)
                 entity.addEffect(
                         new MobEffectInstance(
-                                icon.getValue(),
+                                net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT
+                                        .wrapAsHolder(icon.getValue().get()),
                                 (int) left,
                                 Math.max(0, tag.getInt(icon.getKey().name() + "_strength") - 1),
                                 false,
@@ -150,7 +151,7 @@ public final class MagicStatuses {
                         || com.restor.magicka.enemy.MagicEnemies.flooded(
                                 entity.level(), entity.position())))
             apply(entity, Status.WET, SOAK_TICKS, 1);
-        if (!entity.getPersistentData().contains("magicka:statuses")) return;
+        if (!com.restor.magicka.compat.PersistentData.of(entity).contains("magicka:statuses")) return;
         if (entity.isInLava() && data(entity).contains(Status.WET.name()))
             remove(entity, Status.WET);
         var tag = data(entity);

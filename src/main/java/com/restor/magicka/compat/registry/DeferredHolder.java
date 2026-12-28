@@ -1,0 +1,107 @@
+package com.restor.magicka.compat.registry;
+
+import com.mojang.datafixers.util.Either;
+
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderOwner;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
+
+import java.util.Optional;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
+import java.util.stream.Stream;
+
+public class DeferredHolder<R, T extends R> implements Supplier<T>, Holder<T> {
+    private final ResourceKey<R> key;
+    private final ResourceLocation id;
+    private final Supplier<? extends T> supplier;
+    private T value;
+
+    public DeferredHolder(ResourceKey<R> key, ResourceLocation id, Supplier<? extends T> supplier) {
+        this.key = key;
+        this.id = id;
+        this.supplier = supplier;
+    }
+
+    @Override
+    public T get() {
+        if (value == null) value = supplier.get();
+        return value;
+    }
+
+    public ResourceLocation getId() {
+        return id;
+    }
+
+    public ResourceKey<R> getKey() {
+        return key;
+    }
+
+    @Override
+    public T value() {
+        return get();
+    }
+
+    @Override
+    public boolean isBound() {
+        return true;
+    }
+
+    @Override
+    public boolean is(ResourceLocation location) {
+        return id.equals(location);
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public boolean is(ResourceKey<T> resourceKey) {
+        return key.location().equals(resourceKey.location());
+    }
+
+    @Override
+    public boolean is(Predicate<ResourceKey<T>> predicate) {
+        return predicate.test(key());
+    }
+
+    @SuppressWarnings("unchecked")
+    private ResourceKey<T> key() {
+        return (ResourceKey<T>) key;
+    }
+
+    @Override
+    public boolean is(TagKey<T> tag) {
+        return false;
+    }
+
+    @Override
+    public boolean is(Holder<T> holder) {
+        return holder.value() == get();
+    }
+
+    @Override
+    public Stream<TagKey<T>> tags() {
+        return Stream.empty();
+    }
+
+    @Override
+    public Either<ResourceKey<T>, T> unwrap() {
+        return Either.right(get());
+    }
+
+    @Override
+    public Optional<ResourceKey<T>> unwrapKey() {
+        return Optional.of(key());
+    }
+
+    @Override
+    public Holder.Kind kind() {
+        return Holder.Kind.REFERENCE;
+    }
+
+    @Override
+    public boolean canSerializeIn(HolderOwner<T> owner) {
+        return true;
+    }
+}

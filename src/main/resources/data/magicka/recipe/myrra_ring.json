@@ -7,8 +7,12 @@
     " G "
   ],
   "key": {
-    "G": "minecraft:diamond",
-    "T": "minecraft:heart_of_the_sea"
+    "G": {
+      "item": "minecraft:diamond"
+    },
+    "T": {
+      "item": "minecraft:heart_of_the_sea"
+    }
   },
   "result": {
     "id": "magicka:myrra_ring",

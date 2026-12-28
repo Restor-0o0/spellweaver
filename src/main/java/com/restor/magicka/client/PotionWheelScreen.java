@@ -8,7 +8,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.restor.magicka.compat.network.PacketDistributor;
 
 /** Radial potion selection screen. */
 public final class PotionWheelScreen extends Screen {

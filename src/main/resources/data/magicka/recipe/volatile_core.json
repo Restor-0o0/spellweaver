@@ -7,9 +7,15 @@
     " G "
   ],
   "key": {
-    "S": "minecraft:string",
-    "G": "minecraft:amethyst_shard",
-    "T": "minecraft:gunpowder"
+    "S": {
+      "item": "minecraft:string"
+    },
+    "G": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "T": {
+      "item": "minecraft:gunpowder"
+    }
   },
   "result": {
     "id": "magicka:volatile_core",

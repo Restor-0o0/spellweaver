@@ -3,12 +3,12 @@ package com.restor.magicka;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.neoforge.common.util.FakePlayer;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.restor.magicka.compat.event.SubscribeEvent;
+import net.fabricmc.fabric.api.entity.FakePlayer;
+import com.restor.magicka.compat.event.PlayerEvent;
+import com.restor.magicka.compat.event.ServerStoppedEvent;
+import com.restor.magicka.compat.event.PlayerTickEvent;
+import com.restor.magicka.compat.network.PacketDistributor;
 
 import java.util.*;
 
@@ -124,11 +124,11 @@ public final class SpellBalance {
 
     private static State state(ServerPlayer p) {
         return STATES.computeIfAbsent(
-                p.getUUID(), id -> State.load(p.getPersistentData().getCompound(TAG), now(p)));
+                p.getUUID(), id -> State.load(com.restor.magicka.compat.PersistentData.of(p).getCompound(TAG), now(p)));
     }
 
     private static void save(ServerPlayer p, State s) {
-        p.getPersistentData().put(TAG, s.save());
+        com.restor.magicka.compat.PersistentData.of(p).put(TAG, s.save());
     }
 
     static BalanceRules.Plan plan(ServerPlayer p, SpellDefinition recipe) {
@@ -403,7 +403,7 @@ public final class SpellBalance {
             var s =
                     STATES.getOrDefault(
                             old.getUUID(),
-                            State.load(old.getPersistentData().getCompound(TAG), now(p)));
+                            State.load(com.restor.magicka.compat.PersistentData.of(old).getCompound(TAG), now(p)));
             if (e.isWasDeath() && BalanceConfig.DEATH_REFILL.get())
                 s.mana = BalanceConfig.MANA_MAX.get();
             STATES.put(p.getUUID(), s);

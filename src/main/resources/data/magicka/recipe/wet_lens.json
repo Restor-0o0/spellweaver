@@ -7,9 +7,15 @@
     " G "
   ],
   "key": {
-    "S": "minecraft:string",
-    "G": "minecraft:iron_ingot",
-    "T": "minecraft:prismarine_shard"
+    "S": {
+      "item": "minecraft:string"
+    },
+    "G": {
+      "item": "minecraft:iron_ingot"
+    },
+    "T": {
+      "item": "minecraft:prismarine_shard"
+    }
   },
   "result": {
     "id": "magicka:wet_lens",

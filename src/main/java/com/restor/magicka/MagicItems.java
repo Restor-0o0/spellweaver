@@ -16,10 +16,9 @@ import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredItem;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import com.restor.magicka.compat.registry.DeferredHolder;
+import com.restor.magicka.compat.registry.DeferredItem;
+import com.restor.magicka.compat.registry.DeferredRegister;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -717,7 +716,7 @@ public final class MagicItems {
             TABS.register(
                     "magicka",
                     () ->
-                            CreativeModeTab.builder()
+                            CreativeModeTab.builder(CreativeModeTab.Row.TOP, 0)
                                     .title(Component.translatable("itemGroup.magicka"))
                                     .icon(() -> new ItemStack(SPELLBOOK.get()))
                                     .displayItems(
@@ -746,7 +745,7 @@ public final class MagicItems {
                                                                                                         .item
                                                                                                         .Items
                                                                                                         .POTION,
-                                                                                                potion)));
+                                                                                                net.minecraft.core.registries.BuiltInRegistries.POTION.wrapAsHolder(potion.get()))));
                                                 RecipeRegistry.baseRecipes().stream()
                                                         .filter(SpellScrolls::locked)
                                                         .sorted(
@@ -764,10 +763,16 @@ public final class MagicItems {
                                             })
                                     .build());
 
-    public static void creative(BuildCreativeModeTabContentsEvent event) {
-        if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) event.accept(SPELLBOOK);
-        if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS)
-            com.restor.magicka.enemy.MagicEnemies.EGGS.forEach(event::accept);
+    public static void creative() {
+        net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents.modifyEntriesEvent(
+                        CreativeModeTabs.TOOLS_AND_UTILITIES)
+                .register(entries -> entries.accept(SPELLBOOK.get()));
+        net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents.modifyEntriesEvent(
+                        CreativeModeTabs.SPAWN_EGGS)
+                .register(
+                        entries ->
+                                com.restor.magicka.enemy.MagicEnemies.EGGS.forEach(
+                                        egg -> entries.accept(egg.get())));
     }
 
     public static List<DeferredItem<GearItem>> gear() {

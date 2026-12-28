@@ -16,12 +16,12 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
-import net.neoforged.neoforge.event.entity.living.*;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import com.restor.magicka.compat.event.SubscribeEvent;
+import com.restor.magicka.compat.event.EntityJoinLevelEvent;
+import com.restor.magicka.compat.event.*;
+import com.restor.magicka.compat.event.PlayerEvent;
+import com.restor.magicka.compat.event.ServerStoppedEvent;
+import com.restor.magicka.compat.event.ServerTickEvent;
 
 import java.util.*;
 
@@ -276,9 +276,8 @@ public final class UndeadMinions {
             event.setCanceled(true);
     }
 
-    @SubscribeEvent
-    public void drops(LivingDropsEvent event) {
-        if (event.getEntity().getTags().contains(TAG)) event.setCanceled(true);
+    public static boolean blocksDrops(LivingEntity entity) {
+        return entity.getTags().contains(TAG);
     }
 
     @SubscribeEvent

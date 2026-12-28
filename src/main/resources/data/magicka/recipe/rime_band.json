@@ -7,8 +7,12 @@
     " G "
   ],
   "key": {
-    "G": "minecraft:iron_ingot",
-    "T": "minecraft:snowball"
+    "G": {
+      "item": "minecraft:iron_ingot"
+    },
+    "T": {
+      "item": "minecraft:snowball"
+    }
   },
   "result": {
     "id": "magicka:rime_band",

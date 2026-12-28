@@ -7,9 +7,15 @@
     " G "
   ],
   "key": {
-    "S": "minecraft:string",
-    "G": "minecraft:iron_ingot",
-    "T": "minecraft:sweet_berries"
+    "S": {
+      "item": "minecraft:string"
+    },
+    "G": {
+      "item": "minecraft:iron_ingot"
+    },
+    "T": {
+      "item": "minecraft:sweet_berries"
+    }
   },
   "result": {
     "id": "magicka:verdant_bloom",

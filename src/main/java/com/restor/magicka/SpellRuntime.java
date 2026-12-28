@@ -15,9 +15,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.*;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
-import net.neoforged.neoforge.event.tick.LevelTickEvent;
+import com.restor.magicka.compat.event.SubscribeEvent;
+import com.restor.magicka.compat.event.ServerStoppedEvent;
+import com.restor.magicka.compat.event.LevelTickEvent;
 
 import java.util.*;
 
@@ -1917,7 +1917,7 @@ public final class SpellRuntime {
 
     @SubscribeEvent
     public void logout(
-            net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
+            com.restor.magicka.compat.event.PlayerEvent.PlayerLoggedOutEvent event) {
         var id = event.getEntity().getUUID();
         OWNERS.remove(id);
         for (var list : List.of(ACTIVE, PENDING))

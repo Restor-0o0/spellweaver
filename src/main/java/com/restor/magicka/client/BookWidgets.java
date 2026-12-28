@@ -15,7 +15,7 @@ final class BookWidgets {
         if (index >= 0) copy[index] = MagicStats.Stat.values()[index].clamp(value);
         MagicNetwork.clientStats = copy;
         if (net.minecraft.client.Minecraft.getInstance().getConnection() != null)
-            net.neoforged.neoforge.network.PacketDistributor.sendToServer(
+            com.restor.magicka.compat.network.PacketDistributor.sendToServer(
                     new MagicNetwork.SetStat(index, value));
     }
 

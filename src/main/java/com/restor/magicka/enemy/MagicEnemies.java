@@ -19,16 +19,15 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.neoforge.common.DeferredSpawnEggItem;
-import net.neoforged.neoforge.event.RegisterCommandsEvent;
-import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
-import net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
-import net.neoforged.neoforge.event.tick.LevelTickEvent;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredItem;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import com.restor.magicka.compat.event.SubscribeEvent;
+import com.restor.magicka.compat.DeferredSpawnEggItem;
+import com.restor.magicka.compat.event.RegisterCommandsEvent;
+import com.restor.magicka.compat.event.EntityAttributeCreationEvent;
+import com.restor.magicka.compat.event.ServerStoppedEvent;
+import com.restor.magicka.compat.event.LevelTickEvent;
+import com.restor.magicka.compat.registry.DeferredHolder;
+import com.restor.magicka.compat.registry.DeferredItem;
+import com.restor.magicka.compat.registry.DeferredRegister;
 
 import java.util.*;
 import java.util.function.Supplier;
@@ -246,21 +245,19 @@ public final class MagicEnemies {
         ATTRIBUTES.forEach((type, builder) -> event.put(type.get(), builder.get().build()));
     }
 
-    public static void placements(RegisterSpawnPlacementsEvent event) {
-        for (var type : ATTRIBUTES.keySet()) register(event, type.get());
+    public static void placements() {
+        for (var type : ATTRIBUTES.keySet()) register(type.get());
     }
 
-    private static <T extends Monster> void register(
-            RegisterSpawnPlacementsEvent event, EntityType<T> type) {
-        event.register(
+    private static <T extends Monster> void register(EntityType<T> type) {
+        SpawnPlacements.register(
                 type,
                 SpawnPlacementTypes.ON_GROUND,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 (t, level, reason, pos, random) ->
                         (reason != MobSpawnType.NATURAL && reason != MobSpawnType.CHUNK_GENERATION
                                         || pos.getY() < 48 && MagicConfig.SPECIAL_SPAWNS.get())
-                                && Monster.checkMonsterSpawnRules(t, level, reason, pos, random),
-                RegisterSpawnPlacementsEvent.Operation.REPLACE);
+                                && Monster.checkMonsterSpawnRules(t, level, reason, pos, random));
     }
 
     public static boolean bySpell;

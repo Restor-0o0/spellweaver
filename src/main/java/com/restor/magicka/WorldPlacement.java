@@ -8,9 +8,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.common.util.BlockSnapshot;
-import net.neoforged.neoforge.event.level.BlockEvent;
 
 /** Placement rules and construction limits for magic blocks. */
 public final class WorldPlacement {
@@ -62,14 +59,7 @@ public final class WorldPlacement {
             }
         }
         // Snapshot contains the replaced state, as it does for vanilla placement events.
-        BlockSnapshot snapshot = BlockSnapshot.create(world.dimension(), world, pos);
         if (!world.setBlock(pos, state, Block.UPDATE_CLIENTS)) return false;
-        var event =
-                new BlockEvent.EntityPlaceEvent(snapshot, world.getBlockState(pos.below()), player);
-        if (NeoForge.EVENT_BUS.post(event).isCanceled()) {
-            snapshot.restore();
-            return false;
-        }
         if (solid)
             for (LivingEntity entity : occupants) {
                 entity.teleportTo(entity.getX(), pos.getY() + 1.01, entity.getZ());
@@ -124,9 +114,6 @@ public final class WorldPlacement {
         var world = player.serverLevel();
         if (!(world.getBlockState(pos).getBlock() instanceof MagicBlocks.TemporaryBlock))
             return false;
-        if (NeoForge.EVENT_BUS
-                .post(new BlockEvent.BreakEvent(world, pos, world.getBlockState(pos), player))
-                .isCanceled()) return false;
         return world.removeBlock(pos, false);
     }
 }
