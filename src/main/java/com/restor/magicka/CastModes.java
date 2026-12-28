@@ -79,8 +79,8 @@ public final class CastModes {
         while (sting.life() > 0) sting = sting.without(Element.LIFE);
         SpellDefinition bite = sting.size() > 0 ? elemental(p, sting) : null;
         int life = f.life();
-        level.playSound(null, p.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1f, 1.6f);
-        level.playSound(null, p.blockPosition(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1f, .8f);
+        level.playSound(null, p.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, .5f, 1.6f);
+        level.playSound(null, p.blockPosition(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, .4f, .8f);
         SpellRuntime.sustain(p, age -> {
             if (!dome.live || age >= dome.ticks || !p.isAlive() || p.level() != level) { DOMES.remove(p.getUUID(), dome); return true; }
             if (age % 3 == 0) shell(level, f, dome);
@@ -115,7 +115,7 @@ public final class CastModes {
         shot.setOwner(p);
         shot.hurtMarked = true;
         EpicMagic.fx(level, ParticleTypes.ENCHANTED_HIT, shot.getX(), shot.getY(), shot.getZ(), 8, .1, .1, .1, .2);
-        level.playSound(null, shot.blockPosition(), SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, .8f, 1.4f);
+        level.playSound(null, shot.blockPosition(), SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, .4f, 1.4f);
     }
     public static Dome dome(Player p) { return DOMES.get(p.getUUID()); }
 
@@ -143,7 +143,7 @@ public final class CastModes {
             if (t >= 0 && t < best) { best = t; hit = from.add(dir.scale(t)); }
         }
         if (hit != null) {
-            level.playSound(null, hit.x, hit.y, hit.z, SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 1f, 1.35f);
+            level.playSound(null, hit.x, hit.y, hit.z, SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, .5f, 1.35f);
             EpicMagic.fx(level, ParticleTypes.ENCHANTED_HIT, hit.x, hit.y, hit.z, 12, .15, .15, .15, .2);
             EpicMagic.fx(level, ParticleTypes.END_ROD, hit.x, hit.y, hit.z, 6, .1, .1, .1, .05);
         }
@@ -168,7 +168,7 @@ public final class CastModes {
         IMBUES.put(p.getUUID(), new Imbue(s, hits, p.serverLevel().getGameTime() + IMBUE_TICKS));
         p.swing(InteractionHand.MAIN_HAND, true);
         SpellVfx.hand(p, recipe.formula(), 20);
-        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 1f, 1.3f);
+        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, .4f, 1.3f);
         p.displayClientMessage(Component.translatable("hud.magicka.imbued", hits), true);
     }
     public static Imbue imbued(Player p) { return IMBUES.get(p.getUUID()); }
@@ -189,7 +189,7 @@ public final class CastModes {
     }
     public static void ward(ServerPlayer p, SpellFormula f, int ticks) {
         WARDS.put(p.getUUID(), new Ward(f, p.serverLevel().getGameTime() + ticks, p));
-        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.ARMOR_EQUIP_DIAMOND, SoundSource.PLAYERS, 1f, 1.5f);
+        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.ARMOR_EQUIP_DIAMOND, SoundSource.PLAYERS, .4f, 1.5f);
         Component list = Component.empty();
         boolean first = true;
         for (Element e : Element.values()) if (e != Element.SHIELD && f.count(e) > 0) { if (!first) list.getSiblings().add(Component.literal(", ")); list.getSiblings().add(Component.translatable(e.key())); first = false; }
