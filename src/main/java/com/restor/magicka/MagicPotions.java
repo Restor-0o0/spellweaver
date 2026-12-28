@@ -8,11 +8,11 @@ import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.alchemy.Potion;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import com.restor.magicka.compat.event.SubscribeEvent;
+import com.restor.magicka.compat.event.MobEffectEvent;
+import com.restor.magicka.compat.event.PlayerTickEvent;
+import com.restor.magicka.compat.registry.DeferredHolder;
+import com.restor.magicka.compat.registry.DeferredRegister;
 import java.util.*;
 
 public final class MagicPotions {

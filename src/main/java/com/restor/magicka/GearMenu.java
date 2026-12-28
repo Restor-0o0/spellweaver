@@ -9,14 +9,14 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import com.restor.magicka.compat.registry.DeferredHolder;
+import com.restor.magicka.compat.registry.DeferredRegister;
 
 public final class GearMenu extends AbstractContainerMenu {
     public static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, Magicka.ID);
     public static final DeferredHolder<MenuType<?>, MenuType<GearMenu>> TYPE = MENUS.register("loadout",
-            () -> IMenuTypeExtension.create((id, inventory, buffer) -> new GearMenu(id, inventory, new SimpleContainer(MagicGear.MENU_SIZE))));
+            () -> new MenuType<>((id, inventory) -> new GearMenu(id, inventory, new SimpleContainer(MagicGear.MENU_SIZE)),
+                    net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
 
     public static final int[][] POSITIONS = {{26, 30}, {62, 30}, {26, 62}, {62, 62}, {26, 94}, {62, 94}, {98, 94}, {98, 30}};
     public static final int BELT_X = 26, BELT_Y = 128, INVENTORY_Y = 163;

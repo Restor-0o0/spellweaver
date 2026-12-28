@@ -19,17 +19,17 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
-import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
-import net.neoforged.neoforge.event.entity.living.LivingExperienceDropEvent;
-import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
-import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.restor.magicka.compat.event.SubscribeEvent;
+import com.restor.magicka.compat.event.EntityJoinLevelEvent;
+import com.restor.magicka.compat.event.LivingDropsEvent;
+import com.restor.magicka.compat.event.LivingExperienceDropEvent;
+import com.restor.magicka.compat.event.LivingIncomingDamageEvent;
+import com.restor.magicka.compat.event.AttackEntityEvent;
+import com.restor.magicka.compat.event.PlayerEvent;
+import com.restor.magicka.compat.event.PlayerInteractEvent;
+import com.restor.magicka.compat.event.ServerStoppedEvent;
+import com.restor.magicka.compat.event.ServerTickEvent;
+import com.restor.magicka.compat.network.PacketDistributor;
 
 import java.util.*;
 
@@ -50,7 +50,7 @@ public final class PolymorphManager {
         EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getOptional(Identifier.tryParse(id)).orElse(EntityTypes.SHEEP);
         if (target instanceof Player) return target instanceof ServerPlayer victim && living(type, level) && applyPlayer(victim, type, ticks);
         if (ACTIVE.containsKey(target.getUUID())) {
-            target.getPersistentData().putLong(UNTIL, level.getGameTime() + ticks);
+            com.restor.magicka.compat.PersistentData.of(target).putLong(UNTIL, level.getGameTime() + ticks);
             return true;
         }
         // 200 hearts of health is the cheapest way to leave modded bosses alone.
@@ -67,8 +67,8 @@ public final class PolymorphManager {
         shape.setPersistenceRequired();
         shape.setCanPickUpLoot(false);
         shape.addTag(TAG);
-        shape.getPersistentData().put(DATA, original);
-        shape.getPersistentData().putLong(UNTIL, level.getGameTime() + ticks);
+        com.restor.magicka.compat.PersistentData.of(shape).put(DATA, original);
+        com.restor.magicka.compat.PersistentData.of(shape).putLong(UNTIL, level.getGameTime() + ticks);
         if (!level.addFreshEntity(shape)) { shape.discard(); return false; }
         ACTIVE.put(shape.getUUID(), shape);
         mob.discard();
@@ -85,8 +85,8 @@ public final class PolymorphManager {
     private static boolean applyPlayer(ServerPlayer victim, EntityType<?> type, int ticks) {
         if (victim.isSpectator() || !victim.isAlive()) return false;
         String id = BuiltInRegistries.ENTITY_TYPE.getKey(type).toString();
-        victim.getPersistentData().putString(SHAPE, id);
-        victim.getPersistentData().putLong(UNTIL, victim.level().getGameTime() + ticks);
+        com.restor.magicka.compat.PersistentData.of(victim).putString(SHAPE, id);
+        com.restor.magicka.compat.PersistentData.of(victim).putLong(UNTIL, victim.level().getGameTime() + ticks);
         if (!id.equals(PLAYERS.put(victim.getUUID(), id))) {
             sync(victim, id);
             puff(victim.level(), victim.position());
@@ -96,8 +96,8 @@ public final class PolymorphManager {
 
     private static void revertPlayer(ServerPlayer victim) {
         PLAYERS.remove(victim.getUUID());
-        victim.getPersistentData().remove(SHAPE);
-        victim.getPersistentData().remove(UNTIL);
+        com.restor.magicka.compat.PersistentData.of(victim).remove(SHAPE);
+        com.restor.magicka.compat.PersistentData.of(victim).remove(UNTIL);
         sync(victim, "");
         if (victim.level() instanceof ServerLevel level) puff(level, victim.position());
     }
@@ -108,9 +108,9 @@ public final class PolymorphManager {
 
     private static void resync(Player player) {
         if (!(player instanceof ServerPlayer victim)) return;
-        String id = victim.getPersistentData().getStringOr(SHAPE, "");
+        String id = com.restor.magicka.compat.PersistentData.of(victim).getStringOr(SHAPE, "");
         if (id.isEmpty()) { PLAYERS.remove(victim.getUUID()); return; }
-        if (victim.level().getGameTime() >= victim.getPersistentData().getLongOr(UNTIL, 0L)) { revertPlayer(victim); return; }
+        if (victim.level().getGameTime() >= com.restor.magicka.compat.PersistentData.of(victim).getLongOr(UNTIL, 0L)) { revertPlayer(victim); return; }
         PLAYERS.put(victim.getUUID(), id);
         sync(victim, id);
     }
@@ -128,8 +128,8 @@ public final class PolymorphManager {
     private static LivingEntity revert(LivingEntity shape) {
         ACTIVE.remove(shape.getUUID());
         if (!(shape.level() instanceof ServerLevel level)) return null;
-        CompoundTag original = shape.getPersistentData().getCompoundOrEmpty(DATA);
-        shape.getPersistentData().remove(DATA);
+        CompoundTag original = com.restor.magicka.compat.PersistentData.of(shape).getCompoundOrEmpty(DATA);
+        com.restor.magicka.compat.PersistentData.of(shape).remove(DATA);
         Entity restored = original.isEmpty() ? null : EntityType.loadEntityRecursive(original, level, new net.minecraft.world.entity.EntitySpawnRequest(EntitySpawnReason.LOAD, false), entity -> entity);
         if (restored != null) {
             restored.snapTo(shape.getX(), shape.getY(), shape.getZ(), shape.getYRot(), shape.getXRot());
@@ -153,12 +153,13 @@ public final class PolymorphManager {
         if (ACTIVE.containsKey(entity.getUUID())) return true;
         if (!PLAYERS.containsKey(entity.getUUID())) return false;
         if (!(entity instanceof ServerPlayer victim)) return true;
-        if (victim.level().getGameTime() < victim.getPersistentData().getLongOr(UNTIL, 0L)) return true;
+        if (victim.level().getGameTime() < com.restor.magicka.compat.PersistentData.of(victim).getLongOr(UNTIL, 0L)) return true;
         revertPlayer(victim);
         return false;
     }
 
     private static boolean swapped(Entity entity) { return entity != null && ACTIVE.containsKey(entity.getUUID()); }
+    public static boolean blocksDrops(Entity entity) { return swapped(entity); }
 
     @SubscribeEvent public void damaged(LivingIncomingDamageEvent event) {
         if (event.getEntity() instanceof ServerPlayer victim && PLAYERS.containsKey(victim.getUUID())) { revertPlayer(victim); return; }
@@ -192,7 +193,7 @@ public final class PolymorphManager {
     @SubscribeEvent public void join(EntityJoinLevelEvent event) {
         if (event.getLevel().isClientSide() || !(event.getEntity() instanceof LivingEntity shape)) return;
         if (!shape.entityTags().contains(TAG)) return;
-        if (shape.getPersistentData().contains(DATA)) ACTIVE.putIfAbsent(shape.getUUID(), shape);
+        if (com.restor.magicka.compat.PersistentData.of(shape).contains(DATA)) ACTIVE.putIfAbsent(shape.getUUID(), shape);
         else shape.removeTag(TAG);
     }
 
@@ -201,13 +202,13 @@ public final class PolymorphManager {
         for (UUID id : List.copyOf(PLAYERS.keySet())) {
             ServerPlayer victim = event.getServer().getPlayerList().getPlayer(id);
             if (victim == null) { PLAYERS.remove(id); continue; }
-            if (!victim.isAlive() || victim.level().getGameTime() >= victim.getPersistentData().getLongOr(UNTIL, 0L)) { revertPlayer(victim); continue; }
+            if (!victim.isAlive() || victim.level().getGameTime() >= com.restor.magicka.compat.PersistentData.of(victim).getLongOr(UNTIL, 0L)) { revertPlayer(victim); continue; }
             SoundEvent voice = voice(PLAYERS.get(id));
             if (voice != null && victim.getRandom().nextInt(8) == 0)
                 victim.level().playSound(null, victim.getX(), victim.getY(), victim.getZ(), voice, SoundSource.NEUTRAL, 1f, 1f);
         }
         for (LivingEntity shape : List.copyOf(ACTIVE.values()))
-            if (shape.isRemoved() || !shape.isAlive() || shape.level().getGameTime() >= shape.getPersistentData().getLongOr(UNTIL, 0L))
+            if (shape.isRemoved() || !shape.isAlive() || shape.level().getGameTime() >= com.restor.magicka.compat.PersistentData.of(shape).getLongOr(UNTIL, 0L))
                 revert(shape);
     }
 

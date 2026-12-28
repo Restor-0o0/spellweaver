@@ -10,24 +10,21 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RenderHandEvent;
-import net.neoforged.neoforge.client.event.RenderPlayerEvent;
+import com.restor.magicka.compat.event.SubscribeEvent;
+import com.restor.magicka.compat.event.RenderHandEvent;
+import com.restor.magicka.compat.event.RenderPlayerEvent;
 
 import java.util.HashMap;
 import java.util.Map;
 
 /** Draws a polymorphed player as the animal the server named, without touching the player entity itself. */
-@EventBusSubscriber(modid = Magicka.ID, value = Dist.CLIENT)
 public final class PolymorphVisuals {
     private record Shape(String id, LivingEntity dummy) {}
     private static final Map<Integer, Shape> SHAPES = new HashMap<>();
 
     public static void clear() { SHAPES.clear(); }
 
-    @SubscribeEvent public static void render(RenderPlayerEvent.Pre<?> event) {
+    @SubscribeEvent public static void render(RenderPlayerEvent.Pre event) {
         var mc = Minecraft.getInstance();
         if (mc.level == null || !(mc.level.getEntity(event.getRenderState().id) instanceof Player player)) return;
         String id = MagicNetwork.clientShapes.get(player.getId());

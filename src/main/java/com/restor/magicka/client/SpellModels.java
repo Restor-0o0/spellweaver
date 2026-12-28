@@ -397,8 +397,8 @@ final class SpellModels {
     private static void piece(Minecraft mc,PoseStack pose,SubmitNodeCollector collector,BlockState state,double x,double y,double z,double sx,double sy,double sz,int light){
         pose.pushPose();pose.translate(x,y,z);pose.scale((float)sx,(float)sy,(float)sz);pose.translate(-.5,0,-.5);
         var renderState=new BlockModelRenderState();
-        mc.getBlockModelResolver().update(renderState,state,BlockDisplayContext.create());
-        renderState.submitMultiLayer(pose,collector,light,OverlayTexture.NO_OVERLAY,0);
+        mc.getEntityRenderDispatcher().blockModelResolver.update(renderState,state,BlockDisplayContext.create());
+        renderState.submit(pose,collector,light,OverlayTexture.NO_OVERLAY,0);
         pose.popPose();
     }
     private SpellModels(){}

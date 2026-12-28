@@ -79,8 +79,6 @@ public class GearItem extends Item {
         return named ? name.copy().withStyle(ChatFormatting.GOLD) : name;
     }
 
-    @Override public boolean canGrindstoneRepair(ItemStack stack) { return !GearBonus.of(stack).charms().isEmpty(); }
-
     @Override public void appendHoverText(ItemStack stack, TooltipContext context, net.minecraft.world.item.component.TooltipDisplay display, java.util.function.Consumer<Component> lines, TooltipFlag flag) {
         lines.accept(Component.translatable("gear.magicka.kind." + kind.name().toLowerCase(Locale.ROOT))
                 .append(" · ").append(Component.translatable("gear.magicka.grade." + grade.name().toLowerCase(Locale.ROOT)))

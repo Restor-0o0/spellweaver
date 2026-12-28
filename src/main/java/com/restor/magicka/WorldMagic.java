@@ -10,9 +10,9 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.common.util.BlockSnapshot;
-import net.neoforged.neoforge.event.level.BlockEvent;
+import com.restor.magicka.compat.NeoForge;
+import com.restor.magicka.compat.BlockSnapshot;
+import com.restor.magicka.compat.event.BlockEvent;
 import java.util.*;
 
 public final class WorldMagic {
@@ -37,10 +37,10 @@ public final class WorldMagic {
         if (!MagicConfig.TERRAIN_DAMAGE.get() || !WorldPlacement.allowed(player,pos)) return false;
         var state = world.getBlockState(pos);
         if (ultimate && state.is(SHATTERABLE) && state.getDestroySpeed(world,pos) >= 0)
-            return !NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.level.block.BreakBlockEvent(world,pos,state,player)).isCanceled();
+            return !NeoForge.EVENT_BUS.post(new com.restor.magicka.compat.event.BlockEvent.BreakEvent(world,pos,state,player)).isCanceled();
         boolean magic = state.getBlock() instanceof MagicBlocks.TemporaryBlock;
         if (state.isAir() || state.is(PROTECTED) || state.getDestroySpeed(world,pos) < 0 || state.getDestroySpeed(world,pos) > 50 || (!magic && (state.hasBlockEntity() || !state.getFluidState().isEmpty()))) return false;
-        return !NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.level.block.BreakBlockEvent(world,pos,state,player)).isCanceled();
+        return !NeoForge.EVENT_BUS.post(new com.restor.magicka.compat.event.BlockEvent.BreakEvent(world,pos,state,player)).isCanceled();
     }
     public static void magmaGround(ServerPlayer player,Vec3 point,double radius,int duration) {
         if(!MagicConfig.TERRAIN_DAMAGE.get()||!MagicConfig.CONSTRUCTION.get())return;
@@ -175,9 +175,9 @@ public final class WorldMagic {
                 else if (state.is(MagicBlocks.ICE.get()) || state.is(Blocks.ICE) || state.is(Blocks.PACKED_ICE) || state.is(Blocks.SNOW) || state.is(Blocks.SNOW_BLOCK)) {
                     if (breakBlock(player,pos)) { budget--; EpicMagic.fx(world,ParticleTypes.SPLASH,pos.getX()+.5,pos.getY()+.5,pos.getZ()+.5,8,.3,.3,.3,.02); }
                 } else if (world.getBlockEntity(pos) instanceof MagicBlocks.MagicBlockEntity magic) {
-                    if(NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.level.block.BreakBlockEvent(world,pos,state,player)).isCanceled())continue;
+                    if(NeoForge.EVENT_BUS.post(new com.restor.magicka.compat.event.BlockEvent.BreakEvent(world,pos,state,player)).isCanceled())continue;
                     magic.integrity = Math.max(1,magic.integrity-.5F); magic.heat = Math.min(200,magic.heat+(float)amount); magic.setChanged();
-                } else if (MagicConfig.TERRAIN_DAMAGE.get() && state.isFlammable(world,pos,Direction.UP)) {
+                } else if (MagicConfig.TERRAIN_DAMAGE.get() && state.ignitedByLava()) {
                     BlockPos free = kindling(world,pos);
                     if (free != null && replace(player,free,Blocks.FIRE.defaultBlockState())) budget--;
                 }
@@ -218,7 +218,7 @@ public final class WorldMagic {
             if(!WorldPlacement.allowed(player,pos))continue;
             var state=player.level().getBlockState(pos);
             if(state.is(PROTECTED) || state.isAir() || state.getDestroySpeed(player.level(),pos)<0 || state.hasBlockEntity() && !(player.level().getBlockEntity(pos) instanceof MagicBlocks.MagicBlockEntity))continue;
-            if(NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.level.block.BreakBlockEvent(player.level(),pos,state,player)).isCanceled())continue;
+            if(NeoForge.EVENT_BUS.post(new com.restor.magicka.compat.event.BlockEvent.BreakEvent(player.level(),pos,state,player)).isCanceled())continue;
             if(BRITTLE.size()<4096)BRITTLE.put(new WeakRock(player.level().dimension(),pos.immutable()),player.level().getGameTime()+160);
             if (player.level().getBlockEntity(pos) instanceof MagicBlocks.MagicBlockEntity data) { data.integrity = Math.max(.5F,data.integrity/2); data.setChanged(); }
         }

@@ -1,15 +1,15 @@
 package com.restor.magicka;
 
-import net.neoforged.neoforge.common.ModConfigSpec;
+import com.restor.magicka.compat.config.ModConfigSpec;
 import java.util.List;
 
 public final class BalanceConfig {
     private static final ModConfigSpec.Builder B=new ModConfigSpec.Builder();
-    public enum Mode implements net.neoforged.neoforge.common.TranslatableEnum {
+    public enum Mode implements com.restor.magicka.compat.TranslatableEnum {
         DEFAULT, ELEMENTS, MANA, STRAIN, CUSTOM, OFF;
         @Override public net.minecraft.network.chat.Component getTranslatedName(){return net.minecraft.network.chat.Component.translatable("balance.magicka.mode."+name().toLowerCase(java.util.Locale.ROOT));}
     }
-    public enum ZonePolicy implements net.neoforged.neoforge.common.TranslatableEnum {
+    public enum ZonePolicy implements com.restor.magicka.compat.TranslatableEnum {
         REPLACE_OLDEST, REJECT;
         @Override public net.minecraft.network.chat.Component getTranslatedName(){return net.minecraft.network.chat.Component.translatable("balance.magicka.zones."+name().toLowerCase(java.util.Locale.ROOT));}
     }

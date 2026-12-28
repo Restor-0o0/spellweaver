@@ -18,12 +18,12 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
-import net.neoforged.neoforge.event.entity.living.*;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import com.restor.magicka.compat.event.SubscribeEvent;
+import com.restor.magicka.compat.event.EntityJoinLevelEvent;
+import com.restor.magicka.compat.event.*;
+import com.restor.magicka.compat.event.PlayerEvent;
+import com.restor.magicka.compat.event.ServerStoppedEvent;
+import com.restor.magicka.compat.event.ServerTickEvent;
 import java.util.*;
 
 /** Temporary undead servants: bound to one caster, never saved, never dropping loot. */
@@ -157,6 +157,8 @@ public final class UndeadMinions {
         if (target instanceof Player player) return enemyOf(minion.owner, player) && minion.owner.canHarmPlayer(player) && !player.isCreative();
         return target instanceof Enemy || enemyOf(minion.owner, target);
     }
+
+    public static boolean blocksDrops(LivingEntity entity) { return entity.entityTags().contains(TAG); }
 
     @SubscribeEvent public void target(LivingChangeTargetEvent event) {
         Minion minion = MINIONS.get(event.getEntity().getUUID());

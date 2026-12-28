@@ -11,7 +11,7 @@ final class BookWidgets {
     private BookWidgets(){}
     static void sendStat(int index,int value){
         int[] copy=MagicNetwork.clientStats.clone();if(index>=0)copy[index]=MagicStats.Stat.values()[index].clamp(value);MagicNetwork.clientStats=copy;
-        if(net.minecraft.client.Minecraft.getInstance().getConnection()!=null)net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new MagicNetwork.SetStat(index,value));
+        if(net.minecraft.client.Minecraft.getInstance().getConnection()!=null)com.restor.magicka.compat.network.PacketDistributor.sendToServer(new MagicNetwork.SetStat(index,value));
     }
     static final class StatSlider extends net.minecraft.client.gui.components.AbstractSliderButton {
         private final MagicStats.Stat stat;private final EditBox box;

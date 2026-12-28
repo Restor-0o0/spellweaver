@@ -15,9 +15,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.*;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.neoforge.event.tick.LevelTickEvent;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import com.restor.magicka.compat.event.SubscribeEvent;
+import com.restor.magicka.compat.event.LevelTickEvent;
+import com.restor.magicka.compat.event.ServerStoppedEvent;
 import java.util.*;
 
 /** Server-owned, bounded runtime instances. Vanilla particles carry their visuals to every observer. */
@@ -604,7 +604,7 @@ public final class SpellRuntime {
             if(a.caster().level()!=level || !a.caster().isAlive() || a.caster().isRemoved() || step(a)){a.dispose();it.remove();LEVELS.remove(a);CASTS.remove(a);}}
         OWNERS.entrySet().removeIf(e->e.getValue().isRemoved());
     }
-    @SubscribeEvent public void logout(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event){
+    @SubscribeEvent public void logout(com.restor.magicka.compat.event.PlayerEvent.PlayerLoggedOutEvent event){
         var id=event.getEntity().getUUID();OWNERS.remove(id);
         for(var list:List.of(ACTIVE,PENDING))list.removeIf(a->{if(!a.caster().getUUID().equals(id))return false;a.dispose();LEVELS.remove(a);CASTS.remove(a);return true;});
     }

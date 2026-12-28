@@ -9,7 +9,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import com.restor.magicka.compat.network.PacketDistributor;
 
 /** Paints the caster's 5x5x5 stencil as five floor plans, the bottom layer on the left. */
 public final class ShapeEditorScreen extends Screen {
@@ -105,7 +105,7 @@ public final class ShapeEditorScreen extends Screen {
         return super.keyPressed(event);
     }
     @Override public void removed(){
-        if(dirty && Minecraft.getInstance().getConnection()!=null)ClientPacketDistributor.sendToServer(new MagicNetwork.SetShapeGrid(bits[0],bits[1]));
+        if(dirty && Minecraft.getInstance().getConnection()!=null)com.restor.magicka.compat.network.PacketDistributor.sendToServer(new MagicNetwork.SetShapeGrid(bits[0],bits[1]));
         super.removed();
     }
     @Override public boolean isPauseScreen(){return false;}
