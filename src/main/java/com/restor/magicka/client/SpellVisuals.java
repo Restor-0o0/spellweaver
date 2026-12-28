@@ -223,7 +223,7 @@ public final class SpellVisuals {
         }
     }
     public static void render(PoseStack pose,MultiBufferSource.BufferSource buffers,Vec3 camera,float partial){
-        var mc=Minecraft.getInstance();var consumer=buffers.getBuffer(RenderType.lightning());
+        var mc=Minecraft.getInstance();var consumer=buffers.getBuffer(BeamRenderType.beam());
         for(Cue cue:CUES){
             var p=cue.packet;var formula=Formula.unpack(p.formula()).key();var blend=ElementBlend.of(formula);
             if(formula.cold()==2 && formula.earth()==1 && p.kind()==SpellVfx.IMPACT)continue;
@@ -265,7 +265,7 @@ public final class SpellVisuals {
                         pose.pushPose();pose.translate(center.x,center.y,center.z);float scale=(float)(orb*1.7);pose.scale(scale,scale,scale);pose.mulPose(Vector3f.YP.rotationDegrees(((mc.level==null?cue.age:mc.level.getGameTime())+partial)*18));pose.mulPose(Vector3f.XP.rotationDegrees(25));
                         var item=formula.ice()>0?Items.BLUE_ICE:formula.total(Element.FIRE)>0?Items.MAGMA_BLOCK:formula.total(Element.COLD)>0?Items.PACKED_ICE:Items.COBBLESTONE;
                         mc.getItemRenderer().renderStatic(new ItemStack(item),net.minecraft.client.renderer.block.model.ItemTransforms.TransformType.FIXED,LightTexture.FULL_BRIGHT,OverlayTexture.NO_OVERLAY,pose,buffers, 0);pose.popPose();
-                        consumer=buffers.getBuffer(RenderType.lightning());
+                        consumer=buffers.getBuffer(BeamRenderType.beam());
                     }
                 }
                 case SpellVfx.ZONE,SpellVfx.MINE,SpellVfx.TELEGRAPH -> {
@@ -292,7 +292,7 @@ public final class SpellVisuals {
                 default -> {}
             }
         }
-        buffers.endBatch(RenderType.lightning());
+        buffers.endBatch(BeamRenderType.beam());
         boolean drawn=false;
         for(Cue cue:CUES)if(SpellModels.handles(cue.packet.kind()) && cue.packet.from().distanceToSqr(camera)<128*128){
             SpellModels.models(mc,pose,buffers,cue.packet,cue.age+partial,cue.expireAt,partial);drawn=true;
