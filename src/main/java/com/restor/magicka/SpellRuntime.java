@@ -188,6 +188,12 @@ public final class SpellRuntime {
     public static void cast(ServerPlayer p, SpellDefinition s, boolean self) {
         OWNERS.put(p.getUUID(), p);
         Conduction.backfire(p, s, self);
+        if (s.formula().life() > 0)
+            MagicStatuses.apply(
+                    p,
+                    MagicStatuses.Status.MANA_REGENERATING,
+                    140 + 40 * Math.min(3, s.formula().life()),
+                    Math.min(5, s.formula().life()));
         p.serverLevel()
                 .playSound(
                         null,

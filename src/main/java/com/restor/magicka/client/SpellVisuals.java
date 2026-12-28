@@ -293,6 +293,10 @@ public final class SpellVisuals {
                 if (random.nextInt(4) == 0)
                     mc.level.addParticle(ParticleTypes.HAPPY_VILLAGER, x, y, z, 0, .01, 0);
             }
+            if ((mask & statusBit(MagicStatuses.Status.MANA_REGENERATING)) != 0) {
+                if (random.nextInt(4) == 0)
+                    mc.level.addParticle(ParticleTypes.END_ROD, x, y + .2, z, 0, .02, 0);
+            }
         }
     }
 

@@ -4,7 +4,7 @@ import net.minecraft.client.gui.GuiGraphics;
 
 final class SpellTypeIcons {
     private static final int[] COLORS = {
-        0xFFB49B, 0xA4F5B3, 0xB9DFFF, 0xE7D1AF, 0xFFBF78, 0x9DDC80, 0xF2CF83, 0xFFE18B, 0xF2CAA0
+        0xFFB49B, 0xA4F5B3, 0xB9DFFF, 0xE7D1AF, 0xFFBF78, 0x9DDC80, 0xF2CF83, 0xFFE18B, 0xF2CAA0, 0x66CCFF
     };
     private static final String[][] GLYPHS = {
         {
@@ -125,6 +125,18 @@ final class SpellTypeIcons {
             ".....w.....",
             ".....w.....",
             ".....w....."
+        },
+        {
+            "....sssss....",
+            "...sxxxxxs...",
+            "..sxxhhxxxs..",
+            ".sxxhhhhxxxs.",
+            ".sxhhhhhhhxs.",
+            ".sxhhhhhhhxs.",
+            ".sxxhhhhxxxs.",
+            "..sxxhhxxxs..",
+            "...sxxxxxs...",
+            "....sssss...."
         }
     };
 

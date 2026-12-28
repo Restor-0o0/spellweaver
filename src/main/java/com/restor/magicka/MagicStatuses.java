@@ -29,7 +29,8 @@ public final class MagicStatuses {
         SLOW_FALLING(0xF0F0F0, false),
         HASTE(0x78E6FF, false),
         OBSCURED(0x5A506E, true),
-        WITHERING(0x3C3232, true);
+        WITHERING(0x3C3232, true),
+        MANA_REGENERATING(0x4FC3F7, false);
         public final int color;
         public final boolean harmful;
 
@@ -238,6 +239,10 @@ public final class MagicStatuses {
         if (now % 40 == 0) {
             if (has(entity, Status.REGENERATING))
                 entity.heal(Math.max(1, tag.getInt("REGENERATING_strength")));
+            if (has(entity, Status.MANA_REGENERATING)
+                    && entity instanceof net.minecraft.server.level.ServerPlayer player)
+                SpellBalance.restoreMana(
+                        player, 5.0 * Math.max(1, tag.getInt("MANA_REGENERATING_strength")));
             if (has(entity, Status.ARCANE_UNSTABLE))
                 entity.hurt(
                         entity.damageSources().magic(),
