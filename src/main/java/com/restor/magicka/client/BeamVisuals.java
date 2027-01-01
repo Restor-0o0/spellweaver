@@ -7,8 +7,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.Blocks;
@@ -129,11 +127,6 @@ final class BeamVisuals {
     private static double jag(long seed,int index,double time,double speed){
         double value=time*speed; long tick=(long)Math.floor(value);
         return hash(seed,index,tick)*.65+hash(seed,index*31,tick+1)*.35;
-    }
-
-    private static double noise(long seed,int index,double time,double speed){
-        double value=time*speed; long tick=(long)Math.floor(value); double f=value-tick; f=f*f*(3-2*f);
-        return hash(seed,index,tick)+(hash(seed,index,tick+1)-hash(seed,index,tick))*f;
     }
 
     private static double hash(long seed,int index,long tick){
@@ -278,7 +271,7 @@ final class BeamVisuals {
         Vec3 near=BeamPath.point(p.from(),p.to(),p.bend(),t);
         if(near.distanceToSqr(camera)>24*24)return;
         float pitch=style.has(BeamStyle.LIGHTNING)?1.6f:style.has(BeamStyle.STEAM)?1.5f:style.has(BeamStyle.FLAME)?1.1f:style.has(BeamStyle.FROST)?1.4f:style.has(BeamStyle.LIQUID)?1.2f:style.has(BeamStyle.EARTH)?.7f:style.has(BeamStyle.LIFE)?1.4f:style.has(BeamStyle.DEATH)?.8f:1.1f;
-        mc.level.playLocalSound(near.x,near.y,near.z,SpellVfx.tone(formula),SoundSource.PLAYERS,.08f,pitch,false);
+        mc.level.playLocalSound(near.x,near.y,near.z,SpellVfx.tone(formula),SoundSource.PLAYERS,.14f,pitch,false);
     }
 
     private BeamVisuals(){}

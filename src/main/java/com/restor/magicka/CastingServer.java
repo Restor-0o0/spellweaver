@@ -322,7 +322,7 @@ public final class CastingServer {
     private static void balanced(ServerPlayer player,Session s,Runnable action){SpellBalance.started(player,s.balance);SpellBalance.run(s.balance,action);}
     private static void react(ServerPlayer player, Reactions.Result reaction) {
         var level = player.getLevel();
-        var hand = player.getEyePosition().add(player.getLookAngle().scale(.6)).add(0, -.3, 0);
+        var hand = SpellRuntime.handPoint(player, 1);
         switch (reaction.kind()) {
             case CANCEL -> {
                 level.sendParticles(net.minecraft.core.particles.ParticleTypes.SMOKE, hand.x, hand.y, hand.z, 8, .12, .12, .12, .02);

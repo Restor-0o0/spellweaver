@@ -164,9 +164,9 @@ public final class LegendMagic {
         double a = ray*Math.PI*2/rays+.4;
         return new Vec3(1.1,Math.sin(a)*1.1,Math.cos(a)*1.1);
     }
-    private static Vec3 rayOrigin(ServerPlayer p, int ray, int rays) {
+    private static Vec3 rayOrigin(ServerPlayer p, int size, int ray, int rays) {
         Vec3 look = p.getLookAngle(), side = side(look), up = side.cross(look).normalize(), o = rayOffset(ray,rays);
-        return p.getEyePosition().add(look.scale(o.x)).add(up.scale(o.y)).add(side.scale(o.z));
+        return SpellRuntime.handPoint(p,size).add(look.scale(.2)).add(up.scale(o.y*.35)).add(side.scale(o.z));
     }
     private static void zoltraak(ServerPlayer p, SpellDefinition s) {
         ServerLevel level = p.getLevel();
@@ -176,10 +176,10 @@ public final class LegendMagic {
         sound(level,p.getEyePosition(),SoundEvents.BEACON_POWER_SELECT,.35f,1.8f);
         SpellRuntime.repeatBeam(p,charge+rays*3,age -> {
             if (age < charge || (age-charge) % 3 != 0) return;
-            Vec3 eye = p.getEyePosition(), look = p.getLookAngle(), from = rayOrigin(p,(age-charge)/3,rays);
+            Vec3 eye = p.getEyePosition(), look = p.getLookAngle(), from = rayOrigin(p,s.formula().size(),(age-charge)/3,rays);
             LivingEntity marked = SpellRuntime.target(p);
-            Vec3 aim = marked != null && foe(p,marked) ? marked.getBoundingBox().getCenter() : SpellAim.hit(p).getLocation();
-            if (aim.distanceToSqr(eye) > range*range || aim.distanceToSqr(eye) < 1) aim = eye.add(look.scale(range));
+            Vec3 aim = marked != null && foe(p,marked) ? marked.getBoundingBox().getCenter() : from.add(look.scale(range));
+            if (aim.distanceToSqr(from) > range*range || aim.distanceToSqr(from) < 1) aim = from.add(look.scale(range));
             Vec3 dir = aim.subtract(from).normalize(), to = reach(p,from,dir,range);
             SpellVfx.cue(p,s,SpellVfx.BEAM,from,to,.08,6);
             BeamClash.beam(p,from,to,s.formula());
@@ -224,7 +224,7 @@ public final class LegendMagic {
         announce(p,32,"magicka.legend.kamehameha_charge");
         SpellRuntime.repeatBeam(p,charge+fire,age -> {
             Vec3 dir = self ? new Vec3(0,-1,0) : p.getLookAngle();
-            Vec3 hand = self ? p.position().add(0,.1,0) : p.getEyePosition().add(dir.scale(.9)).add(0,-.3,0);
+            Vec3 hand = self ? p.position().add(0,.1,0) : SpellRuntime.handPoint(p,s.formula().size());
             if (self) p.fallDistance = 0;
             if (age < charge) {
                 RandomSource r = level.random;
@@ -262,7 +262,7 @@ public final class LegendMagic {
         sound(level,p.position(),SoundEvents.ELYTRA_FLYING,.5f,2f);
         SpellRuntime.sustain(p,age -> {
             Vec3 look = p.getLookAngle();
-            Vec3 hand = p.getEyePosition().add(look.scale(.9)).add(0,-.35,0);
+            Vec3 hand = SpellRuntime.handPoint(p,s.formula().size());
             p.fallDistance = 0;
             if (age < 10 && age % 2 == 0) { p.setDeltaMovement(look.x*1.1,Math.max(p.getDeltaMovement().y,look.y*.6+.05),look.z*1.1); p.hurtMarked = true; }
             for (int i = 0; i < 6; i++) {
@@ -314,7 +314,7 @@ public final class LegendMagic {
 
     private static void expelliarmus(ServerPlayer p, SpellDefinition s) {
         ServerLevel level = p.getLevel();
-        Vec3[] bolt = {p.getEyePosition().add(p.getLookAngle().scale(.8)), p.getLookAngle().scale(2.2)};
+        Vec3[] bolt = {SpellRuntime.handPoint(p,s.formula().size()), p.getLookAngle().scale(2.2)};
         announce(p,24,"magicka.legend.expelliarmus");
         sound(level,bolt[0],SoundEvents.ILLUSIONER_CAST_SPELL,1f,1.4f);
         SpellRuntime.sustain(p,age -> {
@@ -410,7 +410,7 @@ public final class LegendMagic {
 
     private static void shout(ServerPlayer p, SpellDefinition s, boolean self) {
         ServerLevel level = p.getLevel();
-        Vec3 origin = p.getEyePosition().add(0,-.3,0), dir = p.getLookAngle();
+        Vec3 origin = SpellRuntime.handPoint(p,s.formula().size()), dir = p.getLookAngle();
         double range = Mth.clamp(s.number("radius",10),3,24), cone = Math.cos(Math.toRadians(35));
         Set<UUID> hit = new HashSet<>();
         announce(p,32,"magicka.legend.shout");
