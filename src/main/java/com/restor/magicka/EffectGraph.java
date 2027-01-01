@@ -57,6 +57,7 @@ public final class EffectGraph {
             MagicStatuses.apply(player, MagicStatuses.Status.MANA_REGENERATING, 140 + 40 * Math.min(3, life), Math.min(5, life));
     }
     private static final Set<String> STREAM_DAMAGE = Set.of("deal_damage","drain_life","heal");
+    private static final Set<String> BENEFICIAL = Set.of("regenerating","mana_regenerating","stone_shell","slow_falling","haste");
     public static void stream(ServerPlayer caster, LivingEntity target, SpellDefinition spell, List<JsonObject> graph, Vec3 origin, double fraction, boolean periodic) {
         if (!target.isAlive() || target.isSpectator()) return;
         List<JsonObject> streamed = streamGraph(graph, fraction, periodic);
@@ -124,7 +125,7 @@ public final class EffectGraph {
                 case "apply_status" -> {
                     String status = text(node,"status","");
                     if (status.equals("withering") && target.isInvertedHealAndHarm()) break;
-                    if (Set.of("regenerating","mana_regenerating","stone_shell","slow_falling","haste").contains(status) || canHarm(caster,target)) { MagicStatuses.apply(target,status,ticks,strength); MagicGear.status(caster,target,status); }
+                    if (BENEFICIAL.contains(status) || canHarm(caster,target)) { MagicStatuses.apply(target,status,ticks,strength); MagicGear.status(caster,target,status); }
                 }
                 case "apply_effect" -> SupportMagic.effect(caster,target,text(node,"effect",""),ticks,strength);
                 case "polymorph" -> PolymorphManager.apply(caster,target,text(node,"entity","minecraft:sheep"),ticks,node.has("allow_large_targets") && node.get("allow_large_targets").getAsBoolean());
@@ -161,7 +162,15 @@ public final class EffectGraph {
         return damage;
     }
     public static void world(ServerPlayer caster, SpellDefinition spell, List<JsonObject> graph, Vec3 point, boolean self, boolean allowSpawn) {
+        world(caster,spell,graph,point,self,allowSpawn,1.0);
+    }
+    public static void world(ServerPlayer caster, SpellDefinition spell, List<JsonObject> graph, Vec3 point, boolean self, boolean allowSpawn, double fraction) {
         FusionRules.world(caster,spell,point,self);
+        if (fraction < 1.0) {
+            for (JsonObject node : graph) if ("mine_blocks".equals(text(node,"type","")))
+                MiningMagic.mineStream(caster,point,text(node,"mode","single"),(int)number(node,"budget",1),(int)number(node,"depth",1),number(node,"radius",0),(int)number(node,"tier",0),node.has("smelt") && node.get("smelt").getAsBoolean(),node.has("bulk_only") && node.get("bulk_only").getAsBoolean(),node.has("universal") && node.get("universal").getAsBoolean(),fraction);
+            return;
+        }
         for (JsonObject node : graph) switch(text(node,"type","")) {
             case "modify_temperature" -> WorldMagic.temperature(caster,point,number(node,"amount",0),spell);
             case "set_wet" -> {

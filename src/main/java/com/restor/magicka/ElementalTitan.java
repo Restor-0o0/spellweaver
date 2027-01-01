@@ -5,8 +5,6 @@ import com.google.gson.JsonObject;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -20,7 +18,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
@@ -30,20 +27,17 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** A waist-deep elemental giant that stands in place while its ultimate is channelled and sinks back when the channel breaks. */
-public class ElementalTitan extends PathfinderMob implements ElementalBody {
-    private static final EntityDataAccessor<Integer> ELEMENT = SynchedEntityData.defineId(ElementalTitan.class, EntityDataSerializers.INT);
-    private static final EntityDataAccessor<Integer> ACTION = SynchedEntityData.defineId(ElementalTitan.class, EntityDataSerializers.INT);
+public class ElementalTitan extends ElementalMob {
     private static final EntityDataAccessor<Integer> OWNER = SynchedEntityData.defineId(ElementalTitan.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> SINKING = SynchedEntityData.defineId(ElementalTitan.class, EntityDataSerializers.BOOLEAN);
     public static final float SCALE = 2.4f;
     public static final int RISE = 30, SINK = 24, THROW = 1, SLAM = 2, THROW_TICKS = 14, SLAM_TICKS = 18;
     static final double REACH = 20, SLAM_REACH = 8, SLAM_RADIUS = 5;
-    private ServerPlayer owner;
     private SpellDefinition spell;
     private EpicMagic.Channel channel;
     private List<JsonObject> slam = List.of();
     private LivingEntity target;
-    private int cooldown = 10, windup, attacks, sinkAge, actionStart, sinkStart, shown, previous;
+    private int cooldown = 10, windup, attacks, sinkAge, sinkStart;
     private boolean specialWindup;
 
     public ElementalTitan(EntityType<? extends ElementalTitan> type, Level level) { super(type, level); noPhysics = true; setNoGravity(true); }
@@ -55,7 +49,7 @@ public class ElementalTitan extends PathfinderMob implements ElementalBody {
         if (titan == null) return;
         titan.owner = p; titan.spell = s; titan.channel = c;
         titan.slam = SpellDefinition.graph(s.delivery(), "slam");
-        titan.entityData.set(ELEMENT, Elementals.element(s).ordinal());
+        titan.setElement(Elementals.element(s));
         titan.entityData.set(OWNER, p.getId());
         titan.configureRole();
         titan.snapTo(c.focus.x, c.focus.y, c.focus.z, p.getYRot(), 0);
@@ -71,35 +65,26 @@ public class ElementalTitan extends PathfinderMob implements ElementalBody {
         level.playSound(null, c.focus.x, c.focus.y, c.focus.z, Elementals.shot(titan.element()), SoundSource.PLAYERS, 2f, .5f);
     }
 
-    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) { super.defineSynchedData(builder); builder.define(ELEMENT, 0).define(ACTION, 0).define(OWNER, -1).define(SINKING, false); }
+    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) { super.defineSynchedData(builder); builder.define(OWNER, -1).define(SINKING, false); }
     @Override public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
-        if (ACTION.equals(key)) { previous = shown; shown = entityData.get(ACTION); actionStart = tickCount; }
         if (SINKING.equals(key) && sinking()) sinkStart = tickCount;
     }
     @Override protected void readAdditionalSaveData(net.minecraft.world.level.storage.ValueInput tag) {}
     @Override protected void addAdditionalSaveData(net.minecraft.world.level.storage.ValueOutput tag) {}
-    @Override public boolean shouldBeSaved() { return false; }
     @Override public boolean isPickable() { return true; }
     @Override public boolean isPushable() { return false; }
     @Override public void knockback(double power, double xd, double zd, DamageSource source, float damage) {}
     @Override public boolean hurtServer(ServerLevel level, DamageSource source, float amount) { return sinking() || !isAlive() ? false : super.hurtServer(level,source,amount); }
     @Override public boolean fireImmune() { return true; }
     @Override public boolean isAttackable() { return true; }
-    @Override protected Component getTypeName() { return Component.translatable("entity.magicka." + modelId()); }
-    @Override public Element element() { return Element.values()[Math.floorMod(entityData.get(ELEMENT), Element.values().length)]; }
-    @Override public int action() { return entityData.get(ACTION); }
-    @Override public int previousAction() { return previous; }
-    @Override public float actionTime(float partial) { return tickCount - actionStart + partial; }
     public boolean sinking() { return entityData.get(SINKING); }
-    public ServerPlayer owner() { return owner; }
     public boolean ownedBy(Entity entity) { return entity != null && entityData.get(OWNER) == entity.getId(); }
     public float emergence(float partial) {
         if (sinking()) return Mth.clamp(1 - (tickCount - sinkStart + partial) / SINK, 0, 1);
         float t = Mth.clamp((tickCount + partial) / RISE, 0, 1);
         return 1 - (1 - t) * (1 - t);
     }
-    private void act(int action) { entityData.set(ACTION, action); }
     private void configureRole() {
         double health = switch (element().primary()) {
             case EARTH -> 360;
