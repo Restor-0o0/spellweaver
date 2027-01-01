@@ -52,6 +52,38 @@ public final class MiningMagic {
         }
     }
 
+
+    private record BeamProgress(BlockPos pos, double progress) {}
+    private static final Map<UUID, BeamProgress> BEAM_PROGRESS = new HashMap<>();
+    public static void mineStream(ServerPlayer player, Vec3 point, String mode, int budget, int depth, double radius, int tier, boolean smelt, boolean bulkOnly, boolean universal, double fraction) {
+        if (fraction <= 0 || !mode.equals("single")) return;
+        ServerLevel level = (ServerLevel)player.level();
+        BlockPos origin = BlockPos.containing(point);
+        var hit = SpellAim.hit(player);
+        if (hit.getType() == HitResult.Type.BLOCK && hit.getLocation().distanceToSqr(point) < 1.0e-4) origin = hit.getBlockPos();
+        int safeTier = Math.min(3, Math.max(0, tier));
+        BlockState state = level.getBlockState(origin);
+        if (!eligible(player, origin, state, safeTier, bulkOnly, universal) || !WorldMagic.loose(player, origin)) {
+            BeamProgress old = BEAM_PROGRESS.remove(player.getUUID());
+            if (old != null) level.destroyBlockProgress(player.getId(), old.pos(), -1);
+            return;
+        }
+        if (BEAM_PROGRESS.size() > 512) BEAM_PROGRESS.clear();
+        BeamProgress active = BEAM_PROGRESS.get(player.getUUID());
+        if (active != null && !active.pos().equals(origin)) {
+            level.destroyBlockProgress(player.getId(), active.pos(), -1);
+            active = null;
+        }
+        double next = (active == null ? 0 : active.progress()) + fraction;
+        if (next >= 1.0) {
+            BEAM_PROGRESS.remove(player.getUUID());
+            level.destroyBlockProgress(player.getId(), origin, -1);
+            harvest(player, origin, state, tool(safeTier, state), smelt);
+            return;
+        }
+        BEAM_PROGRESS.put(player.getUUID(), new BeamProgress(origin.immutable(), next));
+        level.destroyBlockProgress(player.getId(), origin, Math.max(0, Math.min(9, (int) (next * 10))));
+    }
     private static boolean eligible(ServerPlayer player, BlockPos pos, BlockState state, int tier, boolean bulkOnly, boolean universal) {
         boolean pickaxe = state.is(BlockTags.MINEABLE_WITH_PICKAXE), shovel = state.is(BlockTags.MINEABLE_WITH_SHOVEL);
         if ((!universal && !state.is(MINEABLE) && !pickaxe && !shovel) || bulkOnly && state.is(ORES) || state.hasBlockEntity() || !state.getFluidState().isEmpty()) return false;

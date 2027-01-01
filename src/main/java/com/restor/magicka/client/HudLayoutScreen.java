@@ -91,6 +91,7 @@ public final class HudLayoutScreen extends Screen {
         button(g,helpX+10,helpY+63,141,18,Component.translatable("screen.magicka.hud_layout.text_hints",Component.translatable(MagicHudLayout.textHints(selected)?"screen.magicka.hud_layout.on":"screen.magicka.hud_layout.off")),true,MagicHudLayout.textHints(selected));
         button(g,helpX+161,helpY+63,141,18,Component.translatable("screen.magicka.hud_layout.background",Component.translatable(MagicHudLayout.background(selected)?"screen.magicka.hud_layout.on":"screen.magicka.hud_layout.off")),true,MagicHudLayout.background(selected));
         if(selected==MagicHudLayout.Widget.ELEMENTS||selected==MagicHudLayout.Widget.CAST_STATUS)button(g,helpX+161,helpY+40,141,18,Component.translatable("screen.magicka.hud_layout.heading",Component.translatable(MagicHudLayout.titleVisible(selected)?"screen.magicka.hud_layout.on":"screen.magicka.hud_layout.off")),true,MagicHudLayout.titleVisible(selected));
+        if(selected==MagicHudLayout.Widget.MANA)button(g,helpX+161,helpY+40,141,18,Component.translatable("screen.magicka.hud_layout.vertical",Component.translatable(MagicHudLayout.verticalMana()?"screen.magicka.hud_layout.on":"screen.magicka.hud_layout.off")),true,MagicHudLayout.verticalMana());
         boolean quickSelected=selected==MagicHudLayout.Widget.QUICK_SLOTS,elementSelected=selected==MagicHudLayout.Widget.ELEMENTS;
         int widthY,heightY,alignY,gridY,commonY,layerY;
         if(quickSelected){
@@ -261,6 +262,7 @@ public final class HudLayoutScreen extends Screen {
         if(in(x,y,alignX,helpY+alignY,178,18)){int index=Math.clamp((x-alignX)/20,0,8);MagicHudLayout.alignContent(selected,index%3,index/3);return;}
         if(in(x,y,helpX+10,helpY+alignY+21,292,18)){MagicHudLayout.cycleDistribution(selected);return;}
         if((selected==MagicHudLayout.Widget.ELEMENTS||selected==MagicHudLayout.Widget.CAST_STATUS)&&in(x,y,helpX+161,helpY+40,141,18)){MagicHudLayout.toggleTitle(selected);return;}
+        if(selected==MagicHudLayout.Widget.MANA && in(x,y,helpX+161,helpY+40,141,18)){MagicHudLayout.toggleVerticalMana();return;}
         if(in(x,y,helpX+10,helpY+40,141,18)){MagicHudLayout.toggleVisible(selected);return;}
         if(in(x,y,helpX+10,helpY+63,141,18)){MagicHudLayout.toggleTextHints(selected);return;}
         if(in(x,y,helpX+161,helpY+63,141,18)){MagicHudLayout.toggleBackground(selected);return;}

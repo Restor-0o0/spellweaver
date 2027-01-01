@@ -51,6 +51,14 @@ public final class MagicHud {
         return null;
     }
     private static void manaBar(GuiGraphicsExtractor g,int x,int y,float mana,float max){
+        if(MagicHudLayout.verticalMana()){
+            int barX=x+(MagicHudLayout.manaPanelWidth()-4)/2,barY=y+4,barWidth=4,barHeight=MagicHudLayout.manaPanelHeight()-8;
+            g.fill(barX,barY,barX+barWidth,barY+barHeight,HudView.color(0xFF2A2536));
+            int filled=Math.round(barHeight*Math.clamp(mana/Math.max(1f,max),0f,1f));
+            if(filled>0)g.fill(barX,barY+barHeight-filled,barX+barWidth,barY+barHeight,HudView.color(0xFF64B5F6));
+            g.outline(barX,barY,barWidth,barHeight,HudView.color(0xFF423E4C));
+            return;
+        }
         if(MagicHudLayout.textHints(MagicHudLayout.Widget.MANA))UiText.line(g,Component.translatable("balance.magicka.mana",(int)Math.floor(mana),(int)Math.floor(max)),x+4,y+2,MagicHudLayout.manaPanelWidth()-8,9,.75f,false,0xFFB8D8FF);
         int barX=x+4,barY=y+13,barWidth=MagicHudLayout.manaPanelWidth()-8,barHeight=4;
         g.fill(barX,barY,barX+barWidth,barY+barHeight,HudView.color(0xFF2A2536));
@@ -65,14 +73,18 @@ public final class MagicHud {
     public static void renderLayoutPreview(GuiGraphicsExtractor g,MagicNetwork.State state,int vanillaHeight){
         var order=MagicHudLayout.Widget.values();
         java.util.Arrays.sort(order,java.util.Comparator.comparingInt(MagicHudLayout::renderLayer));
-        for(var widget:order){g.nextStratum();renderPart(g,state,vanillaHeight,widget);}
-    }
-    private static void renderPart(GuiGraphicsExtractor g,MagicNetwork.State state,int vanillaHeight,MagicHudLayout.Widget selected){
-        int w=g.guiWidth(),h=g.guiHeight();Formula prepared=Formula.unpack(state.formula());boolean editor=Minecraft.getInstance().screen instanceof HudLayoutScreen;
-        var player=Minecraft.getInstance().player;int capacity=player==null?Formula.MAX:com.restor.magicka.MageLevel.clientMaxElements(player);
+        var mc=Minecraft.getInstance();
+        Formula prepared=Formula.unpack(state.formula());
+        boolean editor=mc.screen instanceof HudLayoutScreen;
+        var player=mc.player;int capacity=player==null?Formula.MAX:com.restor.magicka.MageLevel.clientMaxElements(player);
         Formula castFormula=MagicNetwork.clientQueue.formula()!=0?Formula.unpack(MagicNetwork.clientQueue.formula()):prepared;
         MagicHudLayout.castCount(resolve(castFormula).size()+Math.max(0,capacity-castFormula.size()));
-        MagicHudLayout.clampToScreen(w,h,vanillaHeight);
+        MagicHudLayout.clampToScreen(g.guiWidth(),g.guiHeight(),vanillaHeight);
+        ElementalTitan titan=titan();
+        for(var widget:order){g.nextStratum();renderPart(g,state,vanillaHeight,widget,prepared,capacity,editor,titan);}
+    }
+    private static void renderPart(GuiGraphicsExtractor g,MagicNetwork.State state,int vanillaHeight,MagicHudLayout.Widget selected,Formula prepared,int capacity,boolean editor,ElementalTitan titan){
+        int w=g.guiWidth(),h=g.guiHeight();
         if(selected==MagicHudLayout.Widget.ELEMENTS&&(MagicHudLayout.visible(MagicHudLayout.Widget.ELEMENTS)||editor)){
         int px=6,py=Math.max(6,h-110);
         var elementsClip=MagicHudLayout.editBounds(MagicHudLayout.Widget.ELEMENTS,w,h,vanillaHeight);g.enableScissor(elementsClip.x(),elementsClip.y(),elementsClip.x()+elementsClip.width(),elementsClip.y()+elementsClip.height());
@@ -139,7 +151,6 @@ public final class MagicHud {
         if(!MagicHudLayout.visible(MagicHudLayout.Widget.MANA))dimWindow(g,MagicHudLayout.Widget.MANA,w,h,vanillaHeight);
         }
         boolean queuing=MagicNetwork.clientQueue.formula()!=0,casting=state.remaining()>0;
-        ElementalTitan titan=titan();
         if(selected==MagicHudLayout.Widget.CAST_STATUS&&(MagicHudLayout.visible(MagicHudLayout.Widget.CAST_STATUS)||editor) && (editor || state.enabled() || !prepared.empty() || queuing || titan!=null)){
         int y=MagicHudLayout.base(MagicHudLayout.Widget.CAST_STATUS,w,h,vanillaHeight).y();
         var castClip=MagicHudLayout.editBounds(MagicHudLayout.Widget.CAST_STATUS,w,h,vanillaHeight);g.enableScissor(castClip.x(),castClip.y(),castClip.x()+castClip.width(),castClip.y()+castClip.height());
