@@ -55,8 +55,6 @@ public final class GrimoireScreen extends Screen {
             Style.EMPTY.withFont(ResourceLocation.withDefaultNamespace("alt"));
     private static final ResourceLocation EMBLEM =
             ResourceLocation.fromNamespaceAndPath(Magicka.ID, "textures/gui/cover_emblem.png");
-    private static final ResourceLocation ELEMENTS =
-            ResourceLocation.fromNamespaceAndPath(Magicka.ID, "textures/gui/elements.png");
 
     private record StatRow(MagicStats.Stat stat, int x, int y, int width) {}
 
@@ -916,17 +914,16 @@ public final class GrimoireScreen extends Screen {
     }
 
     private void mark(int at, String glyph, Component tip, Button.OnPress press, boolean on) {
-        var b =
-                addRenderableWidget(
-                        new RuneButton(
-                                sideX(0),
-                                sideY(0, at),
-                                18,
-                                16,
-                                Component.literal(glyph),
-                                press,
-                                on));
+        var b = addRenderableWidget(new RuneButton(markX(at), markY(at), 18, 16, Component.literal(glyph), press, on));
         if (tip != null) b.setTooltip(Tooltip.create(tip));
+    }
+
+    private int markX(int at) {
+        return frameX + frameWidth + 4 + (stacked() ? (at % 2) * CELL_W : 0);
+    }
+
+    private int markY(int at) {
+        return sideY(0, stacked() ? at / 2 : at);
     }
 
     private boolean stacked() {
@@ -981,7 +978,7 @@ public final class GrimoireScreen extends Screen {
 
     private int sideY(int group, float index) {
         float cell = Math.min(CELL, (bookHeight - 8) / 13.5f),
-                at = group == 1 && stacked() ? 5.5f + index : index;
+                at = group == 1 && stacked() ? 3.5f + index : index;
         return y + 6 + Math.round(at * cell);
     }
 
@@ -1984,7 +1981,47 @@ public final class GrimoireScreen extends Screen {
                 }
                 return;
             }
+            if (pixelGlyph(g, glyph, getX(), getY(), width, height, color)) return;
             UiText.line(g, label, getX() + 2, getY() + 2, width - 4, height - 4, 1, true, color);
+        }
+
+        private static boolean pixelGlyph(
+                GuiGraphics g, String glyph, int x, int y, int width, int height, int color) {
+            String[] rows =
+                    switch (glyph) {
+                        case "×" ->
+                                new String[] {
+                                    "#.....#", ".#...#.", "..#.#..", "...#...", "..#.#..", ".#...#.", "#.....#"
+                                };
+                        case "?" ->
+                                new String[] {".###.", "#...#", "....#", "...#.", "..#..", ".....", "..#.."};
+                        case "✦" ->
+                                new String[] {"...#...", "..###..", "#######", "..###..", "...#..."};
+                        case "✎" ->
+                                new String[] {
+                                    ".....##", "....##.", "...##..", "..##...", ".##....", "##.....", "#......"
+                                };
+                        case "★" ->
+                                new String[] {
+                                    "...#...", "..###..", "#######", ".#####.", "..###..", ".##.##.", "#.....#"
+                                };
+                        case "⚙" ->
+                                new String[] {
+                                    "#.#.#.#", ".#####.", "##...##", ".#...#.", "##...##", ".#####.", "#.#.#.#"
+                                };
+                        case "↺" ->
+                                new String[] {
+                                    ".####.", "#....#", "#.....", "#..###", "#....#", "#....#", ".####."
+                                };
+                        default -> null;
+                    };
+            if (rows == null) return false;
+            int ox = x + (width - rows[0].length()) / 2, oy = y + (height - rows.length) / 2;
+            for (int r = 0; r < rows.length; r++)
+                for (int c = 0; c < rows[r].length(); c++)
+                    if (rows[r].charAt(c) == '#')
+                        g.fill(ox + c, oy + r, ox + c + 1, oy + r + 1, color);
+            return true;
         }
     }
 

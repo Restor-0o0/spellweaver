@@ -405,21 +405,13 @@ public final class SpellVfx {
         }
     }
 
+    private static Element toneElement(SpellFormula formula) {
+        var blend=ElementBlend.of(formula);Element best=null;int count=0;Element[] elements=Element.values();
+        for(int i=elements.length-1;i>=0;i--){Element e=elements[i];int n=blend.count(e);if(n>count){count=n;best=e;}}
+        return best==null?Element.ARCANE:best;
+    }
     public static SoundEvent tone(SpellFormula formula) {
-        var blend = ElementBlend.of(formula);
-        Element best = null;
-        int count = 0;
-        Element[] elements = Element.values();
-        for (int i = elements.length - 1; i >= 0; i--) {
-            Element e = elements[i];
-            int n = blend.count(e);
-            if (n > count) {
-                count = n;
-                best = e;
-            }
-        }
-        if (best == null) return SoundEvents.BEACON_POWER_SELECT;
-        return switch (best) {
+        return switch(toneElement(formula)) {
             case FIRE -> SoundEvents.FIRECHARGE_USE;
             case WATER -> SoundEvents.GENERIC_SPLASH;
             case COLD -> SoundEvents.GLASS_HIT;
@@ -432,6 +424,22 @@ public final class SpellVfx {
             case ICE -> SoundEvents.GLASS_BREAK;
             case SHIELD -> SoundEvents.SHIELD_BLOCK;
             case MAGMA -> SoundEvents.LAVA_POP;
+        };
+    }
+    public static float tonePitch(SpellFormula formula) {
+        return switch(toneElement(formula)) {
+            case FIRE -> 1.15f;
+            case WATER -> .9f;
+            case COLD -> 1.35f;
+            case LIGHTNING -> 1.6f;
+            case EARTH -> .7f;
+            case LIFE -> 1.45f;
+            case ARCANE -> 1.2f;
+            case DEATH -> .75f;
+            case STEAM -> 1.5f;
+            case ICE -> 1.4f;
+            case SHIELD -> 1.05f;
+            case MAGMA -> .65f;
         };
     }
 

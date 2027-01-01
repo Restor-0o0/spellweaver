@@ -19,14 +19,13 @@ final class BeamRenderType {
                             "magicka_beam",
                             DefaultVertexFormat.POSITION_COLOR,
                             VertexFormat.Mode.QUADS,
-                            256,
+                            1536,
                             false,
                             true,
                             RenderType.CompositeState.builder()
                                     .setShaderState(RenderStateShard.RENDERTYPE_LIGHTNING_SHADER)
                                     .setWriteMaskState(RenderStateShard.COLOR_WRITE)
                                     .setTransparencyState(RenderStateShard.LIGHTNING_TRANSPARENCY)
-                                    .setOutputState(RenderStateShard.WEATHER_TARGET)
                                     .createCompositeState(false));
         return beam;
     }

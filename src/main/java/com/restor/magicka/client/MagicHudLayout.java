@@ -19,7 +19,7 @@ import java.util.zip.InflaterInputStream;
 
 /** Persisted HUD element layout and anchor math. */
 public final class MagicHudLayout {
-    public static final int GRID_CELL = 8, MANA_WIDTH = 104, MANA_HEIGHT = 21;
+    public static final int GRID_CELL = 8, MANA_WIDTH = 104, MANA_HEIGHT = 21, MANA_VERTICAL_WIDTH = 21, MANA_VERTICAL_HEIGHT = 104;
 
     public enum Widget {
         ELEMENTS,
@@ -48,7 +48,7 @@ public final class MagicHudLayout {
                 padding = 3,
                 gap = 4;
         int alignX = 1, alignY = 1, distribution, layer;
-        boolean visible = true, textHints = true, titleVisible = true, background = true;
+        boolean visible = true, textHints = true, titleVisible = true, background = true, verticalMana = false;
     }
 
     private static final class SlotPlacement {
@@ -103,7 +103,7 @@ public final class MagicHudLayout {
             case QUICK_SLOTS -> new Point(panelX, presetY);
             case CAST_STATUS -> new Point(panelX, Math.max(6, bottom - 68 - balanceHeight()));
             case BOOK_HINT -> new Point(6, Math.max(6, height - 25));
-            case MANA -> new Point(Math.max(6, (width - MANA_WIDTH) / 2), Math.max(6, height - 64));
+            case MANA -> new Point(Math.max(6, (width - manaPanelWidth()) / 2), Math.max(6, height - 64 - (manaPanelHeight() - MANA_HEIGHT)));
         };
     }
 
@@ -310,12 +310,6 @@ public final class MagicHudLayout {
         save();
     }
 
-    private static double elementMaxX() {
-        double max = Math.max(45, 4 + elementColumns * 20);
-        for (int i = 0; i < 8; i++) max = Math.max(max, elementX(i) + 17 * elementScale(i));
-        return max;
-    }
-
     private static double elementMaxY() {
         double max = (titleVisible(Widget.ELEMENTS) ? 13 : 3) + elementRows * 18 - 1;
         for (int i = 0; i < 8; i++) max = Math.max(max, elementY(i) + 17 * elementScale(i));
@@ -390,7 +384,7 @@ public final class MagicHudLayout {
             case QUICK_SLOTS -> Math.max(1, (int) Math.ceil(quickMaxX() - quickMinX()));
             case CAST_STATUS -> 111;
             case BOOK_HINT -> 21;
-            case MANA -> MANA_WIDTH;
+            case MANA -> verticalMana() ? MANA_VERTICAL_WIDTH : MANA_WIDTH;
         };
     }
 
@@ -400,36 +394,57 @@ public final class MagicHudLayout {
             case QUICK_SLOTS -> Math.max(1, (int) Math.ceil(quickMaxY() - quickMinY()));
             case CAST_STATUS -> (titleVisible(Widget.CAST_STATUS) ? 36 : 23) + balanceHeight();
             case BOOK_HINT -> 21;
-            case MANA -> MANA_HEIGHT;
+            case MANA -> verticalMana() ? MANA_VERTICAL_HEIGHT : MANA_HEIGHT;
         };
+    }
+
+    private static double edgeMinX(Widget widget, Placement p) {
+        return widget == Widget.QUICK_SLOTS ? Math.min(0, quickMinX() * p.scaleX) : 0;
+    }
+
+    private static double edgeMinY(Widget widget, Placement p) {
+        return widget == Widget.QUICK_SLOTS ? Math.min(0, quickMinY() * p.scaleY) : 0;
+    }
+
+    private static double outerWidth(Widget widget, Placement p) {
+        return Math.max(baseWidth(widget) * p.scaleX, frameWidth(widget, baseWidth(widget)) * p.scaleX);
+    }
+
+    private static double outerHeight(Widget widget, Placement p) {
+        return Math.max(baseHeight(widget) * p.scaleY, frameHeight(widget, baseHeight(widget)) * p.scaleY);
+    }
+
+    private static void resetQuickSlots() {
+        for (int i = 0; i < QUICK_PLACEMENTS.length; i++) {
+            QUICK_PLACEMENTS[i].x = i * 32;
+            QUICK_PLACEMENTS[i].y = 0;
+            QUICK_PLACEMENTS[i].scale = 1;
+        }
+    }
+
+    private static void resetElementSlots() {
+        for (int i = 0; i < ELEMENT_PLACEMENTS.length; i++) {
+            ELEMENT_PLACEMENTS[i].x = 4 + (i % 2) * 20;
+            ELEMENT_PLACEMENTS[i].y = 13 + (i / 2) * 18;
+            ELEMENT_PLACEMENTS[i].scale = 1;
+        }
     }
 
     public static Bounds bounds(Widget widget, int width, int height, int vanillaHeight) {
         Point base = base(widget, width, height, vanillaHeight);
         Placement p = PLACEMENTS[widget.ordinal()];
-        double minX = widget == Widget.QUICK_SLOTS ? Math.min(0, quickMinX() * p.scaleX) : 0,
-                minY = widget == Widget.QUICK_SLOTS ? Math.min(0, quickMinY() * p.scaleY) : 0;
-        double
-                boundsWidth =
-                        Math.max(
-                                baseWidth(widget) * p.scaleX,
-                                frameWidth(widget, baseWidth(widget)) * p.scaleX),
-                boundsHeight =
-                        Math.max(
-                                baseHeight(widget) * p.scaleY,
-                                frameHeight(widget, baseHeight(widget)) * p.scaleY);
+        double minX = edgeMinX(widget, p), minY = edgeMinY(widget, p);
         return new Bounds(
                 (int) Math.round(base.x + p.x + minX),
                 (int) Math.round(base.y + p.y + minY),
-                (int) Math.ceil(boundsWidth - minX),
-                (int) Math.ceil(boundsHeight - minY));
+                (int) Math.ceil(outerWidth(widget, p) - minX),
+                (int) Math.ceil(outerHeight(widget, p) - minY));
     }
 
     public static Bounds editBounds(Widget widget, int width, int height, int vanillaHeight) {
         Point base = base(widget, width, height, vanillaHeight);
         Placement p = PLACEMENTS[widget.ordinal()];
-        double minX = widget == Widget.QUICK_SLOTS ? Math.min(0, quickMinX() * p.scaleX) : 0,
-                minY = widget == Widget.QUICK_SLOTS ? Math.min(0, quickMinY() * p.scaleY) : 0;
+        double minX = edgeMinX(widget, p), minY = edgeMinY(widget, p);
         int frameW = (int) Math.ceil(frameWidth(widget, baseWidth(widget)) * p.scaleX),
                 frameH = (int) Math.ceil(frameHeight(widget, baseHeight(widget)) * p.scaleY);
         return new Bounds(
@@ -443,23 +458,8 @@ public final class MagicHudLayout {
         for (Widget widget : Widget.values()) {
             Point base = base(widget, width, height, vanillaHeight);
             Placement p = PLACEMENTS[widget.ordinal()];
-            int
-                    w =
-                            (int)
-                                    Math.ceil(
-                                            Math.max(
-                                                    baseWidth(widget) * p.scaleX,
-                                                    frameWidth(widget, baseWidth(widget))
-                                                            * p.scaleX)),
-                    h =
-                            (int)
-                                    Math.ceil(
-                                            Math.max(
-                                                    baseHeight(widget) * p.scaleY,
-                                                    frameHeight(widget, baseHeight(widget))
-                                                            * p.scaleY));
-            double minX = widget == Widget.QUICK_SLOTS ? Math.min(0, quickMinX() * p.scaleX) : 0,
-                    minY = widget == Widget.QUICK_SLOTS ? Math.min(0, quickMinY() * p.scaleY) : 0;
+            int w = (int) Math.ceil(outerWidth(widget, p)), h = (int) Math.ceil(outerHeight(widget, p));
+            double minX = edgeMinX(widget, p), minY = edgeMinY(widget, p);
             p.x = Math.clamp(base.x + p.x + minX, 0, Math.max(0, width - w)) - base.x - minX;
             p.y = Math.clamp(base.y + p.y + minY, 0, Math.max(0, height - h)) - base.y - minY;
         }
@@ -513,6 +513,16 @@ public final class MagicHudLayout {
 
     public static void toggleTextHints(Widget widget) {
         PLACEMENTS[widget.ordinal()].textHints = !PLACEMENTS[widget.ordinal()].textHints;
+        save();
+    }
+
+    public static boolean verticalMana() {
+        return PLACEMENTS[Widget.MANA.ordinal()].verticalMana;
+    }
+
+    public static void toggleVerticalMana() {
+        Placement p = PLACEMENTS[Widget.MANA.ordinal()];
+        p.verticalMana = !p.verticalMana;
         save();
     }
 
@@ -781,21 +791,9 @@ public final class MagicHudLayout {
             Widget widget, int x, int y, int width, int height, int vanillaHeight) {
         Point base = base(widget, width, height, vanillaHeight);
         Placement p = PLACEMENTS[widget.ordinal()];
-        int
-                w =
-                        (int)
-                                Math.ceil(
-                                        Math.max(
-                                                baseWidth(widget) * p.scaleX,
-                                                baseWidth(widget) * p.frameScaleX)),
-                h =
-                        (int)
-                                Math.ceil(
-                                        Math.max(
-                                                baseHeight(widget) * p.scaleY,
-                                                baseHeight(widget) * p.frameScaleY));
-        double minX = widget == Widget.QUICK_SLOTS ? Math.min(0, quickMinX() * p.scaleX) : 0,
-                minY = widget == Widget.QUICK_SLOTS ? Math.min(0, quickMinY() * p.scaleY) : 0;
+        int w = (int) Math.ceil(Math.max(baseWidth(widget) * p.scaleX, baseWidth(widget) * p.frameScaleX)),
+                h = (int) Math.ceil(Math.max(baseHeight(widget) * p.scaleY, baseHeight(widget) * p.frameScaleY));
+        double minX = edgeMinX(widget, p), minY = edgeMinY(widget, p);
         p.x = Math.clamp(x, 0, Math.max(0, width - w)) - base.x - minX;
         p.y = Math.clamp(y, 0, Math.max(0, height - h)) - base.y - minY;
         save();
@@ -810,16 +808,15 @@ public final class MagicHudLayout {
             Widget widget, double sx, double sy, int width, int height, int vanillaHeight) {
         Point base = base(widget, width, height, vanillaHeight);
         Placement p = PLACEMENTS[widget.ordinal()];
-        double oldLeft = base.x + p.x + (widget == Widget.QUICK_SLOTS ? quickMinX() * p.scaleX : 0),
-                oldTop = base.y + p.y + (widget == Widget.QUICK_SLOTS ? quickMinY() * p.scaleY : 0);
+        double oldLeft = base.x + p.x + edgeMinX(widget, p),
+                oldTop = base.y + p.y + edgeMinY(widget, p);
         p.scaleX = Math.clamp(sx, .2, 2.25);
         p.scaleY = Math.clamp(sy, .2, 2.25);
         p.frameScaleX = p.scaleX;
         p.frameScaleY = p.scaleY;
         int w = (int) Math.ceil(baseWidth(widget) * p.scaleX),
                 h = (int) Math.ceil(baseHeight(widget) * p.scaleY);
-        double minX = widget == Widget.QUICK_SLOTS ? quickMinX() * p.scaleX : 0,
-                minY = widget == Widget.QUICK_SLOTS ? quickMinY() * p.scaleY : 0;
+        double minX = edgeMinX(widget, p), minY = edgeMinY(widget, p);
         p.x = Math.clamp(oldLeft, 0, Math.max(0, width - w)) - base.x - minX;
         p.y = Math.clamp(oldTop, 0, Math.max(0, height - h)) - base.y - minY;
         save();
@@ -848,22 +845,14 @@ public final class MagicHudLayout {
             quickRows = 1;
             quickCustom = false;
             quickCustomLayout = false;
-            for (int i = 0; i < QUICK_PLACEMENTS.length; i++) {
-                QUICK_PLACEMENTS[i].x = i * 32;
-                QUICK_PLACEMENTS[i].y = 0;
-                QUICK_PLACEMENTS[i].scale = 1;
-            }
+            resetQuickSlots();
         }
         if (widget == Widget.ELEMENTS) {
             elementColumns = 2;
             elementRows = 4;
             elementCustom = false;
             elementCustomLayout = false;
-            for (int i = 0; i < ELEMENT_PLACEMENTS.length; i++) {
-                ELEMENT_PLACEMENTS[i].x = 4 + (i % 2) * 20;
-                ELEMENT_PLACEMENTS[i].y = 13 + (i / 2) * 18;
-                ELEMENT_PLACEMENTS[i].scale = 1;
-            }
+            resetElementSlots();
         }
         save();
     }
@@ -883,16 +872,8 @@ public final class MagicHudLayout {
         quickCustomLayout = false;
         elementCustom = false;
         elementCustomLayout = false;
-        for (int i = 0; i < QUICK_PLACEMENTS.length; i++) {
-            QUICK_PLACEMENTS[i].x = i * 32;
-            QUICK_PLACEMENTS[i].y = 0;
-            QUICK_PLACEMENTS[i].scale = 1;
-        }
-        for (int i = 0; i < ELEMENT_PLACEMENTS.length; i++) {
-            ELEMENT_PLACEMENTS[i].x = 4 + (i % 2) * 20;
-            ELEMENT_PLACEMENTS[i].y = 13 + (i / 2) * 18;
-            ELEMENT_PLACEMENTS[i].scale = 1;
-        }
+        resetQuickSlots();
+        resetElementSlots();
         save();
     }
 
@@ -918,6 +899,7 @@ public final class MagicHudLayout {
             value.addProperty("text_hints", p.textHints);
             value.addProperty("title_visible", p.titleVisible);
             value.addProperty("background", p.background);
+            value.addProperty("vertical_mana", p.verticalMana);
             root.add(w.name(), value);
         }
         root.addProperty("quick_count", quickCount);
@@ -967,6 +949,7 @@ public final class MagicHudLayout {
             p.textHints = true;
             p.titleVisible = true;
             p.background = true;
+            p.verticalMana = false;
             if (root.has(w.name())) {
                 JsonObject value = root.getAsJsonObject(w.name());
                 p.x = value.has("x") ? value.get("x").getAsDouble() : 0;
@@ -1031,6 +1014,7 @@ public final class MagicHudLayout {
                                 ? value.get("title_visible").getAsBoolean()
                                 : p.textHints;
                 p.background = !value.has("background") || value.get("background").getAsBoolean();
+                p.verticalMana = value.has("vertical_mana") && value.get("vertical_mana").getAsBoolean();
             }
         }
         quickCount =
@@ -1346,7 +1330,7 @@ public final class MagicHudLayout {
         double padding = 2 * p.padding / scale;
         if (widget == Widget.BOOK_HINT) return 11.2 + padding;
         if (widget == Widget.MANA)
-            return Math.max(1, (horizontal ? MANA_WIDTH : MANA_HEIGHT) - 8 + padding);
+            return Math.max(1, (horizontal ? manaPanelWidth() : manaPanelHeight()) - 8 + padding);
         if (widget == Widget.CAST_STATUS)
             return padding
                     + (horizontal

@@ -205,9 +205,20 @@ public final class EffectGraph {
             Vec3 point,
             boolean self,
             boolean allowSpawn) {
+        world(caster, spell, graph, point, self, allowSpawn, 1.0);
+    }
+
+    public static void world(
+            ServerPlayer caster,
+            SpellDefinition spell,
+            List<JsonObject> graph,
+            Vec3 point,
+            boolean self,
+            boolean allowSpawn,
+            double fraction) {
         FusionRules.world(caster, spell, point, self);
         EffectRegistry.affectWorld(
-                new EffectContext.World(caster, spell, point, self, allowSpawn), graph);
+                new EffectContext.World(caster, spell, point, self, allowSpawn, fraction), graph);
     }
 
     private EffectGraph() {}

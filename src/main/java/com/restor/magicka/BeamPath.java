@@ -8,6 +8,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** Curved beam geometry, origin and trajectory tracing. */
 public final class BeamPath {
+    public static final double STANDING_EYE = 1.62;
     public record Trajectory(Vec3 end, double bend) {}
 
     public static boolean curved(SpellFormula formula) {
@@ -20,44 +21,44 @@ public final class BeamPath {
 
     /** Local offset in the caster view frame: x forward, y up, z right. */
     public static Vec3 handOffset(int size) {
-        return new Vec3(.72 + .05 * size, -.5 - .04 * size, .55);
+        return new Vec3(.72 + .05 * size, -1.15 - .05 * size, .55);
     }
 
-    /**
-     * View-relative cast point; uses only the horizontal view so looking down never drops it into
-     * the floor.
-     */
+    /** View-relative cast point. */
     public static Vec3 origin(Vec3 eye, Vec3 forward, int size) {
         return origin(eye, forward, 0, size);
     }
 
     public static Vec3 origin(Vec3 eye, Vec3 view, float yRot, int size) {
-        Vec3 dir = view.lengthSqr() < 1e-6 ? Vec3.directionFromRotation(0, yRot) : view.normalize();
-        Vec3 flat = new Vec3(dir.x, 0, dir.z);
         Vec3 forward =
+                view.lengthSqr() < 1e-6 ? Vec3.directionFromRotation(0, yRot) : view.normalize();
+        Vec3 flat = new Vec3(forward.x, 0, forward.z);
+        Vec3 dir =
                 flat.lengthSqr() < 1e-4 ? Vec3.directionFromRotation(0, yRot) : flat.normalize();
-        if (forward.lengthSqr() < 1e-6) forward = new Vec3(0, 0, 1);
-        Vec3 right = forward.cross(new Vec3(0, 1, 0));
+        if (dir.lengthSqr() < 1e-6) dir = new Vec3(0, 0, 1);
+        Vec3 right = dir.cross(new Vec3(0, 1, 0));
         right = right.lengthSqr() < 1e-4 ? new Vec3(1, 0, 0) : right.normalize();
+        Vec3 up = right.cross(forward);
         Vec3 hand = handOffset(size);
-        return eye.add(forward.scale(hand.x)).add(new Vec3(0, hand.y, 0)).add(right.scale(hand.z));
+        return eye.add(forward.scale(hand.x)).add(up.scale(hand.y)).add(right.scale(hand.z));
     }
 
     /** Shared server/client cast point clamped above the feet and pulled back from solid blocks. */
     public static Vec3 castOrigin(
             Level level, Entity context, Vec3 eye, Vec3 view, float yRot, int size, double feetY) {
-        Vec3 origin = origin(eye, view, yRot, size);
-        if (origin.y < feetY + .35) origin = new Vec3(origin.x, feetY + .35, origin.z);
+        Vec3 base = new Vec3(eye.x, feetY + STANDING_EYE, eye.z);
+        Vec3 origin = origin(base, view, yRot, size);
+        if (origin.y < feetY + .25) origin = new Vec3(origin.x, feetY + .25, origin.z);
         var hit =
                 level.clip(
                         new ClipContext(
-                                eye,
+                                base,
                                 origin,
                                 ClipContext.Block.COLLIDER,
                                 ClipContext.Fluid.NONE,
                                 context));
         if (hit.getType() != HitResult.Type.MISS) {
-            Vec3 delta = origin.subtract(eye);
+            Vec3 delta = origin.subtract(base);
             if (delta.lengthSqr() > 1e-6)
                 origin = hit.getLocation().subtract(delta.normalize().scale(.08));
         }
@@ -94,7 +95,6 @@ public final class BeamPath {
                                 * (1 + 2.5 * Math.max(0, direction.y) * Math.max(0, direction.y)),
                 slope = direction.y / hlen;
         Vec3 horizontal = new Vec3(direction.x / hlen, 0, direction.z / hlen);
-        double limit = Math.min(96, Math.max(1.5, distance));
         Vec3 previous = origin;
         double arc = 0, h = 0;
         for (int step = 0; step < 96; step++) {
@@ -103,28 +103,15 @@ public final class BeamPath {
             double nh = h + dh, ny = origin.y + slope * nh - k * nh * nh;
             Vec3 ahead = origin.add(horizontal.scale(nh));
             Vec3 next = new Vec3(ahead.x, ny, ahead.z);
-            double segment = previous.distanceTo(next);
-            if (arc + segment >= limit) {
-                double f = (limit - arc) / Math.max(1e-6, segment);
-                Vec3 last = previous.lerp(next, f);
-                var hit =
-                        level.clip(
-                                new ClipContext(
-                                        previous,
-                                        last,
-                                        ClipContext.Block.COLLIDER,
-                                        ClipContext.Fluid.NONE,
-                                        context));
-                Vec3 end = hit.getType() != HitResult.Type.MISS ? hit.getLocation() : last;
-                return new Trajectory(end, bend(origin, end, k));
-            }
-            var hit =
+            double segment = previous.distanceTo(next);            var hit =
                     level.clip(
                             new ClipContext(
                                     previous,
                                     next,
                                     ClipContext.Block.COLLIDER,
-                                    ClipContext.Fluid.NONE,
+                                    formula.magma() > 0
+                                            ? ClipContext.Fluid.ANY
+                                            : ClipContext.Fluid.NONE,
                                     context));
             if (hit.getType() != HitResult.Type.MISS)
                 return new Trajectory(hit.getLocation(), bend(origin, hit.getLocation(), k));

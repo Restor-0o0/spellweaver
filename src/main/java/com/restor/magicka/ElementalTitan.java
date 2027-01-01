@@ -6,7 +6,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -46,7 +45,6 @@ public class ElementalTitan extends ElementalMob {
             THROW_TICKS = 14,
             SLAM_TICKS = 18;
     static final double REACH = 20, SLAM_REACH = 8, SLAM_RADIUS = 5;
-    private ServerPlayer owner;
     private SpellDefinition spell;
     private EpicMagic.Channel channel;
     private List<JsonObject> slam = List.of();
@@ -140,11 +138,6 @@ public class ElementalTitan extends ElementalMob {
     public void addAdditionalSaveData(CompoundTag tag) {}
 
     @Override
-    public boolean shouldBeSaved() {
-        return false;
-    }
-
-    @Override
     public boolean isPickable() {
         return true;
     }
@@ -177,17 +170,8 @@ public class ElementalTitan extends ElementalMob {
         return Elementals.id(element(), "titan");
     }
 
-    @Override
-    protected Component getTypeName() {
-        return Component.translatable("entity.magicka." + modelId());
-    }
-
     public boolean sinking() {
         return entityData.get(SINKING);
-    }
-
-    public ServerPlayer owner() {
-        return owner;
     }
 
     public boolean ownedBy(Entity entity) {

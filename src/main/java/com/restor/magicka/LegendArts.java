@@ -222,7 +222,7 @@ final class LegendArts {
             }
             return;
         }
-        Vec3 from = p.getEyePosition(), look = p.getLookAngle(), to = reach(p, from, look, 64);
+        Vec3 from = SpellRuntime.handPoint(p, s.formula().size()), look = p.getLookAngle(), to = reach(p, from, look, 64);
         Entity hit =
                 level
                         .getEntities(
@@ -553,7 +553,7 @@ final class LegendArts {
             double angle,
             java.util.function.BiConsumer<Vec3, Double> front,
             java.util.function.BiConsumer<LivingEntity, Vec3> hit) {
-        Vec3 origin = p.getEyePosition().add(0, -.3, 0), dir = p.getLookAngle();
+        Vec3 origin = SpellRuntime.handPoint(p, s.formula().size()), dir = p.getLookAngle();
         double range = Math.clamp(s.number("radius", 7), 3, 16),
                 cos = Math.cos(Math.toRadians(angle));
         Set<UUID> struck = new HashSet<>();

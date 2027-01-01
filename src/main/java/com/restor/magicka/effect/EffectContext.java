@@ -28,6 +28,16 @@ public interface EffectContext {
             SpellDefinition spell,
             Vec3 point,
             boolean self,
-            boolean allowSpawn)
-            implements EffectContext {}
+            boolean allowSpawn,
+            double fraction)
+            implements EffectContext {
+        public World(
+                ServerPlayer caster,
+                SpellDefinition spell,
+                Vec3 point,
+                boolean self,
+                boolean allowSpawn) {
+            this(caster, spell, point, self, allowSpawn, 1.0);
+        }
+    }
 }
