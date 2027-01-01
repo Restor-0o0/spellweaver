@@ -5,26 +5,21 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import java.util.*;
 
-public class GearItem extends Item {
+public class GearItem extends GearBaseItem {
     public enum Kind { FOCUS, ROBE, RING, TRINKET, TOOL }
     public enum Grade { COMMON, UNCOMMON, RARE, LEGENDARY, WEIRD }
     public record Attr(Attribute attribute, AttributeModifier.Operation operation, double amount) {}
     public interface Action { void run(net.minecraft.server.level.ServerPlayer player); }
 
-    public final String id;
     public final Kind kind;
     public final Grade grade;
     public final boolean named;
     public final boolean lootable;
-    private final Map<MagicStats.Stat, Integer> stats;
-    private final Set<MagicGear.Trait> traits;
     private final Map<SpellFormula, JsonObject> patches;
-    private final List<GearRule> rules;
     private final List<Attr> attributes;
     private final Map<Element, Element> swaps;
     private final Set<Element> infusions;
@@ -35,16 +30,12 @@ public class GearItem extends Item {
     private GearItem(Builder builder) {
         super(new Properties().stacksTo(1).rarity(builder.grade == Grade.LEGENDARY ? net.minecraft.world.item.Rarity.EPIC
                 : builder.grade == Grade.RARE ? net.minecraft.world.item.Rarity.RARE
-                : builder.grade == Grade.UNCOMMON ? net.minecraft.world.item.Rarity.UNCOMMON : net.minecraft.world.item.Rarity.COMMON));
-        this.id = builder.id;
+                : builder.grade == Grade.UNCOMMON ? net.minecraft.world.item.Rarity.UNCOMMON : net.minecraft.world.item.Rarity.COMMON), builder);
         this.kind = builder.kind;
         this.grade = builder.grade;
         this.named = builder.named;
         this.lootable = builder.lootable;
-        this.stats = Map.copyOf(builder.stats);
-        this.traits = Set.copyOf(builder.traits);
         this.patches = Map.copyOf(builder.patches);
-        this.rules = List.copyOf(builder.rules);
         this.attributes = List.copyOf(builder.attributes);
         this.swaps = Map.copyOf(builder.swaps);
         this.infusions = Set.copyOf(builder.infusions);
@@ -64,10 +55,7 @@ public class GearItem extends Item {
         return net.minecraft.world.InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }
 
-    public Map<MagicStats.Stat, Integer> stats() { return stats; }
-    public Set<MagicGear.Trait> traits() { return traits; }
     public Map<SpellFormula, JsonObject> patches() { return patches; }
-    public List<GearRule> rules() { return rules; }
     public List<Attr> attributes() { return attributes; }
     public Map<Element, Element> swaps() { return swaps; }
     public Set<Element> infusions() { return infusions; }
@@ -117,25 +105,19 @@ public class GearItem extends Item {
 
     public static Builder of(String id, Kind kind, Grade grade) { return new Builder(id, kind, grade); }
 
-    public static final class Builder {
-        private final String id; private final Kind kind; private final Grade grade;
-        private final Map<MagicStats.Stat, Integer> stats = new EnumMap<>(MagicStats.Stat.class);
-        private final Set<MagicGear.Trait> traits = EnumSet.noneOf(MagicGear.Trait.class);
+    public static final class Builder extends GearBaseItem.Builder<Builder> {
+        private final Kind kind; private final Grade grade;
         private final Map<SpellFormula, JsonObject> patches = new HashMap<>();
         private final List<Attr> attributes = new ArrayList<>();
-        private final List<GearRule> rules = new ArrayList<>();
         private final Map<Element, Element> swaps = new EnumMap<>(Element.class);
         private final Set<Element> infusions = EnumSet.noneOf(Element.class);
         private double[] castBias;
         private Action action;
         private int cooldown = 40;
         private boolean named, lootable = true;
-        private Builder(String id, Kind kind, Grade grade) { this.id = id; this.kind = kind; this.grade = grade; }
+        private Builder(String id, Kind kind, Grade grade) { super(id); this.kind = kind; this.grade = grade; }
         public Builder action(int cooldown, Action action) { this.cooldown = cooldown; this.action = action; return this; }
-        public Builder stat(MagicStats.Stat stat, int delta) { stats.merge(stat, delta, Integer::sum); return this; }
-        public Builder trait(MagicGear.Trait trait) { traits.add(trait); return this; }
         public Builder patch(SpellFormula formula, JsonObject patch) { patches.put(formula, patch); return this; }
-        public Builder rule(String json) { rules.add(GearRule.parse(json)); return this; }
         public Builder named() { named = true; return this; }
         public Builder noLoot() { lootable = false; return this; }
         public Builder swap(Element from, Element to) { swaps.put(from, to); return this; }

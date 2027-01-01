@@ -1,10 +1,6 @@
 package com.restor.magicka;
 
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.syncher.EntityDataAccessor;
-import net.minecraft.network.syncher.EntityDataSerializers;
-import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
@@ -17,14 +13,11 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 /** A small elemental that follows its caster for a while and fights whatever threatens them. */
-public class Elemental extends PathfinderMob implements ElementalBody {
-    private static final EntityDataAccessor<Integer> ELEMENT = SynchedEntityData.defineId(Elemental.class, EntityDataSerializers.INT);
-    private static final EntityDataAccessor<Integer> ACTION = SynchedEntityData.defineId(Elemental.class, EntityDataSerializers.INT);
+public class Elemental extends ElementalMob {
     public static final int ATTACK = 1;
-    ServerPlayer owner;
     private SpellDefinition spell;
     private long until;
-    private int cooldown, windup, actionStart, shown, previous;
+    private int cooldown, windup;
     int slot;
     private LivingEntity target;
 
@@ -35,29 +28,13 @@ public class Elemental extends PathfinderMob implements ElementalBody {
     }
     void setup(ServerPlayer owner, SpellDefinition spell, Element element, long until) {
         this.owner = owner; this.spell = spell; this.until = until;
-        entityData.set(ELEMENT, element.ordinal());
+        setElement(element);
         setNoGravity(flyer());
         setPersistenceRequired();
         addTag("magicka_object");
     }
-    @Override protected void defineSynchedData() {
-        super.defineSynchedData();
-        entityData.define(ELEMENT, 0); entityData.define(ACTION, 0);
-    }
-    @Override public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
-        super.onSyncedDataUpdated(key);
-        if (ACTION.equals(key)) { previous = shown; shown = entityData.get(ACTION); actionStart = tickCount; }
-    }
-    @Override public Element element() { return Element.values()[Math.floorMod(entityData.get(ELEMENT), Element.values().length)]; }
-    @Override public int action() { return entityData.get(ACTION); }
-    @Override public int previousAction() { return previous; }
-    @Override public float actionTime(float partial) { return tickCount - actionStart + partial; }
-    public ServerPlayer owner() { return owner; }
     public boolean flyer() { return switch (element()) { case FIRE, LIGHTNING, ARCANE, DEATH -> true; default -> false; }; }
-    private void act(int action) { entityData.set(ACTION, action); }
 
-    @Override protected Component getTypeName() { return Component.translatable("entity.magicka." + modelId()); }
-    @Override public boolean shouldBeSaved() { return false; }
     @Override public void checkDespawn() {}
     @Override public boolean removeWhenFarAway(double distance) { return false; }
     @Override protected boolean shouldDropLoot() { return false; }

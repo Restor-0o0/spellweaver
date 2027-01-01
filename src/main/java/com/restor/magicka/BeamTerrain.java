@@ -31,30 +31,46 @@ public final class BeamTerrain {
         if(!MagicConfig.TERRAIN_DAMAGE.get()) return;
         ServerLevel level=p.serverLevel(); if(!level.hasChunkAt(BlockPos.containing(point))) return;
         SpellFormula f=s.formula();
-        if(trail) trail(p,level,f,point);
+        if(trail) {
+            trail(p,level,s,point);
+            if(f.magma()>0) magmaStream(p,s,point);
+        }
         if(f.death()>0) apply(level,p,point,1,6,(pos,state)->decay(level,p,pos,state));
+        if(f.magma()>0) apply(level,p,point,1,14,(pos,state)->magma(level,p,pos,state));
         if(f.life()>0) { if(complete) life(level,p,point); else apply(level,p,point,1,2,(pos,state)->grow(level,p,pos,state)); }
         if(f.water()>0) { apply(level,p,point,1,12,(pos,state)->quench(level,p,pos,state)); if(complete) hydrate(level,p,point); }
-        if(f.cold()>0||f.ice()>0) { apply(level,p,point,1,14,(pos,state)->freeze(level,p,pos,state)); if(complete) mound(level,p,point); }
+        if(f.cold()>0||f.ice()>0) { apply(level,p,point,1,14,(pos,state)->freeze(level,p,pos,state)); snowPatch(level,p,point,9); if(complete) mound(level,p,point); }
     }
 
-    private static void trail(ServerPlayer p,ServerLevel level,SpellFormula f,Vec3 point) {
+    private static void trail(ServerPlayer p,ServerLevel level,SpellDefinition s,Vec3 point) {
+        SpellFormula f=s.formula();
         long now=level.getGameTime();
         Trail previous=TRAILS.put(p.getUUID(),new Trail(level.dimension(),point,now));
         if(TRAILS.size()>2048) TRAILS.clear();
         if(previous==null||!previous.dimension().equals(level.dimension())||now-previous.time()>4) return;
         Vec3 from=previous.end();
         double distance=from.distanceTo(point);
-        if(distance<.5||distance>32) return;
-        int steps=(int)Math.ceil(distance/.8);
+        if(distance<.5||distance>96) return;
+        int steps=Math.min(64,(int)Math.ceil(distance/.8));
         for(int i=1;i<steps;i++) {
             Vec3 sample=from.lerp(point,i/(double)steps);
             if(!level.hasChunkAt(BlockPos.containing(sample))) continue;
             if(f.death()>0) apply(level,p,sample,1,2,(pos,state)->decay(level,p,pos,state));
             if(f.life()>0) apply(level,p,sample,1,1,(pos,state)->grow(level,p,pos,state));
             if(f.water()>0) apply(level,p,sample,1,2,(pos,state)->quench(level,p,pos,state));
+            if(f.magma()>0) {
+                apply(level,p,sample,1,4,(pos,state)->magma(level,p,pos,state));
+                magmaStream(p,s,sample);
+            }
             if(f.cold()>0||f.ice()>0) apply(level,p,sample,1,2,(pos,state)->freeze(level,p,pos,state));
+            if(f.cold()>0||f.ice()>0)snowPatch(level,p,sample,4);
         }
+    }
+
+    private static void magmaStream(ServerPlayer p,SpellDefinition s,Vec3 point) {
+        if(!s.source().has("fusion")||FusionRules.terrainReaction(s.formula())!=FusionRules.TerrainReaction.MAGMA) return;
+        double radius=FusionRules.magmaRadius(s);
+        WorldMagic.magmaGround(p,point,radius,120);
     }
 
     private interface Rule { boolean apply(BlockPos pos,BlockState state); }
@@ -69,13 +85,29 @@ public final class BeamTerrain {
         }
     }
 
+    private static final int[] CUBE_1=cubeOffsets(1),CUBE_2=cubeOffsets(2);
     private static List<BlockPos> cube(BlockPos center,int radius) {
-        List<BlockPos> positions=new ArrayList<>();
-        for(int dx=-radius;dx<=radius;dx++)for(int dy=-radius;dy<=radius;dy++)for(int dz=-radius;dz<=radius;dz++)positions.add(center.offset(dx,dy,dz));
-        positions.sort(Comparator.comparingDouble(pos->pos.distSqr(center)));
+        int[] offsets=radius==1?CUBE_1:radius==2?CUBE_2:cubeOffsets(radius);
+        List<BlockPos> positions=new ArrayList<>(offsets.length/3);
+        for(int i=0;i<offsets.length;i+=3)positions.add(center.offset(offsets[i],offsets[i+1],offsets[i+2]));
         return positions;
     }
 
+    private static int[] cubeOffsets(int radius) {
+        List<int[]> offsets=new ArrayList<>();
+        for(int dx=-radius;dx<=radius;dx++)for(int dy=-radius;dy<=radius;dy++)for(int dz=-radius;dz<=radius;dz++)offsets.add(new int[]{dx,dy,dz});
+        offsets.sort(Comparator.comparingInt(o->o[0]*o[0]+o[1]*o[1]+o[2]*o[2]));
+        int[] result=new int[offsets.size()*3];
+        for(int i=0;i<offsets.size();i++){int[] o=offsets.get(i);result[i*3]=o[0];result[i*3+1]=o[1];result[i*3+2]=o[2];}
+        return result;
+    }
+
+    private static boolean magma(ServerLevel level,ServerPlayer p,BlockPos pos,BlockState state) {
+        if(state.getBlock()!=Blocks.WATER || !state.getFluidState().is(FluidTags.WATER)) return false;
+        level.setBlock(pos,Blocks.STONE.defaultBlockState(),net.minecraft.world.level.block.Block.UPDATE_ALL);
+        level.sendParticles(ParticleTypes.LARGE_SMOKE,pos.getX()+.5,pos.getY()+.8,pos.getZ()+.5,4,.25,.2,.25,.01);
+        return true;
+    }
     private static boolean decay(ServerLevel level,ServerPlayer p,BlockPos pos,BlockState state) {
         if(state.isAir()) return false;
         BlockState result=null;
@@ -460,6 +492,31 @@ public final class BeamTerrain {
         return false;
     }
 
+    private static void snowPatch(ServerLevel level,ServerPlayer p,Vec3 point,int budget) {
+        BlockPos center=moundGround(level,BlockPos.containing(point));
+        if(center==null) return;
+        int edits=0;
+        int[][] offsets={{0,0},{-1,0},{1,0},{0,-1},{0,1},{-1,-1},{1,-1},{-1,1},{1,1}};
+        for(int[] offset:offsets) {
+            int dx=offset[0],dz=offset[1];
+            if(edits>=budget) return;
+            BlockPos base=moundGround(level,center.offset(dx,0,dz));
+            if(base==null) continue;
+            BlockPos cursor=base.above();
+            for(int k=0;k<8 && level.getBlockState(cursor).is(Blocks.SNOW_BLOCK);k++) cursor=cursor.above();
+            BlockState current=level.getBlockState(cursor);
+            if(current.getBlock() instanceof SnowLayerBlock) {
+                int layers=current.getValue(SnowLayerBlock.LAYERS);
+                if(layers<8 && WorldMagic.replace(p,cursor,current.setValue(SnowLayerBlock.LAYERS,layers+1))) edits++;
+                continue;
+            }
+            if(!(current.isAir()||current.getBlock() instanceof BushBlock||current.canBeReplaced())||!current.getFluidState().isEmpty()) continue;
+            BlockState below=level.getBlockState(cursor.below());
+            if(!(below.isFaceSturdy(level,cursor.below(),Direction.UP)||below.is(Blocks.SNOW_BLOCK))) continue;
+            BlockState snow=Blocks.SNOW.defaultBlockState();
+            if(snow.canSurvive(level,cursor)&&WorldMagic.replace(p,cursor,snow)) edits++;
+        }
+    }
     private static void mound(ServerLevel level,ServerPlayer p,Vec3 point) {
         BlockPos hit=moundGround(level,BlockPos.containing(point));
         if(hit==null) return;

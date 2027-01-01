@@ -8,7 +8,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
-import java.io.IOException;
 import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
@@ -17,13 +16,13 @@ import java.util.zip.DeflaterOutputStream;
 import java.util.zip.InflaterInputStream;
 
 public final class MagicHudLayout {
-    public static final int GRID_CELL=8,MANA_WIDTH=104,MANA_HEIGHT=21;
+    public static final int GRID_CELL=8,MANA_WIDTH=104,MANA_HEIGHT=21,MANA_VERTICAL_WIDTH=21,MANA_VERTICAL_HEIGHT=104;
     public enum Widget { ELEMENTS, QUICK_SLOTS, CAST_STATUS, BOOK_HINT, MANA }
     public record Point(int x,int y) {}
     public record Bounds(int x,int y,int width,int height) {
         public boolean contains(double px,double py){return px>=x && py>=y && px<x+width && py<y+height;}
     }
-    private static final class Placement {double x,y,scaleX=1,scaleY=1,frameScaleX=1,frameScaleY=1,opacity=1,padding=3,gap=4;int alignX=1,alignY=1,distribution,layer;boolean visible=true,textHints=true,titleVisible=true,background=true;}
+    private static final class Placement {double x,y,scaleX=1,scaleY=1,frameScaleX=1,frameScaleY=1,opacity=1,padding=3,gap=4;int alignX=1,alignY=1,distribution,layer;boolean visible=true,textHints=true,titleVisible=true,background=true,verticalMana=false;}
     private static final class SlotPlacement {double x,y,scale=1;}
     private static final Placement[] PLACEMENTS=new Placement[Widget.values().length];
     static {for(int i=0;i<PLACEMENTS.length;i++){PLACEMENTS[i]=new Placement();PLACEMENTS[i].layer=i;}}
@@ -44,7 +43,7 @@ public final class MagicHudLayout {
         int bottom=width>=410?height-6:height-Math.max(49,vanillaHeight)-7;
         int defaultHeight=quickRows*32-8;
         int presetY=Math.max(6,bottom-defaultHeight);
-        return switch(widget){case ELEMENTS->new Point(6,Math.max(6,height-110));case QUICK_SLOTS->new Point(panelX,presetY);case CAST_STATUS->new Point(panelX,Math.max(6,bottom-68-balanceHeight()));case BOOK_HINT->new Point(6,Math.max(6,height-25));case MANA->new Point(Math.max(6,(width-MANA_WIDTH)/2),Math.max(6,height-64));};
+        return switch(widget){case ELEMENTS->new Point(6,Math.max(6,height-110));case QUICK_SLOTS->new Point(panelX,presetY);case CAST_STATUS->new Point(panelX,Math.max(6,bottom-68-balanceHeight()));case BOOK_HINT->new Point(6,Math.max(6,height-25));case MANA->new Point(Math.max(6,(width-manaPanelWidth())/2),Math.max(6,height-64-(manaPanelHeight()-MANA_HEIGHT)));};
     }
     private static double quickMinX(){double min=0;if(quickCustom)for(int i=0;i<quickCount;i++)min=Math.min(min,QUICK_PLACEMENTS[i].x);return min;}
     private static double quickMinY(){double min=0;if(quickCustom)for(int i=0;i<quickCount;i++)min=Math.min(min,QUICK_PLACEMENTS[i].y);return min;}
@@ -72,7 +71,6 @@ public final class MagicHudLayout {
     public static int distribution(Widget widget){return PLACEMENTS[widget.ordinal()].distribution;}
     public static void cycleDistribution(Widget widget){Placement p=PLACEMENTS[widget.ordinal()];if(widget==Widget.ELEMENTS)elementCustom=false;if(widget==Widget.QUICK_SLOTS)quickCustom=false;p.distribution=(p.distribution+1)%3;save();}
     public static void moveElementTo(int index,int x,int y,int width,int height,int vanillaHeight){Point base=base(Widget.ELEMENTS,width,height,vanillaHeight);Placement p=PLACEMENTS[Widget.ELEMENTS.ordinal()];ELEMENT_PLACEMENTS[index].x=Math.max(4,(x-base.x-p.x)/p.scaleX);ELEMENT_PLACEMENTS[index].y=Math.max(13,(y-base.y-p.y)/p.scaleY);save();}
-    private static double elementMaxX(){double max=Math.max(45,4+elementColumns*20);for(int i=0;i<8;i++)max=Math.max(max,elementX(i)+17*elementScale(i));return max;}
     private static double elementMaxY(){double max=(titleVisible(Widget.ELEMENTS)?13:3)+elementRows*18-1;for(int i=0;i<8;i++)max=Math.max(max,elementY(i)+17*elementScale(i));return max;}
     private static double elementFrameMaxX(){if(!elementCustom)return Math.max(45,4+elementColumns*20);double max=45;for(int i=0;i<8;i++)max=Math.max(max,ELEMENT_PLACEMENTS[i].x+17);return max;}
     private static double elementFrameMaxY(){double top=titleVisible(Widget.ELEMENTS)?13:3;if(!elementCustom)return top+elementRows*18-1;double max=top+elementRows*18-1;for(int i=0;i<8;i++)max=Math.max(max,ELEMENT_PLACEMENTS[i].y+17);return max;}
@@ -87,20 +85,26 @@ public final class MagicHudLayout {
     public static int frameHeight(Widget widget,int contentHeight){Placement p=PLACEMENTS[widget.ordinal()];return Math.max(1,(int)Math.round(contentHeight*p.frameScaleY/p.scaleY));}
     private static double contentOffsetX(Widget widget){return alignedOffset(widget,true);}
     private static double contentOffsetY(Widget widget){return alignedOffset(widget,false);}
-    private static int baseWidth(Widget widget){return switch(widget){case ELEMENTS->(int)Math.ceil(elementFrameMaxX());case QUICK_SLOTS->Math.max(1,(int)Math.ceil(quickMaxX()-quickMinX()));case CAST_STATUS->111;case BOOK_HINT->21;case MANA->MANA_WIDTH;};}
-    private static int baseHeight(Widget widget){return switch(widget){case ELEMENTS->Math.max(1,(int)Math.ceil(elementFrameMaxY()+3));case QUICK_SLOTS->Math.max(1,(int)Math.ceil(quickMaxY()-quickMinY()));case CAST_STATUS->(titleVisible(Widget.CAST_STATUS)?36:23)+balanceHeight();case BOOK_HINT->21;case MANA->MANA_HEIGHT;};}
+    private static int baseWidth(Widget widget){return switch(widget){case ELEMENTS->(int)Math.ceil(elementFrameMaxX());case QUICK_SLOTS->Math.max(1,(int)Math.ceil(quickMaxX()-quickMinX()));case CAST_STATUS->111;case BOOK_HINT->21;case MANA->verticalMana()?MANA_VERTICAL_WIDTH:MANA_WIDTH;};}
+    private static int baseHeight(Widget widget){return switch(widget){case ELEMENTS->Math.max(1,(int)Math.ceil(elementFrameMaxY()+3));case QUICK_SLOTS->Math.max(1,(int)Math.ceil(quickMaxY()-quickMinY()));case CAST_STATUS->(titleVisible(Widget.CAST_STATUS)?36:23)+balanceHeight();case BOOK_HINT->21;case MANA->verticalMana()?MANA_VERTICAL_HEIGHT:MANA_HEIGHT;};}
+    private static double edgeMinX(Widget widget,Placement p){return widget==Widget.QUICK_SLOTS?Math.min(0,quickMinX()*p.scaleX):0;}
+    private static double edgeMinY(Widget widget,Placement p){return widget==Widget.QUICK_SLOTS?Math.min(0,quickMinY()*p.scaleY):0;}
+    private static double outerWidth(Widget widget,Placement p){return Math.max(baseWidth(widget)*p.scaleX,frameWidth(widget,baseWidth(widget))*p.scaleX);}
+    private static double outerHeight(Widget widget,Placement p){return Math.max(baseHeight(widget)*p.scaleY,frameHeight(widget,baseHeight(widget))*p.scaleY);}
+    private static void resetQuickSlots(){for(int i=0;i<QUICK_PLACEMENTS.length;i++){QUICK_PLACEMENTS[i].x=i*32;QUICK_PLACEMENTS[i].y=0;QUICK_PLACEMENTS[i].scale=1;}}
+    private static void resetElementSlots(){for(int i=0;i<ELEMENT_PLACEMENTS.length;i++){ELEMENT_PLACEMENTS[i].x=4+(i%2)*20;ELEMENT_PLACEMENTS[i].y=13+(i/2)*18;ELEMENT_PLACEMENTS[i].scale=1;}}
     public static Bounds bounds(Widget widget,int width,int height,int vanillaHeight){
         Point base=base(widget,width,height,vanillaHeight);Placement p=PLACEMENTS[widget.ordinal()];
-        double minX=widget==Widget.QUICK_SLOTS?Math.min(0,quickMinX()*p.scaleX):0,minY=widget==Widget.QUICK_SLOTS?Math.min(0,quickMinY()*p.scaleY):0;
-        double boundsWidth=Math.max(baseWidth(widget)*p.scaleX,frameWidth(widget,baseWidth(widget))*p.scaleX),boundsHeight=Math.max(baseHeight(widget)*p.scaleY,frameHeight(widget,baseHeight(widget))*p.scaleY);
+        double minX=edgeMinX(widget,p),minY=edgeMinY(widget,p);
+        double boundsWidth=outerWidth(widget,p),boundsHeight=outerHeight(widget,p);
         return new Bounds((int)Math.round(base.x+p.x+minX),(int)Math.round(base.y+p.y+minY),(int)Math.ceil(boundsWidth-minX),(int)Math.ceil(boundsHeight-minY));
     }
-    public static Bounds editBounds(Widget widget,int width,int height,int vanillaHeight){Point base=base(widget,width,height,vanillaHeight);Placement p=PLACEMENTS[widget.ordinal()];double minX=widget==Widget.QUICK_SLOTS?Math.min(0,quickMinX()*p.scaleX):0,minY=widget==Widget.QUICK_SLOTS?Math.min(0,quickMinY()*p.scaleY):0;int frameW=(int)Math.ceil(frameWidth(widget,baseWidth(widget))*p.scaleX),frameH=(int)Math.ceil(frameHeight(widget,baseHeight(widget))*p.scaleY);return new Bounds((int)Math.round(base.x+p.x+minX),(int)Math.round(base.y+p.y+minY),(int)Math.max(1,frameW-minX),(int)Math.max(1,frameH-minY));}
+    public static Bounds editBounds(Widget widget,int width,int height,int vanillaHeight){Point base=base(widget,width,height,vanillaHeight);Placement p=PLACEMENTS[widget.ordinal()];double minX=edgeMinX(widget,p),minY=edgeMinY(widget,p);int frameW=(int)Math.ceil(frameWidth(widget,baseWidth(widget))*p.scaleX),frameH=(int)Math.ceil(frameHeight(widget,baseHeight(widget))*p.scaleY);return new Bounds((int)Math.round(base.x+p.x+minX),(int)Math.round(base.y+p.y+minY),(int)Math.max(1,frameW-minX),(int)Math.max(1,frameH-minY));}
     public static void clampToScreen(int width,int height,int vanillaHeight){
         for(Widget widget:Widget.values()){
             Point base=base(widget,width,height,vanillaHeight);Placement p=PLACEMENTS[widget.ordinal()];
-            int w=(int)Math.ceil(Math.max(baseWidth(widget)*p.scaleX,frameWidth(widget,baseWidth(widget))*p.scaleX)),h=(int)Math.ceil(Math.max(baseHeight(widget)*p.scaleY,frameHeight(widget,baseHeight(widget))*p.scaleY));
-            double minX=widget==Widget.QUICK_SLOTS?Math.min(0,quickMinX()*p.scaleX):0,minY=widget==Widget.QUICK_SLOTS?Math.min(0,quickMinY()*p.scaleY):0;
+            int w=(int)Math.ceil(outerWidth(widget,p)),h=(int)Math.ceil(outerHeight(widget,p));
+            double minX=edgeMinX(widget,p),minY=edgeMinY(widget,p);
             p.x=net.minecraft.util.Mth.clamp(base.x+p.x+minX,0,Math.max(0,width-w))-base.x-minX;p.y=net.minecraft.util.Mth.clamp(base.y+p.y+minY,0,Math.max(0,height-h))-base.y-minY;
         }
     }
@@ -116,6 +120,8 @@ public final class MagicHudLayout {
     public static void toggleTitle(Widget widget){PLACEMENTS[widget.ordinal()].titleVisible=!PLACEMENTS[widget.ordinal()].titleVisible;save();}
     public static boolean textHints(Widget widget){return PLACEMENTS[widget.ordinal()].textHints;}
     public static void toggleTextHints(Widget widget){PLACEMENTS[widget.ordinal()].textHints=!PLACEMENTS[widget.ordinal()].textHints;save();}
+    public static boolean verticalMana(){return PLACEMENTS[Widget.MANA.ordinal()].verticalMana;}
+    public static void toggleVerticalMana(){Placement p=PLACEMENTS[Widget.MANA.ordinal()];p.verticalMana=!p.verticalMana;save();}
     public static boolean background(Widget widget){return PLACEMENTS[widget.ordinal()].background;}
     public static void toggleBackground(Widget widget){PLACEMENTS[widget.ordinal()].background=!PLACEMENTS[widget.ordinal()].background;save();}
     public static double opacity(Widget widget){return PLACEMENTS[widget.ordinal()].opacity;}
@@ -176,32 +182,32 @@ public final class MagicHudLayout {
     public static void moveTo(Widget widget,int x,int y,int width,int height,int vanillaHeight){
         Point base=base(widget,width,height,vanillaHeight);Placement p=PLACEMENTS[widget.ordinal()];
         int w=(int)Math.ceil(Math.max(baseWidth(widget)*p.scaleX,baseWidth(widget)*p.frameScaleX)),h=(int)Math.ceil(Math.max(baseHeight(widget)*p.scaleY,baseHeight(widget)*p.frameScaleY));
-        double minX=widget==Widget.QUICK_SLOTS?Math.min(0,quickMinX()*p.scaleX):0,minY=widget==Widget.QUICK_SLOTS?Math.min(0,quickMinY()*p.scaleY):0;
+        double minX=edgeMinX(widget,p),minY=edgeMinY(widget,p);
         p.x=net.minecraft.util.Mth.clamp(x,0,Math.max(0,width-w))-base.x-minX;p.y=net.minecraft.util.Mth.clamp(y,0,Math.max(0,height-h))-base.y-minY;save();
     }
     public static void scale(Widget widget,double value,int width,int height,int vanillaHeight){
         scale(widget,value,value,width,height,vanillaHeight);
     }
-    public static void scale(Widget widget,double sx,double sy,int width,int height,int vanillaHeight){Point base=base(widget,width,height,vanillaHeight);Placement p=PLACEMENTS[widget.ordinal()];double oldLeft=base.x+p.x+(widget==Widget.QUICK_SLOTS?quickMinX()*p.scaleX:0),oldTop=base.y+p.y+(widget==Widget.QUICK_SLOTS?quickMinY()*p.scaleY:0);p.scaleX=net.minecraft.util.Mth.clamp(sx,.2,2.25);p.scaleY=net.minecraft.util.Mth.clamp(sy,.2,2.25);p.frameScaleX=p.scaleX;p.frameScaleY=p.scaleY;int w=(int)Math.ceil(baseWidth(widget)*p.scaleX),h=(int)Math.ceil(baseHeight(widget)*p.scaleY);double minX=widget==Widget.QUICK_SLOTS?quickMinX()*p.scaleX:0,minY=widget==Widget.QUICK_SLOTS?quickMinY()*p.scaleY:0;p.x=net.minecraft.util.Mth.clamp(oldLeft,0,Math.max(0,width-w))-base.x-minX;p.y=net.minecraft.util.Mth.clamp(oldTop,0,Math.max(0,height-h))-base.y-minY;save();}
+    public static void scale(Widget widget,double sx,double sy,int width,int height,int vanillaHeight){Point base=base(widget,width,height,vanillaHeight);Placement p=PLACEMENTS[widget.ordinal()];double oldLeft=base.x+p.x+edgeMinX(widget,p),oldTop=base.y+p.y+edgeMinY(widget,p);p.scaleX=net.minecraft.util.Mth.clamp(sx,.2,2.25);p.scaleY=net.minecraft.util.Mth.clamp(sy,.2,2.25);p.frameScaleX=p.scaleX;p.frameScaleY=p.scaleY;int w=(int)Math.ceil(baseWidth(widget)*p.scaleX),h=(int)Math.ceil(baseHeight(widget)*p.scaleY);double minX=edgeMinX(widget,p),minY=edgeMinY(widget,p);p.x=net.minecraft.util.Mth.clamp(oldLeft,0,Math.max(0,width-w))-base.x-minX;p.y=net.minecraft.util.Mth.clamp(oldTop,0,Math.max(0,height-h))-base.y-minY;save();}
     public static void resizeFrame(Widget widget,double sx,double sy){Placement p=PLACEMENTS[widget.ordinal()];p.frameScaleX=net.minecraft.util.Mth.clamp(sx,.2,2.25);p.frameScaleY=net.minecraft.util.Mth.clamp(sy,.2,2.25);save();}
     public static void resizeContent(Widget widget,double sx,double sy){Placement p=PLACEMENTS[widget.ordinal()];p.scaleX=net.minecraft.util.Mth.clamp(sx,.2,2.25);p.scaleY=net.minecraft.util.Mth.clamp(sy,.2,2.25);save();}
     public static void reset(Widget widget){
         PLACEMENTS[widget.ordinal()]=new Placement();PLACEMENTS[widget.ordinal()].layer=widget.ordinal();
-        if(widget==Widget.QUICK_SLOTS){quickCount=4;quickColumns=4;quickRows=1;quickCustom=false;quickCustomLayout=false;for(int i=0;i<QUICK_PLACEMENTS.length;i++){QUICK_PLACEMENTS[i].x=i*32;QUICK_PLACEMENTS[i].y=0;QUICK_PLACEMENTS[i].scale=1;}}
-        if(widget==Widget.ELEMENTS){elementColumns=2;elementRows=4;elementCustom=false;elementCustomLayout=false;for(int i=0;i<ELEMENT_PLACEMENTS.length;i++){ELEMENT_PLACEMENTS[i].x=4+(i%2)*20;ELEMENT_PLACEMENTS[i].y=13+(i/2)*18;ELEMENT_PLACEMENTS[i].scale=1;}}
+        if(widget==Widget.QUICK_SLOTS){quickCount=4;quickColumns=4;quickRows=1;quickCustom=false;quickCustomLayout=false;resetQuickSlots();}
+        if(widget==Widget.ELEMENTS){elementColumns=2;elementRows=4;elementCustom=false;elementCustomLayout=false;resetElementSlots();}
         save();
     }
-    public static void resetAll(){for(int i=0;i<PLACEMENTS.length;i++){PLACEMENTS[i]=new Placement();PLACEMENTS[i].layer=i;}quickCount=4;quickColumns=4;quickRows=1;elementColumns=2;elementRows=4;gridSnap=true;quickCustom=false;quickCustomLayout=false;elementCustom=false;elementCustomLayout=false;for(int i=0;i<QUICK_PLACEMENTS.length;i++){QUICK_PLACEMENTS[i].x=i*32;QUICK_PLACEMENTS[i].y=0;QUICK_PLACEMENTS[i].scale=1;}for(int i=0;i<ELEMENT_PLACEMENTS.length;i++){ELEMENT_PLACEMENTS[i].x=4+(i%2)*20;ELEMENT_PLACEMENTS[i].y=13+(i/2)*18;ELEMENT_PLACEMENTS[i].scale=1;}save();}
+    public static void resetAll(){for(int i=0;i<PLACEMENTS.length;i++){PLACEMENTS[i]=new Placement();PLACEMENTS[i].layer=i;}quickCount=4;quickColumns=4;quickRows=1;elementColumns=2;elementRows=4;gridSnap=true;quickCustom=false;quickCustomLayout=false;elementCustom=false;elementCustomLayout=false;resetQuickSlots();resetElementSlots();save();}
     private static JsonObject toJson(){
         JsonObject root=new JsonObject();
-        for(Widget w:Widget.values()){Placement p=PLACEMENTS[w.ordinal()];JsonObject value=new JsonObject();value.addProperty("x",p.x);value.addProperty("y",p.y);value.addProperty("scale_x",p.scaleX);value.addProperty("scale_y",p.scaleY);value.addProperty("frame_scale_x",p.frameScaleX);value.addProperty("frame_scale_y",p.frameScaleY);value.addProperty("padding",p.padding);value.addProperty("gap",p.gap);value.addProperty("opacity",p.opacity);value.addProperty("align_x",p.alignX);value.addProperty("align_y",p.alignY);value.addProperty("distribution",p.distribution);value.addProperty("layer",p.layer);value.addProperty("visible",p.visible);value.addProperty("text_hints",p.textHints);value.addProperty("title_visible",p.titleVisible);value.addProperty("background",p.background);root.add(w.name(),value);}
+        for(Widget w:Widget.values()){Placement p=PLACEMENTS[w.ordinal()];JsonObject value=new JsonObject();value.addProperty("x",p.x);value.addProperty("y",p.y);value.addProperty("scale_x",p.scaleX);value.addProperty("scale_y",p.scaleY);value.addProperty("frame_scale_x",p.frameScaleX);value.addProperty("frame_scale_y",p.frameScaleY);value.addProperty("padding",p.padding);value.addProperty("gap",p.gap);value.addProperty("opacity",p.opacity);value.addProperty("align_x",p.alignX);value.addProperty("align_y",p.alignY);value.addProperty("distribution",p.distribution);value.addProperty("layer",p.layer);value.addProperty("visible",p.visible);value.addProperty("text_hints",p.textHints);value.addProperty("title_visible",p.titleVisible);value.addProperty("background",p.background);value.addProperty("vertical_mana",p.verticalMana);root.add(w.name(),value);}
         root.addProperty("quick_count",quickCount);root.addProperty("quick_columns",quickColumns);root.addProperty("quick_rows",quickRows);root.addProperty("grid_snap",gridSnap);root.addProperty("quick_custom",quickCustom);root.addProperty("quick_custom_layout",quickCustomLayout);root.addProperty("element_columns",elementColumns);root.addProperty("element_rows",elementRows);root.addProperty("element_custom",elementCustom);root.addProperty("element_custom_layout",elementCustomLayout);
         for(int i=0;i<QUICK_PLACEMENTS.length;i++){SlotPlacement p=QUICK_PLACEMENTS[i];JsonObject value=new JsonObject();value.addProperty("x",p.x);value.addProperty("y",p.y);value.addProperty("scale",p.scale);root.add("quick_slot_"+i,value);}
         for(int i=0;i<ELEMENT_PLACEMENTS.length;i++){SlotPlacement p=ELEMENT_PLACEMENTS[i];JsonObject value=new JsonObject();value.addProperty("x",p.x);value.addProperty("y",p.y);value.addProperty("scale",p.scale);root.add("element_slot_"+i,value);}
         return root;
     }
     private static void apply(JsonObject root){
-        for(Widget w:Widget.values()){Placement p=PLACEMENTS[w.ordinal()];p.x=0;p.y=0;p.scaleX=1;p.scaleY=1;p.frameScaleX=1;p.frameScaleY=1;p.opacity=1;p.alignX=1;p.alignY=1;p.distribution=0;p.layer=w.ordinal();p.visible=true;p.textHints=true;p.titleVisible=true;p.background=true;if(root.has(w.name())){JsonObject value=root.getAsJsonObject(w.name());p.x=value.has("x")?value.get("x").getAsDouble():0;p.y=value.has("y")?value.get("y").getAsDouble():0;double old=value.has("scale")?value.get("scale").getAsDouble():1;p.scaleX=net.minecraft.util.Mth.clamp(value.has("scale_x")?value.get("scale_x").getAsDouble():old,.2,2.25);p.scaleY=net.minecraft.util.Mth.clamp(value.has("scale_y")?value.get("scale_y").getAsDouble():old,.2,2.25);p.frameScaleX=net.minecraft.util.Mth.clamp(value.has("frame_scale_x")?value.get("frame_scale_x").getAsDouble():p.scaleX,.2,2.25);p.frameScaleY=net.minecraft.util.Mth.clamp(value.has("frame_scale_y")?value.get("frame_scale_y").getAsDouble():p.scaleY,.2,2.25);p.padding=value.has("padding")?net.minecraft.util.Mth.clamp(value.get("padding").getAsDouble(),0,24):3;p.gap=value.has("gap")?net.minecraft.util.Mth.clamp(value.get("gap").getAsDouble(),0,24):4;p.opacity=net.minecraft.util.Mth.clamp(value.has("opacity")?value.get("opacity").getAsDouble():1,.15,1);p.alignX=net.minecraft.util.Mth.clamp(value.has("align_x")?value.get("align_x").getAsInt():1,0,2);p.alignY=net.minecraft.util.Mth.clamp(value.has("align_y")?value.get("align_y").getAsInt():1,0,2);p.distribution=net.minecraft.util.Mth.clamp(value.has("distribution")?value.get("distribution").getAsInt():0,0,2);p.layer=net.minecraft.util.Mth.clamp(value.has("layer")?value.get("layer").getAsInt():w.ordinal(),0,PLACEMENTS.length-1);p.visible=!value.has("visible")||value.get("visible").getAsBoolean();p.textHints=!value.has("text_hints")||value.get("text_hints").getAsBoolean();p.titleVisible=value.has("title_visible")?value.get("title_visible").getAsBoolean():p.textHints;p.background=!value.has("background")||value.get("background").getAsBoolean();}}
+        for(Widget w:Widget.values()){Placement p=PLACEMENTS[w.ordinal()];p.x=0;p.y=0;p.scaleX=1;p.scaleY=1;p.frameScaleX=1;p.frameScaleY=1;p.opacity=1;p.alignX=1;p.alignY=1;p.distribution=0;p.layer=w.ordinal();p.visible=true;p.textHints=true;p.titleVisible=true;p.background=true;p.verticalMana=false;if(root.has(w.name())){JsonObject value=root.getAsJsonObject(w.name());p.x=value.has("x")?value.get("x").getAsDouble():0;p.y=value.has("y")?value.get("y").getAsDouble():0;double old=value.has("scale")?value.get("scale").getAsDouble():1;p.scaleX=net.minecraft.util.Mth.clamp(value.has("scale_x")?value.get("scale_x").getAsDouble():old,.2,2.25);p.scaleY=net.minecraft.util.Mth.clamp(value.has("scale_y")?value.get("scale_y").getAsDouble():old,.2,2.25);p.frameScaleX=net.minecraft.util.Mth.clamp(value.has("frame_scale_x")?value.get("frame_scale_x").getAsDouble():p.scaleX,.2,2.25);p.frameScaleY=net.minecraft.util.Mth.clamp(value.has("frame_scale_y")?value.get("frame_scale_y").getAsDouble():p.scaleY,.2,2.25);p.padding=value.has("padding")?net.minecraft.util.Mth.clamp(value.get("padding").getAsDouble(),0,24):3;p.gap=value.has("gap")?net.minecraft.util.Mth.clamp(value.get("gap").getAsDouble(),0,24):4;p.opacity=net.minecraft.util.Mth.clamp(value.has("opacity")?value.get("opacity").getAsDouble():1,.15,1);p.alignX=net.minecraft.util.Mth.clamp(value.has("align_x")?value.get("align_x").getAsInt():1,0,2);p.alignY=net.minecraft.util.Mth.clamp(value.has("align_y")?value.get("align_y").getAsInt():1,0,2);p.distribution=net.minecraft.util.Mth.clamp(value.has("distribution")?value.get("distribution").getAsInt():0,0,2);p.layer=net.minecraft.util.Mth.clamp(value.has("layer")?value.get("layer").getAsInt():w.ordinal(),0,PLACEMENTS.length-1);p.visible=!value.has("visible")||value.get("visible").getAsBoolean();p.textHints=!value.has("text_hints")||value.get("text_hints").getAsBoolean();p.titleVisible=value.has("title_visible")?value.get("title_visible").getAsBoolean():p.textHints;p.background=!value.has("background")||value.get("background").getAsBoolean();p.verticalMana=value.has("vertical_mana")&&value.get("vertical_mana").getAsBoolean();}}
         quickCount=net.minecraft.util.Mth.clamp(root.has("quick_count")?root.get("quick_count").getAsInt():4,4,12);quickColumns=net.minecraft.util.Mth.clamp(root.has("quick_columns")?root.get("quick_columns").getAsInt():4,1,quickCount);quickRows=net.minecraft.util.Mth.clamp(root.has("quick_rows")?root.get("quick_rows").getAsInt():(quickCount+quickColumns-1)/quickColumns,1,12);
         if(quickColumns*quickRows<quickCount){quickRows=(quickCount+quickColumns-1)/quickColumns;}gridSnap=!root.has("grid_snap") || root.get("grid_snap").getAsBoolean();quickCustom=root.has("quick_custom") && root.get("quick_custom").getAsBoolean();quickCustomLayout=root.has("quick_custom_layout")?root.get("quick_custom_layout").getAsBoolean():quickCustom;
         for(int i=0;i<QUICK_PLACEMENTS.length;i++){SlotPlacement slot=QUICK_PLACEMENTS[i];slot.x=(i%quickColumns)*32;slot.y=(i/quickColumns)*32;slot.scale=1;if(root.has("quick_slot_"+i)){JsonObject value=root.getAsJsonObject("quick_slot_"+i);slot.x=value.has("x")?value.get("x").getAsDouble():slot.x;slot.y=value.has("y")?value.get("y").getAsDouble():slot.y;slot.scale=net.minecraft.util.Mth.clamp(value.has("scale")?value.get("scale").getAsDouble():1,.6,3);}}
@@ -285,7 +291,7 @@ public final class MagicHudLayout {
         double scale=horizontal?p.scaleX:p.scaleY;
         double padding=2*p.padding/scale;
         if(widget==Widget.BOOK_HINT)return 11.2+padding;
-        if(widget==Widget.MANA)return Math.max(1,(horizontal?MANA_WIDTH:MANA_HEIGHT)-8+padding);
+        if(widget==Widget.MANA)return Math.max(1,(horizontal?manaPanelWidth():manaPanelHeight())-8+padding);
         if(widget==Widget.CAST_STATUS)return padding+(horizontal?Math.max(balanceHeight()>0?105:0,17*castCount+(castCount-1)*p.gap/scale):17+(p.titleVisible?13:0)+balanceHeight());
         boolean elements=widget==Widget.ELEMENTS,custom=elements?elementCustom:quickCustom;
         int columns=elements?elementColumns:quickColumns,rows=elements?elementRows:quickRows,count=elements?8:quickCount;
