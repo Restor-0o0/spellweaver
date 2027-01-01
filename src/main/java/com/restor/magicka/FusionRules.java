@@ -3,7 +3,6 @@ package com.restor.magicka;
 import com.google.gson.*;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import java.util.*;
 
@@ -112,11 +111,13 @@ public final class FusionRules {
         if(water+steam>0)return TerrainReaction.STEAM;
         return TerrainReaction.MAGMA;
     }
+    public static double terrainRadius(SpellDefinition spell) { return Math.max(.5,Math.min(8,spell.number("burst_radius",spell.number("radius",2.5)))); }
+    public static double magmaRadius(SpellDefinition spell) { return Math.max(.8,terrainRadius(spell)*.5); }
     public static void world(ServerPlayer caster, SpellDefinition spell, net.minecraft.world.phys.Vec3 point, boolean self) {
         if(self || !spell.source().has("fusion"))return;
-        double radius=Mth.clamp(spell.number("burst_radius",spell.number("radius",2.5)),.5,8);
+        double radius = terrainRadius(spell);
         switch(terrainReaction(spell.formula())) {
-            case MAGMA -> WorldMagic.magmaGround(caster,point,radius,120);
+            case MAGMA -> WorldMagic.magmaGround(caster, point, magmaRadius(spell), 120);
             case STEAM -> WorldMagic.steamCloud(caster,point,radius);
             case CRUST -> WorldMagic.magmaCrust(caster,point,radius);
             default -> {}

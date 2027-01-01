@@ -239,7 +239,7 @@ public final class MagicClient implements ClientModInitializer {
         if (!com.restor.magicka.MagicConfig.CONSTRUCTION.get()) return;
         Formula formula = Formula.unpack(state.formula());
         var recipe = spell(formula);
-        var path = new com.restor.magicka.MagicConstructionManager.Plan(mc.player, recipe, false, com.restor.magicka.SpellRuntime.origin(mc.player,recipe.origin()));
+        var path = new com.restor.magicka.MagicConstructionManager.Plan(mc.player, recipe, false, com.restor.magicka.SpellRuntime.origin(mc.player,recipe.origin(),recipe.formula().size()));
         var camera = event.getCamera().getPosition();
         var stack = event.getPoseStack();
         stack.pushPose(); stack.translate(-camera.x, -camera.y, -camera.z);
@@ -272,7 +272,7 @@ public final class MagicClient implements ClientModInitializer {
                 NeoForge.EVENT_BUS.post(new RenderLevelStageEvent(
                         RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS,
                         context.matrixStack(), context.camera(), context.tickDelta())));
-        WorldRenderEvents.END.register(context ->
+        WorldRenderEvents.AFTER_TRANSLUCENT.register(context ->
                 NeoForge.EVENT_BUS.post(new RenderLevelStageEvent(
                         RenderLevelStageEvent.Stage.AFTER_PARTICLES,
                         context.matrixStack(), context.camera(), context.tickDelta())));

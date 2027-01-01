@@ -50,6 +50,14 @@ public final class MagicHud {
         return null;
     }
     private static void manaBar(GuiGraphics g,int x,int y,float mana,float max){
+        if(MagicHudLayout.verticalMana()){
+            int barX=x+(MagicHudLayout.manaPanelWidth()-4)/2,barY=y+4,barWidth=4,barHeight=MagicHudLayout.manaPanelHeight()-8;
+            g.fill(barX,barY,barX+barWidth,barY+barHeight,0xFF2A2536);
+            int filled=Math.round(barHeight*net.minecraft.util.Mth.clamp(mana/Math.max(1f,max),0f,1f));
+            if(filled>0)g.fill(barX,barY+barHeight-filled,barX+barWidth,barY+barHeight,0xFF64B5F6);
+            g.renderOutline(barX,barY,barWidth,barHeight,0xFF423E4C);
+            return;
+        }
         if(MagicHudLayout.textHints(MagicHudLayout.Widget.MANA))UiText.line(g,Component.translatable("balance.magicka.mana",(int)Math.floor(mana),(int)Math.floor(max)),x+4,y+2,MagicHudLayout.manaPanelWidth()-8,9,.75f,false,0xFFB8D8FF);
         int barX=x+4,barY=y+13,barWidth=MagicHudLayout.manaPanelWidth()-8,barHeight=4;
         g.fill(barX,barY,barX+barWidth,barY+barHeight,0xFF2A2536);

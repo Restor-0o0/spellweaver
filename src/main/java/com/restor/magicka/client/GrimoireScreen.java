@@ -10,9 +10,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import java.text.Normalizer;
 import java.util.*;
 
@@ -25,7 +22,6 @@ public final class GrimoireScreen extends Screen {
     private static final int COMPOSITES=Element.values().length-Element.BASE.size();
     private static final Style RUNES=Style.EMPTY.withFont(new ResourceLocation("minecraft", "alt"));
     private static final ResourceLocation EMBLEM=new ResourceLocation(Magicka.ID,"textures/gui/cover_emblem.png");
-    private static final ResourceLocation ELEMENTS=new ResourceLocation(Magicka.ID,"textures/gui/elements.png");
     private record StatRow(MagicStats.Stat stat,int x,int y,int width){}
     private record RecipeRune(Element element,int composite){}
     private interface Face{void draw(GuiGraphics g,int side);}
@@ -339,8 +335,10 @@ public final class GrimoireScreen extends Screen {
         }
     }
     private void mark(int at,String glyph,Component tip,Button.OnPress press,boolean on){
-        var b=addRenderableWidget(new RuneButton(sideX(0),sideY(0,at),18,16,Component.literal(glyph),press,on));if(tip!=null)b.setTooltip(tip);
+        var b=addRenderableWidget(new RuneButton(markX(at),markY(at),18,16,Component.literal(glyph),press,on));if(tip!=null)b.setTooltip(tip);
     }
+    private int markX(int at){return frameX+frameWidth+4+(stacked()?(at%2)*CELL_W:0);}
+    private int markY(int at){return sideY(0,stacked()?at/2:at);}
     private boolean stacked(){return bookHeight-8>=13.5f*16;}
     private int sideX(int group){return frameX+frameWidth+4+(stacked()?0:group)*CELL_W;}
     private int runesY(){return tagsY()+(TAGS.length+3)/4*18+2;}
@@ -355,7 +353,7 @@ public final class GrimoireScreen extends Screen {
         return sideY(1,target);
     }
     private int sideY(int group,float index){
-        float cell=Math.min(CELL,(bookHeight-8)/13.5f),at=group==1 && stacked()?5.5f+index:index;
+        float cell=Math.min(CELL,(bookHeight-8)/13.5f),at=group==1 && stacked()?3.5f+index:index;
         return y+6+Math.round(at*cell);
     }
 
@@ -752,8 +750,25 @@ public final class GrimoireScreen extends Screen {
                 for(int i=0;i<4;i++){int lx=cx+dir*(i-2)-(dir<0?1:0);g.fill(lx,cy-3+i,lx+1,cy+4-i,color);}
                 return;
             }
+            if(pixelGlyph(g,glyph,x,y,width,height,color))return;
             UiText.line(g,label,x+2,y+2,width-4,height-4,1,true,color);
             if(tip!=null&&isHoveredOrFocused())g.renderTooltip(net.minecraft.client.Minecraft.getInstance().font,tip,mouseX,mouseY);
+        }
+        private static boolean pixelGlyph(GuiGraphics g,String glyph,int x,int y,int width,int height,int color){
+            String[] rows=switch(glyph){
+                case "×"->new String[]{"#.....#",".#...#.","..#.#..","...#...","..#.#..",".#...#.","#.....#"};
+                case "?"->new String[]{".###.","#...#","....#","...#.","..#..",".....","..#.."};
+                case "✦"->new String[]{"...#...","..###..","#######","..###..","...#..."};
+                case "✎"->new String[]{".....##","....##.","...##..","..##...",".##....","##.....","#......"};
+                case "★"->new String[]{"...#...","..###..","#######",".#####.","..###..",".##.##.","#.....#"};
+                case "⚙"->new String[]{"#.#.#.#",".#####.","##...##",".#...#.","##...##",".#####.","#.#.#.#"};
+                case "↺"->new String[]{".####.","#....#","#.....","#..###","#....#","#....#",".####."};
+                default->null;
+            };
+            if(rows==null)return false;
+            int ox=x+(width-rows[0].length())/2,oy=y+(height-rows.length)/2;
+            for(int r=0;r<rows.length;r++)for(int c=0;c<rows[r].length();c++)if(rows[r].charAt(c)=='#')g.fill(ox+c,oy+r,ox+c+1,oy+r+1,color);
+            return true;
         }
     }
     private static final class TagButton extends Button {
