@@ -119,7 +119,7 @@ final class LegendArts {
             }
             return;
         }
-        Vec3 from = p.getEyePosition(), look = p.getLookAngle(), to = reach(p,from,look,64);
+        Vec3 from = SpellRuntime.handPoint(p,s.formula().size()), look = p.getLookAngle(), to = reach(p,from,look,64);
         Entity hit = level.getEntities(p,new AABB(from,to).inflate(1),e -> e.isAlive() && !e.isSpectator() && (e instanceof LivingEntity || loot.test(e) || e instanceof Projectile)
                         && e.getBoundingBox().inflate(.3).clip(from,to).isPresent())
                 .stream().min(Comparator.comparingDouble(e -> e.distanceToSqr(from))).orElse(null);
@@ -256,7 +256,7 @@ final class LegendArts {
         return all || to.lengthSqr() < 1 || to.normalize().dot(dir) >= cos;
     }
     private static void wave(ServerPlayer p, SpellDefinition s, boolean self, double angle, java.util.function.BiConsumer<Vec3,Double> front, java.util.function.BiConsumer<LivingEntity,Vec3> hit) {
-        Vec3 origin = p.getEyePosition().add(0,-.3,0), dir = p.getLookAngle();
+        Vec3 origin = SpellRuntime.handPoint(p,s.formula().size()), dir = p.getLookAngle();
         double range = Math.clamp(s.number("radius",7),3,16), cos = Math.cos(Math.toRadians(angle));
         Set<UUID> struck = new HashSet<>();
         SpellRuntime.repeat(p,6,age -> {

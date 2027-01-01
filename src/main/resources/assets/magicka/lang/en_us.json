@@ -2815,5 +2815,6 @@
   "book.magicka.mage_page_formula": "Formula length: up to %s elements",
   "book.magicka.mage_page_next": "Unlocks: %s elements at level %s",
   "book.magicka.mage_page_bonus": "Bonuses: +%s%% cast speed, +%s%% spell damage",
-  "book.magicka.mage_page_hint": "Mage experience comes from casting spells, defeating hostile mobs with magic and reading scrolls. Life magic also restores mana over time."
+  "book.magicka.mage_page_hint": "Mage experience comes from casting spells, defeating hostile mobs with magic and reading scrolls. Life magic also restores mana over time.",
+  "screen.magicka.hud_layout.vertical": "Vertical: %s"
 }
