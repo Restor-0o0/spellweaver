@@ -56,14 +56,11 @@ public final class SpellRuntime {
     }
 
     private static boolean add(ActiveSpell value) {
-        if (ACTIVE.size() + PENDING.size() >= 2048
-                || java.util.stream.Stream.concat(ACTIVE.stream(), PENDING.stream())
-                                .filter(a -> a.caster().getUUID().equals(value.caster().getUUID()))
-                                .count()
-                        >= MagicConfig.MAX_RUNTIME.get()) {
-            value.dispose();
-            return false;
-        }
+        if (ACTIVE.size()+PENDING.size() >= 2048) { value.dispose(); return false; }
+        UUID id=value.caster().getUUID();int owned=0;
+        for(var a:PENDING)if(a.caster().getUUID().equals(id)){if(++owned>=MagicConfig.MAX_RUNTIME.get())break;}
+        if(owned<MagicConfig.MAX_RUNTIME.get())for(var a:ACTIVE)if(a.caster().getUUID().equals(id)){if(++owned>=MagicConfig.MAX_RUNTIME.get())break;}
+        if(owned>=MagicConfig.MAX_RUNTIME.get()) { value.dispose(); return false; }
         if (SpellBalance.context() != null) CASTS.put(value, SpellBalance.context());
         OWNERS.put(value.caster().getUUID(), value.caster());
         LEVELS.put(value, value.caster().serverLevel());
@@ -194,22 +191,7 @@ public final class SpellRuntime {
                     MagicStatuses.Status.MANA_REGENERATING,
                     140 + 40 * Math.min(3, s.formula().life()),
                     Math.min(5, s.formula().life()));
-        p.serverLevel()
-                .playSound(
-                        null,
-                        p.blockPosition(),
-                        net.minecraft.sounds.SoundEvents.EVOKER_CAST_SPELL,
-                        net.minecraft.sounds.SoundSource.PLAYERS,
-                        .22f,
-                        1.1f);
-        p.serverLevel()
-                .playSound(
-                        null,
-                        p.blockPosition(),
-                        SpellVfx.tone(s.formula()),
-                        net.minecraft.sounds.SoundSource.PLAYERS,
-                        .32f,
-                        1.0f);
+        p.serverLevel().playSound(null,p.blockPosition(),SpellVfx.tone(s.formula()),net.minecraft.sounds.SoundSource.PLAYERS,.55f,SpellVfx.tonePitch(s.formula()));
         if (s.formula().size() >= 5) {
             p.serverLevel()
                     .playSound(
@@ -432,10 +414,21 @@ public final class SpellRuntime {
     }
 
     private static Vec3 beamAim(ServerPlayer p, SpellDefinition s) {
-        return beamEnd(
-                p,
-                reach(p, s),
-                s.formula().cold() > 0 || s.formula().ice() > 0 || s.formula().water() > 0);
+        Vec3 from = castOrigin(p, s);
+        double range = Math.min(reach(p, s), 128);
+        ClipContext.Fluid fluid =
+                s.formula().cold() > 0 || s.formula().ice() > 0 || s.formula().water() > 0
+                        ? ClipContext.Fluid.SOURCE_ONLY
+                        : ClipContext.Fluid.NONE;
+        return p.serverLevel()
+                .clip(
+                        new ClipContext(
+                                from,
+                                from.add(p.getLookAngle().scale(range)),
+                                ClipContext.Block.COLLIDER,
+                                fluid,
+                                p))
+                .getLocation();
     }
 
     private static List<LivingEntity> along(ServerPlayer p, Vec3 from, Vec3 end, boolean spray) {
@@ -540,266 +533,111 @@ public final class SpellRuntime {
         return BeamPath.trace(p.level(), p, formula, origin, aim);
     }
 
-    static boolean channelBeam(ServerPlayer p, SpellDefinition s, int elapsed) {
-        return channelStream(p, s, elapsed);
+    static boolean channelStream(ServerPlayer p,SpellDefinition s,int elapsed) {
+        return beamCast(p,s,s.shape()==SpellShape.SPRAY,true,elapsed);
     }
-
-    static boolean channelStream(ServerPlayer p, SpellDefinition s, int elapsed) {
-        boolean spray = s.shape() == SpellShape.SPRAY;
-        Conduction.backfire(p, s, false);
-        Vec3 from = castOrigin(p, s), look = p.getLookAngle();
-        BeamPath.Trajectory main = curve(p, s.formula(), from, beamAim(p, s));
-        Vec3 end = main.end();
-        if (!spray) {
-            Vec3 reflected = CastModes.reflectBeam(p, p.serverLevel(), from, end);
-            if (reflected != null) {
-                SpellVfx.cue(p, s, SpellVfx.BEAM, reflected, from, s.number("beam_width", .15), 4);
-                impact(
-                        p,
-                        s,
-                        p.position().add(0, p.getEyeHeight() * .5, 0),
-                        2.2,
-                        false,
-                        false,
-                        false);
-                return false;
+    private static boolean beamCast(ServerPlayer p,SpellDefinition s,boolean spray,boolean channel,int elapsed) {
+        if(channel) Conduction.backfire(p,s,false);
+        Vec3 from=castOrigin(p,s), look=p.getLookAngle();
+        BeamPath.Trajectory main=curve(p,s.formula(),from,beamAim(p,s));
+        Vec3 end=main.end();
+        if(!spray) {
+            Vec3 reflected=CastModes.reflectBeam(p,p.serverLevel(),from,end);
+            if(reflected!=null) {
+                SpellVfx.cue(p,s,SpellVfx.BEAM,reflected,channel?from:p.getEyePosition(),s.number("beam_width",.15),4);
+                if(!channel) CastingServer.interrupt(p);
+                impact(p,s,p.position().add(0,p.getEyeHeight()*.5,0),2.2,false,false,false);
+                return !channel;
             }
         }
-        Set<LivingEntity> struck = new HashSet<>();
-        streamSegment(p, s, from, end, main.bend(), struck, elapsed, true, spray);
-        double left = reach(p, s) - from.distanceTo(end);
-        for (int bounce = Math.clamp((int) s.number("ricochet", 0), 0, 3);
-                bounce > 0 && left > 1;
-                bounce--) {
-            var hit =
-                    p.level()
-                            .clip(
-                                    new ClipContext(
-                                            end.subtract(look.scale(.05)),
-                                            end.add(look.scale(.3)),
-                                            ClipContext.Block.COLLIDER,
-                                            ClipContext.Fluid.NONE,
-                                            p));
-            if (hit.getType() != HitResult.Type.BLOCK) break;
-            look = reflect(look, hit.getDirection());
-            from = hit.getLocation().add(look.scale(.05));
-            Vec3 raw =
-                    p.level()
-                            .clip(
-                                    new ClipContext(
-                                            from,
-                                            from.add(look.scale(left)),
-                                            ClipContext.Block.COLLIDER,
-                                            ClipContext.Fluid.NONE,
-                                            p))
-                            .getLocation();
-            BeamPath.Trajectory bounceCurve = curve(p, s.formula(), from, raw);
-            end = bounceCurve.end();
-            left -= from.distanceTo(end);
-            streamSegment(p, s, from, end, bounceCurve.bend(), struck, elapsed, false, spray);
+        Set<LivingEntity> struck=new HashSet<>();
+        beamSegment(p,s,from,end,main.bend(),struck,elapsed,true,spray,channel);
+        double left=reach(p,s)-from.distanceTo(end);
+        for(int bounce=Math.clamp((int)s.number("ricochet",0),0,3);bounce>0 && left>1;bounce--) {
+            var hit=p.level().clip(new ClipContext(end.subtract(look.scale(.05)),end.add(look.scale(.3)),ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,p));
+            if(hit.getType()!=HitResult.Type.BLOCK)break;
+            look=reflect(look,hit.getDirection());from=hit.getLocation().add(look.scale(.05));
+            Vec3 raw=p.level().clip(new ClipContext(from,from.add(look.scale(left)),ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,p)).getLocation();
+            BeamPath.Trajectory bounceCurve=curve(p,s.formula(),from,raw);
+            end=bounceCurve.end();
+            left-=from.distanceTo(end);
+            beamSegment(p,s,from,end,bounceCurve.bend(),struck,elapsed,false,spray,channel);
         }
         return true;
     }
-
-    private static void streamSegment(
-            ServerPlayer p,
-            SpellDefinition s,
-            Vec3 from,
-            Vec3 end,
-            double bend,
-            Set<LivingEntity> struck,
-            int elapsed,
-            boolean first,
-            boolean spray) {
-        SpellFormula merged = null;
-        if (!spray) {
-            BeamClash.beam(p, from, end, s.formula());
-            merged = BeamClash.mergedFormula(p);
-        }
-        double width = spray ? 1.5 : s.number("beam_width", .15);
-        if (merged != null) width *= 1.3;
-        double streamReach = reach(p, s);
-        if (spray) {
-            if (first) SpellVfx.spray(p, s, from, end, width, 3, bend, streamReach);
-            else SpellVfx.cue(p, s, SpellVfx.SPRAY, from, end, width, 3, bend);
-        } else if (first) SpellVfx.beam(p, s, from, end, width, 3, bend, streamReach);
-        else SpellVfx.cue(p, s, SpellVfx.BEAM, from, end, width, 3, bend);
-        double length = from.distanceTo(end);
-        if (length > .2) {
-            boolean mine = mining(s);
-            double step = Math.max(mine ? 2.8 : .8, length / (mine ? 18 : 64)) * 5;
-            for (double d = mine ? 1.8 : .5;
-                    d < length;
-                    d += step * (.5 + p.serverLevel().random.nextDouble() * .9)) {
-                double t = d / length;
-                particles(
-                        p,
-                        s,
-                        BeamPath.point(from, end, bend, t),
-                        spray ? 2 : 1,
-                        spray ? Math.min(2.5, .15 + t * length * .12) : mine ? .025 : .04);
-            }
-        }
-        boolean periodic = elapsed % 5 == 0;
-        double burst = s.number("end_burst", 0);
-        SpellDefinition combined = merged == null ? null : RecipeRegistry.resolve(merged);
-        Set<LivingEntity> targets = new LinkedHashSet<>(along(p, from, end, spray, bend));
-        if (!spray && burst > 0)
-            for (LivingEntity e : near(p, end, burst))
-                if (e != p || MagicConfig.selfHarm()) targets.add(e);
-        for (LivingEntity e : targets) {
-            if (!struck.add(e)) continue;
-            EffectGraph.stream(p, e, s, s.effects(), from, .2, periodic);
-            if (combined != null)
-                EffectGraph.stream(p, e, combined, combined.effects(), from, .2, periodic);
-            if (!spray && e.isDeadOrDying())
-                impact(
-                        p,
-                        s,
-                        e.getBoundingBox().getCenter(),
-                        Math.min(3.2, 1.5 + .4 * s.formula().size()),
-                        false,
-                        false,
-                        true);
-        }
-        if (burst > 0) particles(p, s, end, 2, Math.min(1.5, burst * .4));
-        else if (BeamPath.curved(s.formula()) && length > .2) particles(p, s, end, 2, .3);
-        if (periodic) EffectGraph.world(p, s, s.effects(), end, false, true);
-        BeamTerrain.stream(p, s, end, periodic);
+    static void finishBeam(ServerPlayer p,SpellDefinition s) {
+        double burst=s.number("end_burst",0);
+        if(burst>0)impact(p,s,curve(p,s.formula(),castOrigin(p,s),beamAim(p,s)).end(),burst,false,true);
     }
-
-    static void finishBeam(ServerPlayer p, SpellDefinition s) {
-        double burst = s.number("end_burst", 0);
-        if (burst > 0) {
-            Vec3 from = castOrigin(p, s);
-            impact(p, s, curve(p, s.formula(), from, beamAim(p, s)).end(), burst, false, true);
+    private static void beam(ServerPlayer p,SpellDefinition s,boolean spray) { beamCast(p,s,spray,false,0); }
+    private static void beamSegment(ServerPlayer p,SpellDefinition s,Vec3 from,Vec3 end,double bend,Set<LivingEntity> struck,int elapsed,boolean first,boolean spray,boolean channel) {
+        SpellFormula merged=null;
+        if(!spray){BeamClash.beam(p,from,end,s.formula());merged=BeamClash.mergedFormula(p);}
+        double width=spray?1.5:s.number("beam_width",.15);
+        if(merged!=null)width*=1.3;
+        double segmentReach=reach(p,s);
+        boolean ricochet=s.number("ricochet",0)>0;
+        if(channel) {
+            if(spray) {
+                if(first)SpellVfx.spray(p,s,from,end,width,3,bend,segmentReach);
+                else SpellVfx.cue(p,s,SpellVfx.SPRAY,from,end,width,3,bend);
+            } else if(first)SpellVfx.beam(p,s,from,end,width,3,bend,segmentReach);
+            else SpellVfx.cue(p,s,SpellVfx.BEAM,from,end,width,3,bend);
+        } else {
+            if(spray) {
+                if(!ricochet)SpellVfx.spray(p,s,from,end,width,10,bend,segmentReach);
+                else SpellVfx.cue(p,s,SpellVfx.SPRAY,from,end,width,10,bend);
+            } else if(!ricochet)SpellVfx.beam(p,s,from,end,width,10,bend,segmentReach);
+            else SpellVfx.cue(p,s,SpellVfx.BEAM,from,end,width,10,bend);
         }
-    }
-
-    private static void beam(ServerPlayer p, SpellDefinition s, boolean spray) {
-        Vec3 from = castOrigin(p, s), look = p.getLookAngle();
-        BeamPath.Trajectory main = curve(p, s.formula(), from, beamAim(p, s));
-        Vec3 end = main.end();
-        Set<LivingEntity> struck = new HashSet<>();
-        if (!spray) {
-            Vec3 reflected = CastModes.reflectBeam(p, p.serverLevel(), from, end);
-            if (reflected != null) {
-                SpellVfx.cue(
-                        p,
-                        s,
-                        SpellVfx.BEAM,
-                        reflected,
-                        p.getEyePosition(),
-                        s.number("beam_width", .15),
-                        4);
-                CastingServer.interrupt(p);
-                impact(
-                        p,
-                        s,
-                        p.position().add(0, p.getEyeHeight() * .5, 0),
-                        2.2,
-                        false,
-                        false,
-                        false);
-                return;
-            }
-        }
-        segment(p, s, spray, from, end, main.bend(), struck);
-        double left = reach(p, s) - from.distanceTo(end);
-        for (int bounce = Math.clamp((int) s.number("ricochet", 0), 0, 3);
-                bounce > 0 && left > 1;
-                bounce--) {
-            var hit =
-                    p.level()
-                            .clip(
-                                    new ClipContext(
-                                            end.subtract(look.scale(.05)),
-                                            end.add(look.scale(.3)),
-                                            ClipContext.Block.COLLIDER,
-                                            ClipContext.Fluid.NONE,
-                                            p));
-            if (hit.getType() != HitResult.Type.BLOCK) break;
-            look = reflect(look, hit.getDirection());
-            from = hit.getLocation().add(look.scale(.05));
-            Vec3 raw =
-                    p.level()
-                            .clip(
-                                    new ClipContext(
-                                            from,
-                                            from.add(look.scale(left)),
-                                            ClipContext.Block.COLLIDER,
-                                            ClipContext.Fluid.NONE,
-                                            p))
-                            .getLocation();
-            BeamPath.Trajectory bounceCurve = curve(p, s.formula(), from, raw);
-            end = bounceCurve.end();
-            left -= from.distanceTo(end);
-            segment(p, s, spray, from, end, bounceCurve.bend(), struck);
-        }
-    }
-
-    private static void segment(
-            ServerPlayer p,
-            SpellDefinition s,
-            boolean spray,
-            Vec3 from,
-            Vec3 end,
-            double bend,
-            Set<LivingEntity> struck) {
-        SpellFormula merged = null;
-        if (!spray) {
-            BeamClash.beam(p, from, end, s.formula());
-            merged = BeamClash.mergedFormula(p);
-        }
-        double width = spray ? 1.5 : s.number("beam_width", .15);
-        if (merged != null) width *= 1.3;
-        double segmentReach = reach(p, s);
-        if (spray) {
-            if (s.number("ricochet", 0) <= 0)
-                SpellVfx.spray(p, s, from, end, width, 10, bend, segmentReach);
-            else SpellVfx.cue(p, s, SpellVfx.SPRAY, from, end, width, 10, bend);
-        } else if (s.number("ricochet", 0) <= 0)
-            SpellVfx.beam(p, s, from, end, width, 10, bend, segmentReach);
-        else SpellVfx.cue(p, s, SpellVfx.BEAM, from, end, width, 10, bend);
-        double length = from.distanceTo(end);
-        if (length > .2) {
-            if (mining(s)) {
-                for (double d = 1.8; d < length; d += Math.max(2.8, length / 18))
-                    particles(p, s, BeamPath.point(from, end, bend, d / length), 1, .025);
-            } else
-                for (double d = .5; d < length; d += Math.max(.8, length / 64)) {
-                    double t = d / length;
-                    particles(
-                            p,
-                            s,
-                            BeamPath.point(from, end, bend, t),
-                            spray ? 3 : 1,
-                            spray ? d * .12 : .04);
+        double length=from.distanceTo(end);
+        if(length>.2) {
+            boolean mine=mining(s);
+            if(channel) {
+                double step=Math.max(mine?2.8:.8,length/(mine?18:64))*5;
+                for(double d=mine?1.8:.5;d<length;d+=step*(.5+p.serverLevel().random.nextDouble()*.9)) {
+                    double t=d/length;
+                    particles(p,s,BeamPath.point(from,end,bend,t),spray?2:1,spray?Math.min(2.5,.15+t*length*.12):mine?.025:.04);
                 }
-        }
-        double burst = s.number("end_burst", 0);
-        SpellDefinition combined = merged == null ? null : RecipeRegistry.resolve(merged);
-        for (LivingEntity e : along(p, from, end, spray, bend))
-            if (struck.add(e)
-                    && (burst <= 0 || e.getBoundingBox().distanceToSqr(end) > burst * burst)) {
-                EffectGraph.entity(p, e, s, s.effects(), from, false);
-                if (combined != null)
-                    EffectGraph.entity(p, e, combined, combined.effects(), from, false);
-                if (!spray && e.isDeadOrDying())
-                    impact(
-                            p,
-                            s,
-                            e.getBoundingBox().getCenter(),
-                            Math.min(3.2, 1.5 + .4 * s.formula().size()),
-                            false,
-                            false,
-                            true);
+            } else if(mine) {
+                for(double d=1.8;d<length;d+=Math.max(2.8,length/18)) particles(p,s,BeamPath.point(from,end,bend,d/length),1,.025);
+            } else {
+                for(double d=.5;d<length;d+=Math.max(.8,length/64)) {
+                    double t=d/length;
+                    particles(p,s,BeamPath.point(from,end,bend,t),spray?3:1,spray?d*.12:.04);
+                }
             }
-        if (burst > 0) impact(p, s, end, burst, false, true);
-        else EffectGraph.world(p, s, s.effects(), end, false, true);
-        BeamTerrain.react(p, s, end);
+        }
+        boolean periodic=channel && elapsed%5==0;
+        boolean curve=BeamPath.curved(s.formula());
+        boolean magmaMine=channel && curve && s.formula().magma()>0 && s.effects().stream().anyMatch(n->"mine_blocks".equals(EffectGraph.text(n,"type","")));
+        double burst=s.number("end_burst",0);
+        SpellDefinition combined=merged==null?null:RecipeRegistry.resolve(merged);
+        if(channel) {
+            Set<LivingEntity> targets=new LinkedHashSet<>(along(p,from,end,spray,bend));
+            if(!spray && burst>0) for(LivingEntity e:near(p,end,burst)) if(e!=p || MagicConfig.selfHarm()) targets.add(e);
+            for(LivingEntity e:targets) {
+                if(!struck.add(e))continue;
+                double falloff=curve?Math.max(.2,1.0-from.distanceTo(e.getBoundingBox().getCenter())/96.0):1.0;
+                EffectGraph.stream(p,e,s,s.effects(),from,.2*falloff,periodic);
+                if(combined!=null)EffectGraph.stream(p,e,combined,combined.effects(),from,.2*falloff,periodic);
+                if(!spray && e.isDeadOrDying())impact(p,s,e.getBoundingBox().getCenter(),Math.min(3.2,1.5+.4*s.formula().size()),false,false,true);
+            }
+            if(burst>0)particles(p,s,end,2,Math.min(1.5,burst*.4));
+            else if(curve && length>.2) particles(p,s,end,2,.3);
+            if(periodic && !magmaMine)EffectGraph.world(p,s,s.effects(),end,false,true);
+            if(magmaMine)EffectGraph.world(p,s,s.effects(),end,false,true,Math.max(.2,1.0-from.distanceTo(end)/96.0)*.2);
+            BeamTerrain.stream(p,s,end,periodic);
+        } else {
+            for(LivingEntity e:along(p,from,end,spray,bend)) if(struck.add(e) && (burst<=0 || e.getBoundingBox().distanceToSqr(end)>burst*burst)) {
+                EffectGraph.entity(p,e,s,s.effects(),from,false);
+                if(combined!=null)EffectGraph.entity(p,e,combined,combined.effects(),from,false);
+                if(!spray && e.isDeadOrDying())impact(p,s,e.getBoundingBox().getCenter(),Math.min(3.2,1.5+.4*s.formula().size()),false,false,true);
+            }
+            if(burst>0)impact(p,s,end,burst,false,true); else EffectGraph.world(p,s,s.effects(),end,false,true);
+            BeamTerrain.react(p,s,end);
+        }
     }
-
     static Vec3 reflect(Vec3 v, net.minecraft.core.Direction face) {
         Vec3 n = new Vec3(face.getStepX(), face.getStepY(), face.getStepZ());
         return v.subtract(n.scale(2 * v.dot(n)));
@@ -821,104 +659,61 @@ public final class SpellRuntime {
                 .orElse(null);
     }
 
-    private static Set<UUID> chainSkip = Set.of();
-
-    static boolean channelChain(ServerPlayer p, SpellDefinition s, int elapsed) {
-        Vec3 eye = p.getEyePosition(), hand = castOrigin(p, s), end = beamEnd(p, reach(p, s));
-        boolean pierce = s.delivery().has("pierce"), periodic = elapsed % 10 == 0;
-        List<LivingEntity> struck = along(p, eye, end, false);
-        LivingEntity aimed = target(p);
-        if (!pierce)
-            struck =
-                    aimed != null && aimed != p
-                            ? List.of(aimed)
-                            : struck.stream().limit(1).toList();
-        Vec3 tip =
-                struck.isEmpty() || pierce ? end : struck.getFirst().getBoundingBox().getCenter();
-        double width = s.number("beam_width", .14);
-        SpellVfx.arc(p, s, hand, tip, width, 3, 0, reach(p, s));
-        for (LivingEntity e : struck) EffectGraph.stream(p, e, s, s.effects(), hand, .1, periodic);
-        if (periodic) {
-            Vec3 chainFrom = struck.isEmpty() ? tip : struck.getLast().getBoundingBox().getCenter();
-            chainSkip =
-                    struck.stream()
-                            .map(LivingEntity::getUUID)
-                            .collect(java.util.stream.Collectors.toSet());
-            try {
-                EffectGraph.world(p, s, s.effects(), chainFrom, false, true);
-            } finally {
-                chainSkip = Set.of();
-            }
-            p.serverLevel()
-                    .playSound(
-                            null,
-                            tip.x,
-                            tip.y,
-                            tip.z,
-                            net.minecraft.sounds.SoundEvents.LIGHTNING_BOLT_IMPACT,
-                            net.minecraft.sounds.SoundSource.PLAYERS,
-                            .32f,
-                            1.5f);
-        }
+    private static Set<UUID> chainSkip=Set.of();
+    static boolean channelChain(ServerPlayer p,SpellDefinition s,int elapsed) {
+        chainCast(p,s,true,elapsed);
         return true;
     }
-
-    private static void lightning(ServerPlayer p, SpellDefinition s) {
-        Vec3 eye = p.getEyePosition(), hand = castOrigin(p, s), end = beamEnd(p, reach(p, s));
-        boolean pierce = s.delivery().has("pierce");
-        List<LivingEntity> struck = along(p, eye, end, false);
-        LivingEntity aimed = target(p);
-        if (!pierce)
-            struck =
-                    aimed != null && aimed != p
-                            ? List.of(aimed)
-                            : struck.stream().limit(1).toList();
-        Vec3 tip =
-                struck.isEmpty() || pierce ? end : struck.getFirst().getBoundingBox().getCenter();
-        double width = s.number("beam_width", .14), length = hand.distanceTo(tip);
-        SpellVfx.arc(p, s, hand, tip, width, 10, 0, reach(p, s));
-        if (length > 0)
-            for (double d = .5; d < length; d += 1.2) {
-                Vec3 at = hand.add(tip.subtract(hand).scale(d / length));
-                EpicMagic.fx(
-                        p.serverLevel(),
-                        ParticleTypes.ELECTRIC_SPARK,
-                        at.x,
-                        at.y,
-                        at.z,
-                        2,
-                        .08,
-                        .08,
-                        .08,
-                        .02);
-            }
-        for (LivingEntity e : struck) EffectGraph.entity(p, e, s, s.effects(), hand, false);
-        Vec3 chainFrom = struck.isEmpty() ? tip : struck.getLast().getBoundingBox().getCenter();
-        chainSkip =
-                struck.stream()
-                        .map(LivingEntity::getUUID)
-                        .collect(java.util.stream.Collectors.toSet());
-        try {
-            EffectGraph.world(p, s, s.effects(), chainFrom, false, true);
-        } finally {
-            chainSkip = Set.of();
-        }
-        p.serverLevel()
-                .playSound(
-                        null,
-                        tip.x,
-                        tip.y,
-                        tip.z,
-                        net.minecraft.sounds.SoundEvents.LIGHTNING_BOLT_IMPACT,
-                        net.minecraft.sounds.SoundSource.PLAYERS,
-                        .32f,
-                        1.5f);
+    private static void lightning(ServerPlayer p,SpellDefinition s) {
+        chainCast(p,s,false,0);
     }
-
+    private static void chainCast(ServerPlayer p,SpellDefinition s,boolean channel,int elapsed) {
+        Vec3 eye=p.getEyePosition(), hand=castOrigin(p,s), end=beamEnd(p,reach(p,s));
+        boolean pierce=s.delivery().has("pierce");
+        boolean periodic=channel && elapsed%10==0;
+        List<LivingEntity> struck=along(p,eye,end,false);
+        LivingEntity aimed=target(p);
+        if(!pierce) struck=aimed!=null && aimed!=p ? List.of(aimed) : struck.stream().limit(1).toList();
+        Vec3 tip=struck.isEmpty() || pierce ? end : struck.get(0).getBoundingBox().getCenter();
+        double width=s.number("beam_width",.14);
+        SpellVfx.arc(p,s,hand,tip,width,channel?3:10,0,reach(p,s));
+        if(!channel) {
+            double length=hand.distanceTo(tip);
+            if(length>0) for(double d=.5;d<length;d+=1.2) {
+                Vec3 at=hand.add(tip.subtract(hand).scale(d/length));
+                EpicMagic.fx(p.serverLevel(),ParticleTypes.ELECTRIC_SPARK,at.x,at.y,at.z,2,.08,.08,.08,.02);
+            }
+        }
+        if(channel) for(LivingEntity e:struck) EffectGraph.stream(p,e,s,s.effects(),hand,.1,periodic);
+        else for(LivingEntity e:struck) EffectGraph.entity(p,e,s,s.effects(),hand,false);
+        if(!channel || periodic) {
+            Vec3 chainFrom=struck.isEmpty() ? tip : struck.get(struck.size()-1).getBoundingBox().getCenter();
+            Set<UUID> skip=new HashSet<>();
+            for(LivingEntity e:struck) skip.add(e.getUUID());
+            chainSkip=skip;
+            try { EffectGraph.world(p,s,s.effects(),chainFrom,false,true); } finally { chainSkip=Set.of(); }
+            p.serverLevel().playSound(null,tip.x,tip.y,tip.z,net.minecraft.sounds.SoundEvents.LIGHTNING_BOLT_IMPACT,net.minecraft.sounds.SoundSource.PLAYERS,.32f,1.5f);
+        }
+    }
     static void tesla(ServerPlayer p, SpellDefinition s, UUID construction) {
         add(new TeslaSpell(p, s, construction));
     }
 
+
+    private static net.minecraft.world.phys.BlockHitResult waterSurface(ServerPlayer p, Vec3 from, Vec3 to) {
+        var level = p.serverLevel();
+        for (int i = 1; i <= 8; i++) {
+            Vec3 sample = from.lerp(to, i / 8.0);
+            BlockPos pos = BlockPos.containing(sample);
+            if (level.getFluidState(pos).is(net.minecraft.tags.FluidTags.WATER))
+                return new net.minecraft.world.phys.BlockHitResult(sample, net.minecraft.core.Direction.UP, pos, false);
+        }
+        return null;
+    }
+    private static void placeMagmaStone(ServerPlayer p, BlockPos pos) {
+        if (!MagicConfig.TERRAIN_DAMAGE.get() || !p.serverLevel().hasChunkAt(pos) || p.serverLevel().isOutsideBuildHeight(pos)) return;
+        p.serverLevel().setBlock(pos, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), net.minecraft.world.level.block.Block.UPDATE_ALL);
+    }
     private static void fan(ServerPlayer p, SpellDefinition s) {
         int count = Math.clamp((int) s.number("fan", 1), 1, 7);
         Vec3 look = p.getLookAngle(), start = castOrigin(p, s);
@@ -1102,6 +897,39 @@ public final class SpellRuntime {
                                             ClipContext.Block.COLLIDER,
                                             ClipContext.Fluid.NONE,
                                             p));
+            var fluidHit =
+                    p.serverLevel()
+                            .clip(
+                                    new ClipContext(
+                                            position,
+                                            next,
+                                            ClipContext.Block.COLLIDER,
+                                            ClipContext.Fluid.ANY,
+                                            p));
+            if (s.formula().magma() > 0
+                    && fluidHit.getType() == HitResult.Type.BLOCK
+                    && p.serverLevel()
+                            .getFluidState(fluidHit.getBlockPos())
+                            .is(net.minecraft.tags.FluidTags.WATER)
+                    && position.distanceToSqr(fluidHit.getLocation())
+                            <= position.distanceToSqr(hit.getLocation())) hit = fluidHit;
+            BlockPos magmaWater = null;
+            if (s.formula().magma() > 0) {
+                var waterCollision = waterSurface(p, position, next);
+                if (waterCollision != null
+                        && (hit.getType() != HitResult.Type.BLOCK
+                                || position.distanceToSqr(waterCollision.getLocation())
+                                        <= position.distanceToSqr(hit.getLocation()))) {
+                    hit = waterCollision;
+                    magmaWater = waterCollision.getBlockPos();
+                }
+            }
+            if (magmaWater == null
+                    && s.formula().magma() > 0
+                    && hit.getType() == HitResult.Type.BLOCK
+                    && p.serverLevel()
+                            .getFluidState(hit.getBlockPos())
+                            .is(net.minecraft.tags.FluidTags.WATER)) magmaWater = hit.getBlockPos();
             Vec3 end = hit.getLocation();
             LivingEntity victim = null;
             double distance = position.distanceToSqr(end);
@@ -1118,6 +946,8 @@ public final class SpellRuntime {
                     victim = e;
                 }
             }
+            boolean waterHit = victim == null && magmaWater != null;
+            BlockPos stoneAt = waterHit ? magmaWater.immutable() : null;
             if (age % 2 == 1)
                 SpellVfx.cue(
                         p,
@@ -1135,6 +965,7 @@ public final class SpellRuntime {
             if (victim == null
                     && bounces > 0
                     && hit.getType() == HitResult.Type.BLOCK
+                    && !waterHit
                     && travelled < reach
                     && !volatileBurst) {
                 bounces--;
@@ -1162,6 +993,7 @@ public final class SpellRuntime {
                                             : .8,
                                     self,
                                     true);
+                            if (stoneAt != null) placeMagmaStone(p, stoneAt);
                             if (s.delivery().has("hot_zone"))
                                 zone(p, s, impactPoint, 80, 2, self, false);
                             int shards = Math.min(6, (int) s.number("shards", 0));

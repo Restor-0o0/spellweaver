@@ -2,44 +2,22 @@ package com.restor.magicka;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 
 import java.util.*;
 
 /** Socketable charm item that contributes stats, traits and rules to its host item. */
-public class CharmItem extends Item implements GearContributor {
+public class CharmItem extends GearBaseItem implements GearContributor {
     private static final Map<String, CharmItem> BY_ID = new HashMap<>();
 
-    public final String id;
-    private final Map<MagicStats.Stat, Integer> stats;
-    private final Set<MagicGear.Trait> traits;
-    private final List<GearRule> rules;
-
     private CharmItem(Builder builder) {
-        super(new Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.UNCOMMON));
-        this.id = builder.id;
-        this.stats = Map.copyOf(builder.stats);
-        this.traits = Set.copyOf(builder.traits);
-        this.rules = List.copyOf(builder.rules);
+        super(new Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.UNCOMMON), builder);
         BY_ID.put(id, this);
     }
 
     public static CharmItem byId(String id) {
         return BY_ID.get(id);
-    }
-
-    public Map<MagicStats.Stat, Integer> stats() {
-        return stats;
-    }
-
-    public Set<MagicGear.Trait> traits() {
-        return traits;
-    }
-
-    public List<GearRule> rules() {
-        return rules;
     }
 
     @Override
@@ -106,29 +84,10 @@ public class CharmItem extends Item implements GearContributor {
         return new Builder(id);
     }
 
-    public static final class Builder {
-        private final String id;
-        private final Map<MagicStats.Stat, Integer> stats = new EnumMap<>(MagicStats.Stat.class);
-        private final Set<MagicGear.Trait> traits = EnumSet.noneOf(MagicGear.Trait.class);
-        private final List<GearRule> rules = new ArrayList<>();
+    public static final class Builder extends GearBaseItem.Builder<Builder> {
 
         private Builder(String id) {
-            this.id = id;
-        }
-
-        public Builder stat(MagicStats.Stat stat, int delta) {
-            stats.merge(stat, delta, Integer::sum);
-            return this;
-        }
-
-        public Builder trait(MagicGear.Trait trait) {
-            traits.add(trait);
-            return this;
-        }
-
-        public Builder rule(String json) {
-            rules.add(GearRule.parse(json));
-            return this;
+            super(id);
         }
 
         public CharmItem build() {

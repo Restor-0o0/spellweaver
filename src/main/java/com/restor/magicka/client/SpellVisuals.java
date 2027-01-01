@@ -958,7 +958,8 @@ public final class SpellVisuals {
                         right = right.lengthSqr() < 1e-4 ? new Vec3(1, 0, 0) : right.normalize();
                         Vec3 up = right.cross(forward);
                         center =
-                                owner.getEyePosition(partial)
+                                owner.getPosition(partial)
+                                        .add(0, BeamPath.STANDING_EYE, 0)
                                         .add(forward.scale(p.from().x))
                                         .add(up.scale(p.from().y))
                                         .add(right.scale(p.from().z));
@@ -1161,7 +1162,7 @@ public final class SpellVisuals {
                                 caster.getViewVector(partial),
                                 caster.getYRot(),
                                 size,
-                                caster.getY());
+                                caster.getPosition(partial).y);
             }
         }
         return from;
@@ -1191,8 +1192,8 @@ public final class SpellVisuals {
                 mc.level
                         .clip(
                                 new net.minecraft.world.level.ClipContext(
-                                        eye,
-                                        eye.add(view.scale(range)),
+                                        from,
+                                        from.add(view.scale(range)),
                                         net.minecraft.world.level.ClipContext.Block.COLLIDER,
                                         fluid,
                                         caster))

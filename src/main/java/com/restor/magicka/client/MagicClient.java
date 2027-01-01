@@ -667,7 +667,7 @@ public final class MagicClient implements ClientModInitializer {
                                         context.matrixStack(),
                                         context.camera(),
                                         context.tickCounter())));
-        WorldRenderEvents.END.register(
+        WorldRenderEvents.AFTER_TRANSLUCENT.register(
                 context ->
                         NeoForge.EVENT_BUS.post(
                                 new RenderLevelStageEvent(

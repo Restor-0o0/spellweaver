@@ -76,6 +76,21 @@ public final class WorldEffects {
         }
 
         public void world(EffectContext.World ctx, JsonObject node) {
+            if (ctx.fraction() < 1.0) {
+                MiningMagic.mineStream(
+                        ctx.caster(),
+                        ctx.point(),
+                        EffectGraph.text(node, "mode", "single"),
+                        (int) EffectGraph.number(node, "budget", 1),
+                        (int) EffectGraph.number(node, "depth", 1),
+                        EffectGraph.number(node, "radius", 0),
+                        (int) EffectGraph.number(node, "tier", 0),
+                        node.has("smelt") && node.get("smelt").getAsBoolean(),
+                        node.has("bulk_only") && node.get("bulk_only").getAsBoolean(),
+                        node.has("universal") && node.get("universal").getAsBoolean(),
+                        ctx.fraction());
+                return;
+            }
             MiningMagic.mine(
                     ctx.caster(),
                     ctx.point(),

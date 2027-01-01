@@ -318,6 +318,7 @@ public final class HudLayoutScreen extends Screen {
                                             : "screen.magicka.hud_layout.off")),
                     true,
                     MagicHudLayout.titleVisible(selected));
+        if(selected==MagicHudLayout.Widget.MANA)button(g,helpX+161,helpY+40,141,18,Component.translatable("screen.magicka.hud_layout.vertical",Component.translatable(MagicHudLayout.verticalMana()?"screen.magicka.hud_layout.on":"screen.magicka.hud_layout.off")),true,MagicHudLayout.verticalMana());
         boolean quickSelected = selected == MagicHudLayout.Widget.QUICK_SLOTS,
                 elementSelected = selected == MagicHudLayout.Widget.ELEMENTS;
         int widthY, heightY, alignY, gridY, commonY, layerY;
@@ -920,6 +921,7 @@ public final class HudLayoutScreen extends Screen {
             MagicHudLayout.toggleTitle(selected);
             return;
         }
+        if(selected==MagicHudLayout.Widget.MANA && in(x,y,helpX+161,helpY+40,141,18)){MagicHudLayout.toggleVerticalMana();return;}
         if (in(x, y, helpX + 10, helpY + 40, 141, 18)) {
             MagicHudLayout.toggleVisible(selected);
             return;

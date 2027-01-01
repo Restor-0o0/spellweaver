@@ -285,12 +285,12 @@ public final class LegendMagic {
         return new Vec3(1.1, Math.sin(a) * 1.1, Math.cos(a) * 1.1);
     }
 
-    private static Vec3 rayOrigin(ServerPlayer p, int ray, int rays) {
+    private static Vec3 rayOrigin(ServerPlayer p, int size, int ray, int rays) {
         Vec3 look = p.getLookAngle(),
                 side = side(look),
                 up = side.cross(look).normalize(),
                 o = rayOffset(ray, rays);
-        return p.getEyePosition().add(look.scale(o.x)).add(up.scale(o.y)).add(side.scale(o.z));
+        return SpellRuntime.handPoint(p, size).add(look.scale(.2)).add(up.scale(o.y*.35)).add(side.scale(o.z));
     }
 
     private static void zoltraak(ServerPlayer p, SpellDefinition s) {
@@ -314,14 +314,14 @@ public final class LegendMagic {
                     if (age < charge || (age - charge) % 3 != 0) return;
                     Vec3 eye = p.getEyePosition(),
                             look = p.getLookAngle(),
-                            from = rayOrigin(p, (age - charge) / 3, rays);
+                            from = rayOrigin(p, s.formula().size(), (age - charge) / 3, rays);
                     LivingEntity marked = SpellRuntime.target(p);
                     Vec3 aim =
                             marked != null && foe(p, marked)
                                     ? marked.getBoundingBox().getCenter()
-                                    : SpellAim.hit(p).getLocation();
-                    if (aim.distanceToSqr(eye) > range * range || aim.distanceToSqr(eye) < 1)
-                        aim = eye.add(look.scale(range));
+                                    : from.add(look.scale(range));
+                    if (aim.distanceToSqr(from) > range * range || aim.distanceToSqr(from) < 1)
+                        aim = from.add(look.scale(range));
                     Vec3 dir = aim.subtract(from).normalize(), to = reach(p, from, dir, range);
                     SpellVfx.cue(p, s, SpellVfx.BEAM, from, to, .08, 6);
                     BeamClash.beam(p, from, to, s.formula());
@@ -811,7 +811,7 @@ public final class LegendMagic {
 
     private static void shout(ServerPlayer p, SpellDefinition s, boolean self) {
         ServerLevel level = p.serverLevel();
-        Vec3 origin = p.getEyePosition().add(0, -.3, 0), dir = p.getLookAngle();
+        Vec3 origin = SpellRuntime.handPoint(p, s.formula().size()), dir = p.getLookAngle();
         double range = Math.clamp(s.number("radius", 10), 3, 24),
                 cone = Math.cos(Math.toRadians(35));
         Set<UUID> hit = new HashSet<>();

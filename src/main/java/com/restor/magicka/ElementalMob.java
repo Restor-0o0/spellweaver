@@ -2,7 +2,9 @@ package com.restor.magicka;
 
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.level.Level;
@@ -13,6 +15,7 @@ public abstract class ElementalMob extends PathfinderMob implements ElementalBod
             SynchedEntityData.defineId(ElementalMob.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> ACTION =
             SynchedEntityData.defineId(ElementalMob.class, EntityDataSerializers.INT);
+    protected ServerPlayer owner;
     private int actionStart, shown, previous;
 
     protected ElementalMob(EntityType<? extends PathfinderMob> type, Level level) {
@@ -53,6 +56,20 @@ public abstract class ElementalMob extends PathfinderMob implements ElementalBod
     @Override
     public float actionTime(float partial) {
         return tickCount - actionStart + partial;
+    }
+
+    public ServerPlayer owner() {
+        return owner;
+    }
+
+    @Override
+    protected Component getTypeName() {
+        return Component.translatable("entity.magicka." + modelId());
+    }
+
+    @Override
+    public boolean shouldBeSaved() {
+        return false;
     }
 
     protected void setElement(Element element) {

@@ -1,7 +1,6 @@
 package com.restor.magicka;
 
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
@@ -16,7 +15,6 @@ import net.minecraft.world.phys.Vec3;
 /** A small elemental that follows its caster for a while and fights whatever threatens them. */
 public class Elemental extends ElementalMob {
     public static final int ATTACK = 1;
-    ServerPlayer owner;
     private SpellDefinition spell;
     private long until;
     private int cooldown, windup;
@@ -48,10 +46,6 @@ public class Elemental extends ElementalMob {
         addTag("magicka_object");
     }
 
-    public ServerPlayer owner() {
-        return owner;
-    }
-
     public boolean flyer() {
         return switch (element()) {
             case FIRE, LIGHTNING, ARCANE, DEATH -> true;
@@ -62,16 +56,6 @@ public class Elemental extends ElementalMob {
     @Override
     public String modelId() {
         return Elementals.id(element(), "elemental");
-    }
-
-    @Override
-    protected Component getTypeName() {
-        return Component.translatable("entity.magicka." + modelId());
-    }
-
-    @Override
-    public boolean shouldBeSaved() {
-        return false;
     }
 
     @Override
