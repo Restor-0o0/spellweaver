@@ -27,10 +27,6 @@ public final class SpellVisuals {
     }
     public static void clear(){CUES.clear();}
     private static boolean stream(int kind){return kind==SpellVfx.BEAM || kind==SpellVfx.ARC || kind==SpellVfx.SPRAY;}
-    private static boolean primaryRay(MagicNetwork.Visual packet){
-        var level=Minecraft.getInstance().level;if(packet.anchor()<0 || level==null)return false;
-        var source=level.getEntity(packet.anchor());return source!=null && packet.from().distanceToSqr(source.getEyePosition())<2.25;
-    }
     public static void receive(MagicNetwork.Visual packet){
         if(packet.kind()<0 || packet.kind()>SpellVfx.EMBERFALL || !GrimoireState.valid(packet.formula()) || !Double.isFinite(packet.from().lengthSqr()+packet.to().lengthSqr()) || !Float.isFinite(packet.radius()))return;
         if(streamKind(packet)){
@@ -320,7 +316,7 @@ public final class SpellVisuals {
                     if(p.anchor()>=0){
                         var owner=Minecraft.getInstance().level.getEntity(p.anchor());if(owner==null)continue;
                         Vec3 forward=owner.getViewVector(partial),right=forward.cross(new Vec3(0,1,0));right=right.lengthSqr()<1e-4?new Vec3(1,0,0):right.normalize();Vec3 up=right.cross(forward);
-                        center=owner.getEyePosition(partial).add(forward.scale(p.from().x)).add(up.scale(p.from().y)).add(right.scale(p.from().z));
+                        center=owner.getPosition(partial).add(0,BeamPath.STANDING_EYE,0).add(forward.scale(p.from().x)).add(up.scale(p.from().y)).add(right.scale(p.from().z));
                         normal=forward.scale(p.to().x).add(up.scale(p.to().y)).add(right.scale(p.to().z));
                     }
                     sigil(pose,consumer,camera,center,normal,radius*Math.min(1,.6+age*.1),spin(partial,radius),p.formula(),fade);
@@ -347,9 +343,7 @@ public final class SpellVisuals {
         if(p.anchor()>=0 && mc.level!=null){
             var caster=mc.level.getEntity(p.anchor());
             if(caster!=null && (p.reach()>0 || p.from().distanceToSqr(caster.getEyePosition())<2.25)){
-                Vec3 eye=caster.getEyePosition(partial),candidate=BeamPath.origin(eye,caster.getViewVector(partial),size);
-                var hit=mc.level.clip(new net.minecraft.world.level.ClipContext(eye,candidate,net.minecraft.world.level.ClipContext.Block.COLLIDER,net.minecraft.world.level.ClipContext.Fluid.NONE,caster));
-                from=hit.getType()!=net.minecraft.world.phys.HitResult.Type.MISS?hit.getLocation().subtract(candidate.subtract(eye).normalize().scale(.08)):candidate;
+                from=BeamPath.castOrigin(mc.level,caster,caster.getEyePosition(partial),caster.getViewVector(partial),caster.getYRot(),size,caster.getPosition(partial).y);
             }
         }
         return from;
@@ -363,7 +357,7 @@ public final class SpellVisuals {
         Vec3 eye=caster.getEyePosition(partial),view=caster.getViewVector(partial);
         double range=Math.min(128,packet.reach());
         var fluid=(formula.cold()>0||formula.ice()>0||formula.water()>0)?net.minecraft.world.level.ClipContext.Fluid.SOURCE_ONLY:net.minecraft.world.level.ClipContext.Fluid.NONE;
-        Vec3 target=mc.level.clip(new net.minecraft.world.level.ClipContext(eye,eye.add(view.scale(range)),net.minecraft.world.level.ClipContext.Block.COLLIDER,fluid,caster)).getLocation();
+        Vec3 target=mc.level.clip(new net.minecraft.world.level.ClipContext(from,from.add(view.scale(range)),net.minecraft.world.level.ClipContext.Block.COLLIDER,fluid,caster)).getLocation();
         BeamPath.Trajectory trajectory=BeamPath.trace(mc.level,caster,formula,from,target);
         return new Aim(from,trajectory.end(),trajectory.bend());
     }
@@ -458,29 +452,6 @@ public final class SpellVisuals {
         Vec3 side=to.subtract(from).cross(camera.subtract(from)).normalize().scale(width);if(side.lengthSqr()<1e-8)side=new Vec3(width,0,0);
         float r=((color>>16)&255)/255f,g=((color>>8)&255)/255f,b=(color&255)/255f;
         for(Vec3 v:new Vec3[]{from.subtract(side),from.add(side),to.add(side),to.subtract(side)})out.addVertex(pose,(float)v.x,(float)v.y,(float)v.z).setColor(r,g,b,alpha);
-    }
-    private static void beamTube(PoseStack.Pose pose,VertexConsumer out,Vec3 from,Vec3 to,double radius,int color,float alpha,int sides){
-        Vec3 direction=to.subtract(from);if(direction.lengthSqr()<1e-8)return;direction=direction.normalize();
-        Vec3 u=direction.cross(Math.abs(direction.y)>.95?new Vec3(1,0,0):new Vec3(0,1,0)).normalize(),v=direction.cross(u).normalize();
-        float r=((color>>16)&255)/255f,g=((color>>8)&255)/255f,b=(color&255)/255f;
-        for(int i=0;i<sides;i++){
-            double a=i*Math.PI*2/sides,c=(i+1)*Math.PI*2/sides;
-            Vec3 u0=u.scale(Math.cos(a)*radius).add(v.scale(Math.sin(a)*radius)),u1=u.scale(Math.cos(c)*radius).add(v.scale(Math.sin(c)*radius));
-            for(Vec3 point:new Vec3[]{from.add(u0),from.add(u1),to.add(u1),to.add(u0)})out.addVertex(pose,(float)point.x,(float)point.y,(float)point.z).setColor(r,g,b,alpha);
-            for(Vec3 point:new Vec3[]{from.add(u0),to.add(u0),to.add(u1),from.add(u1)})out.addVertex(pose,(float)point.x,(float)point.y,(float)point.z).setColor(r,g,b,alpha);
-        }
-        beamCap(pose,out,from,direction,radius,color,alpha,sides);
-        beamCap(pose,out,to,direction.scale(-1),radius,color,alpha,sides);
-    }
-    private static void beamCap(PoseStack.Pose pose,VertexConsumer out,Vec3 center,Vec3 axis,double radius,int color,float alpha,int sides){
-        Vec3 u=axis.cross(Math.abs(axis.y)>.95?new Vec3(1,0,0):new Vec3(0,1,0)).normalize(),v=axis.cross(u).normalize();
-        float r=((color>>16)&255)/255f,g=((color>>8)&255)/255f,b=(color&255)/255f;
-        for(int i=0;i<sides;i++){
-            double a=i*Math.PI*2/sides,c=(i+1)*Math.PI*2/sides;
-            Vec3 first=center.add(u.scale(Math.cos(a)*radius)).add(v.scale(Math.sin(a)*radius));
-            Vec3 second=center.add(u.scale(Math.cos(c)*radius)).add(v.scale(Math.sin(c)*radius));
-            for(Vec3 point:new Vec3[]{center,first,second})out.addVertex(pose,(float)point.x,(float)point.y,(float)point.z).setColor(r,g,b,alpha);
-        }
     }
     private SpellVisuals(){}
 }

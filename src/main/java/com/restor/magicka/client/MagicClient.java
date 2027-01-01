@@ -261,7 +261,7 @@ public final class MagicClient implements ClientModInitializer {
         if (!com.restor.magicka.MagicConfig.CONSTRUCTION.get()) return;
         Formula formula = Formula.unpack(state.formula());
         var recipe = spell(formula);
-        var path = new com.restor.magicka.MagicConstructionManager.Plan(mc.player, recipe, false, com.restor.magicka.SpellRuntime.origin(mc.player,recipe.origin()));
+        var path = new com.restor.magicka.MagicConstructionManager.Plan(mc.player, recipe, false, com.restor.magicka.SpellRuntime.origin(mc.player,recipe.origin(),recipe.formula().size()));
         boolean stencil = com.restor.magicka.SpellDefinition.string(recipe.construction(),"template","").equals("custom");
         int shown = stencil && path.template != null ? path.template.size() : Math.min(3, state.budget());
         var boxes = new java.util.ArrayList<net.minecraft.world.phys.AABB>();

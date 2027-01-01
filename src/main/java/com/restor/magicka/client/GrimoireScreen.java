@@ -15,23 +15,18 @@ import net.minecraft.network.chat.FontDescription;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import java.text.Normalizer;
 import java.util.*;
 
 /** Every spell keeps a fixed page in catalog order, blank pages follow up to the number of possible formulas; narrow screens show one page and slide the book. */
 public final class GrimoireScreen extends Screen {
     private static final String[] TAGS={"damage","heal","control","construction","destruction","summon","utility","defense","mining","mana"};
-    private static final Item[] TAG_ICONS={Items.IRON_SWORD,Items.GOLDEN_APPLE,Items.COBWEB,Items.BRICKS,Items.TNT,Items.ZOMBIE_HEAD,Items.COMPASS,Items.SHIELD,Items.MAGMA_CREAM,Items.LAPIS_LAZULI};
     private static final int PANEL=88,TOP=4,MAX_HEIGHT=560,MIN_HALF=150,LEAF=11,STAGGER=2,OPEN_IN=7,OPEN_TURN=14,SEGMENTS=10,MUTED_INK=0xFF816B50,RUNE_INK=0x40302B37,FACT_INK=0x5A4A3A,CELL=18,CELL_W=20;
     private static final float RATIO=1.42f;
     private static final int FORMULAS=formulas();
     private static final int COMPOSITES=Element.values().length-Element.BASE.size();
     private static final Style RUNES=Style.EMPTY.withFont(new FontDescription.Resource(Identifier.withDefaultNamespace("alt")));
     private static final Identifier EMBLEM=Identifier.fromNamespaceAndPath(Magicka.ID,"textures/gui/cover_emblem.png");
-    private static final Identifier ELEMENTS=Identifier.fromNamespaceAndPath(Magicka.ID,"textures/gui/elements.png");
     private record StatRow(MagicStats.Stat stat,int x,int y,int width){}
     private record RecipeRune(Element element,int composite){}
     private interface Face{void draw(GuiGraphicsExtractor g,int side);}
@@ -345,8 +340,10 @@ public final class GrimoireScreen extends Screen {
         }
     }
     private void mark(int at,String glyph,Component tip,Button.OnPress press,boolean on){
-        var b=addRenderableWidget(new RuneButton(sideX(0),sideY(0,at),18,16,Component.literal(glyph),press,on));if(tip!=null)b.setTooltip(Tooltip.create(tip));
+        var b=addRenderableWidget(new RuneButton(markX(at),markY(at),18,16,Component.literal(glyph),press,on));if(tip!=null)b.setTooltip(Tooltip.create(tip));
     }
+    private int markX(int at){return frameX+frameWidth+4+(stacked()?(at%2)*CELL_W:0);}
+    private int markY(int at){return sideY(0,stacked()?at/2:at);}
     private boolean stacked(){return bookHeight-8>=13.5f*16;}
     private int sideX(int group){return frameX+frameWidth+4+(stacked()?0:group)*CELL_W;}
     private int tagsY(){return slotY(4)+2;}
@@ -361,7 +358,7 @@ public final class GrimoireScreen extends Screen {
         return sideY(1,target);
     }
     private int sideY(int group,float index){
-        float cell=Math.min(CELL,(bookHeight-8)/13.5f),at=group==1 && stacked()?5.5f+index:index;
+        float cell=Math.min(CELL,(bookHeight-8)/13.5f),at=group==1 && stacked()?3.5f+index:index;
         return y+6+Math.round(at*cell);
     }
 
@@ -756,7 +753,24 @@ public final class GrimoireScreen extends Screen {
                 for(int i=0;i<4;i++){int lx=cx+dir*(i-2)-(dir<0?1:0);g.fill(lx,cy-3+i,lx+1,cy+4-i,color);}
                 return;
             }
+            if(pixelGlyph(g,glyph,getX(),getY(),width,height,color))return;
             UiText.line(g,label,getX()+2,getY()+2,width-4,height-4,1,true,color);
+        }
+        private static boolean pixelGlyph(GuiGraphicsExtractor g,String glyph,int x,int y,int width,int height,int color){
+            String[] rows=switch(glyph){
+                case "×"->new String[]{"#.....#",".#...#.","..#.#..","...#...","..#.#..",".#...#.","#.....#"};
+                case "?"->new String[]{".###.","#...#","....#","...#.","..#..",".....","..#.."};
+                case "✦"->new String[]{"...#...","..###..","#######","..###..","...#..."};
+                case "✎"->new String[]{".....##","....##.","...##..","..##...",".##....","##.....","#......"};
+                case "★"->new String[]{"...#...","..###..","#######",".#####.","..###..",".##.##.","#.....#"};
+                case "⚙"->new String[]{"#.#.#.#",".#####.","##...##",".#...#.","##...##",".#####.","#.#.#.#"};
+                case "↺"->new String[]{".####.","#....#","#.....","#..###","#....#","#....#",".####."};
+                default->null;
+            };
+            if(rows==null)return false;
+            int ox=x+(width-rows[0].length())/2,oy=y+(height-rows.length)/2;
+            for(int r=0;r<rows.length;r++)for(int c=0;c<rows[r].length();c++)if(rows[r].charAt(c)=='#')g.fill(ox+c,oy+r,ox+c+1,oy+r+1,color);
+            return true;
         }
     }
     private static final class TagButton extends Button {
