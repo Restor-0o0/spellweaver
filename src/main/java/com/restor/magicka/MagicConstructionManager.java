@@ -59,7 +59,7 @@ public final class MagicConstructionManager extends SavedData {
             this.spell=spell; this.shape=spell.shape()==SpellShape.SUMMON_OBJECT ? SpellShape.PILLAR : spell.shape();
             yaw=player.getYRot(); direction=Direction.fromYRot(yaw);
             var hit=SpellAim.hit(player);
-            Vec3 origin=suppliedPoint==null ? SpellRuntime.origin(player,spell.origin()) : suppliedPoint;
+            Vec3 origin=suppliedPoint==null ? SpellRuntime.origin(player,spell.origin(),spell.formula().size()) : suppliedPoint;
             if (spell.construction().has("under_caster")) {
                 int width=SpellDefinition.integer(spell.construction(),"width",1,1,5);
                 start=player.blockPosition().below().relative(direction.getOpposite(),width/2).relative(direction.getCounterClockWise(),width/2);

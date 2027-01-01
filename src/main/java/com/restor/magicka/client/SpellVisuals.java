@@ -287,7 +287,7 @@ public final class SpellVisuals {
                     if(p.anchor()>=0){
                         var owner=Minecraft.getInstance().level.getEntity(p.anchor());if(owner==null)continue;
                         Vec3 forward=owner.getViewVector(partial),right=forward.cross(new Vec3(0,1,0));right=right.lengthSqr()<1e-4?new Vec3(1,0,0):right.normalize();Vec3 up=right.cross(forward);
-                        center=owner.getEyePosition(partial).add(forward.scale(p.from().x)).add(up.scale(p.from().y)).add(right.scale(p.from().z));
+                        center=owner.getPosition(partial).add(0,BeamPath.STANDING_EYE,0).add(forward.scale(p.from().x)).add(up.scale(p.from().y)).add(right.scale(p.from().z));
                         normal=forward.scale(p.to().x).add(up.scale(p.to().y)).add(right.scale(p.to().z));
                     }
                     sigil(pose,consumer,camera,center,normal,radius*Math.min(1,.6+age*.1),spin(partial,radius),p.formula(),fade);
@@ -328,9 +328,7 @@ public final class SpellVisuals {
         if(p.anchor()>=0 && mc.level!=null){
             var caster=mc.level.getEntity(p.anchor());
             if(caster!=null && (p.reach()>0 || p.from().distanceToSqr(caster.getEyePosition())<2.25)){
-                Vec3 eye=caster.getEyePosition(partial),candidate=BeamPath.origin(eye,caster.getViewVector(partial),size);
-                var hit=mc.level.clip(new net.minecraft.world.level.ClipContext(eye,candidate,net.minecraft.world.level.ClipContext.Block.COLLIDER,net.minecraft.world.level.ClipContext.Fluid.NONE,caster));
-                from=hit.getType()!=net.minecraft.world.phys.HitResult.Type.MISS?hit.getLocation().subtract(candidate.subtract(eye).normalize().scale(.08)):candidate;
+                from=BeamPath.castOrigin(mc.level,caster,caster.getEyePosition(partial),caster.getViewVector(partial),caster.getYRot(),size,caster.getPosition(partial).y);
             }
         }
         return from;
@@ -344,7 +342,7 @@ public final class SpellVisuals {
         Vec3 eye=caster.getEyePosition(partial),view=caster.getViewVector(partial);
         double range=Math.min(128,packet.reach());
         var fluid=(formula.cold()>0||formula.ice()>0||formula.water()>0)?net.minecraft.world.level.ClipContext.Fluid.SOURCE_ONLY:net.minecraft.world.level.ClipContext.Fluid.NONE;
-        Vec3 target=mc.level.clip(new net.minecraft.world.level.ClipContext(eye,eye.add(view.scale(range)),net.minecraft.world.level.ClipContext.Block.COLLIDER,fluid,caster)).getLocation();
+        Vec3 target=mc.level.clip(new net.minecraft.world.level.ClipContext(from,from.add(view.scale(range)),net.minecraft.world.level.ClipContext.Block.COLLIDER,fluid,caster)).getLocation();
         BeamPath.Trajectory trajectory=BeamPath.trace(mc.level,caster,formula,from,target);
         return new Aim(from,trajectory.end(),trajectory.bend());
     }

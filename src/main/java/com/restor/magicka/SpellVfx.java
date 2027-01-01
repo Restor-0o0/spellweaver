@@ -86,23 +86,41 @@ public final class SpellVfx {
             EpicMagic.fx(p.serverLevel(),type,point.x,point.y,point.z,per*amount,spread,spread,spread,.025);
         }
     }
-    public static SoundEvent tone(SpellFormula formula){
+    private static Element toneElement(SpellFormula formula) {
         var blend=ElementBlend.of(formula);Element best=null;int count=0;Element[] elements=Element.values();
         for(int i=elements.length-1;i>=0;i--){Element e=elements[i];int n=blend.count(e);if(n>count){count=n;best=e;}}
-        if(best==null)return SoundEvents.BEACON_POWER_SELECT;
-        return switch(best){
-            case FIRE->SoundEvents.FIRECHARGE_USE;
-            case WATER->SoundEvents.GENERIC_SPLASH;
-            case COLD->SoundEvents.GLASS_HIT;
-            case LIGHTNING->SoundEvents.LIGHTNING_BOLT_IMPACT;
-            case EARTH->SoundEvents.STONE_BREAK;
-            case LIFE->SoundEvents.AMETHYST_BLOCK_CHIME;
-            case ARCANE->SoundEvents.BEACON_POWER_SELECT;
-            case DEATH->SoundEvents.WITHER_SKELETON_AMBIENT;
-            case STEAM->SoundEvents.FIRE_EXTINGUISH;
-            case ICE->SoundEvents.GLASS_BREAK;
-            case SHIELD->SoundEvents.SHIELD_BLOCK;
-            case MAGMA->SoundEvents.LAVA_POP;
+        return best==null?Element.ARCANE:best;
+    }
+    public static SoundEvent tone(SpellFormula formula) {
+        return switch(toneElement(formula)) {
+            case FIRE -> SoundEvents.FIRECHARGE_USE;
+            case WATER -> SoundEvents.GENERIC_SPLASH;
+            case COLD -> SoundEvents.GLASS_HIT;
+            case LIGHTNING -> SoundEvents.LIGHTNING_BOLT_IMPACT;
+            case EARTH -> SoundEvents.STONE_BREAK;
+            case LIFE -> SoundEvents.AMETHYST_BLOCK_CHIME;
+            case ARCANE -> SoundEvents.BEACON_POWER_SELECT;
+            case DEATH -> SoundEvents.WITHER_SKELETON_AMBIENT;
+            case STEAM -> SoundEvents.FIRE_EXTINGUISH;
+            case ICE -> SoundEvents.GLASS_BREAK;
+            case SHIELD -> SoundEvents.SHIELD_BLOCK;
+            case MAGMA -> SoundEvents.LAVA_POP;
+        };
+    }
+    public static float tonePitch(SpellFormula formula) {
+        return switch(toneElement(formula)) {
+            case FIRE -> 1.15f;
+            case WATER -> .9f;
+            case COLD -> 1.35f;
+            case LIGHTNING -> 1.6f;
+            case EARTH -> .7f;
+            case LIFE -> 1.45f;
+            case ARCANE -> 1.2f;
+            case DEATH -> .75f;
+            case STEAM -> 1.5f;
+            case ICE -> 1.4f;
+            case SHIELD -> 1.05f;
+            case MAGMA -> .65f;
         };
     }
     public static void sound(ServerPlayer p,SpellDefinition s,Vec3 point,boolean impact){
