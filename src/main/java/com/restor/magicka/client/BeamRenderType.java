@@ -7,7 +7,6 @@ import com.mojang.blaze3d.pipeline.DepthStencilState;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.rendertype.OutputTarget;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
 
@@ -27,7 +26,6 @@ final class BeamRenderType {
                 .build();
         RenderPipelines.register(pipeline);
         beam=RenderType.create("magicka_beam",RenderSetup.builder(pipeline)
-                .setOutputTarget(OutputTarget.WEATHER_TARGET)
                 .sortOnUpload()
                 .createRenderSetup());
     }

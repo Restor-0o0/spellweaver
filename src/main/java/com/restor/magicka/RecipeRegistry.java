@@ -23,12 +23,16 @@ public final class RecipeRegistry {
     private static volatile Map<Identifier, SpellDefinition> serverIds = ids(BASE);
     private static volatile Map<Identifier, SpellDefinition> clientIds = serverIds;
     private static int clientRevision;
+    private static volatile List<SpellDefinition> clientSorted = sortClient(BASE.all());
     private record Loaded(Map<SpellFormula,SpellDefinition> formulas,Map<Integer,SpellDefinition> ordered,List<SpellDefinition> all) {}
     public static int clientRevision(){return clientRevision;}
     public static int catalogPosition(Identifier id) { return POSITIONS.getOrDefault(id, Integer.MAX_VALUE); }
     public static Collection<SpellDefinition> baseRecipes() { return BASE.all(); }
     public static Collection<SpellDefinition> recipes() { return server.all(); }
-    public static List<SpellDefinition> clientRecipes() { return client.all().stream().sorted(Comparator.comparingInt((SpellDefinition d) -> d.formula().size()).thenComparing(d -> d.id().toString())).toList(); }
+    public static List<SpellDefinition> clientRecipes() { return clientSorted; }
+    private static List<SpellDefinition> sortClient(Collection<SpellDefinition> all) {
+        return all.stream().sorted(Comparator.comparingInt((SpellDefinition d) -> d.formula().size()).thenComparing(d -> d.id().toString())).toList();
+    }
     public static SpellDefinition resolve(SpellFormula formula) { var value=server.formulas().get(formula);return value==null?fallback(formula):value; }
     public static SpellDefinition clientResolve(SpellFormula formula) { var value=client.formulas().get(formula);return value==null?fallback(formula):value; }
     public static SpellDefinition resolveOrdered(Formula formula) {
@@ -54,7 +58,7 @@ public final class RecipeRegistry {
         for (var def : loaded.all()) result.put(def.id(), def);
         return Map.copyOf(result);
     }
-    public static void resetClient() { client = BASE;clientIds = ids(BASE);clientRevision++; }
+    public static void resetClient() { client = BASE;clientIds = ids(BASE);clientSorted = sortClient(client.all());clientRevision++; }
     public static void acceptClient(List<String> definitions) {
         Map<SpellFormula, SpellDefinition> formulas = new HashMap<>();
         Map<Integer, SpellDefinition> ordered = new HashMap<>();
@@ -69,7 +73,7 @@ public final class RecipeRegistry {
         }
         client = new Loaded(Map.copyOf(formulas), Map.copyOf(ordered), List.copyOf(all));
         clientIds = ids(client);
-        clientRevision++;
+        clientSorted = sortClient(client.all());clientRevision++;
     }
     private static List<Identifier> readIndex() {
         try (var stream = RecipeRegistry.class.getResourceAsStream("/assets/magicka/spell_index.json")) {
